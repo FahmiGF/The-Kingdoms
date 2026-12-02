@@ -1,0 +1,89 @@
+const themes = {
+ MENU:       {notes:[146.83,220,261.63,329.63,349.23], beat:.46, lead:'triangle',pad:'sine'},
+ IDLE_EARLY: {notes:[196,220,261.63,329.63,392], beat:.40,lead:'sine',pad:'triangle'},
+ IDLE_LATE:  {notes:[164.81,246.94,293.66,369.99,392],beat:.32,lead:'triangle',pad:'sawtooth'},
+ COMBAT:     {notes:[110,130.81,146.83,164.81],beat:.145,lead:'sawtooth',pad:'triangle'},
+ BOSS_WAVE:  {notes:[73.42,87.31,98,110,130.81],beat:.135,lead:'square',pad:'sawtooth'}
+};
+const cues={
+ placement:[180,110],ui:[480,360],charge:[147,220,294],brace:[1600,920],ballista:[850,120],
+ catapult:[200,80],impact:[95,42],expedition:[196,294],relic:[660,880,1320],era:[294,370,440,588],
+ level:[392,494,588],victory:[294,370,440,588,740]
+};
+export function musicFor(s,playing){
+ if(!playing)return 'MENU';
+ if(s.bossUntil>s.time||s.units.some(u=>u.hero&&u.owner!==s.faction))return 'BOSS_WAVE';
+ if(s.time-(s.lastDamageTime??-Infinity)<6)return 'COMBAT';
+ return s.era<3?'IDLE_EARLY':'IDLE_LATE';
+}
+export class AudioManager {
+ constructor(){
+  this.state='MENU';this.settings={master:.55,music:.5,sfx:.65,muted:false};this.layers=new Set();
+  try{Object.assign(this.settings,JSON.parse(localStorage.getItem('kingdoms.mix')||'{}'));}catch{}
+  this.files=fetch('/public/assets/audio/tracks.json').then(r=>r.ok?r.json():{}).catch(()=>({}));
+ }
+ async unlock(){
+  if(!this.ctx){
+   this.ctx=new AudioContext();const c=this.ctx;
+   this.master=c.createGain();this.master.connect(c.destination);
+   for(const name of ['music','sfx']){this[name]=c.createGain();this[name].connect(this.master);}
+   this.apply();this.setMusicState(this.state,true);
+   this.timer=setInterval(()=>this.schedule(),60);
+  }
+  if(this.ctx.state==='suspended')await this.ctx.resume();
+ }
+ apply(){if(!this.ctx)return;for(const k of ['master','music','sfx'])this[k].gain.setTargetAtTime(k==='master'&&this.settings.muted?0:this.settings[k],this.ctx.currentTime,.02);}
+ set(k,v){this.settings[k]=v;this.apply();try{localStorage.setItem('kingdoms.mix',JSON.stringify(this.settings));}catch{}}
+ tone(bus,t,hz,len,amp,wave='triangle',end=hz){
+  const c=this.ctx,o=c.createOscillator(),g=c.createGain();o.type=wave;o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(end,t+len);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+Math.min(.025,len/4));g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(g);g.connect(bus);o.start(t);o.stop(t+len+.02);o.onended=()=>{o.disconnect();g.disconnect();};
+ }
+ percussion(bus,t,len,amp,cutoff){
+  const c=this.ctx;
+  if(!this.noise){this.noise=c.createBuffer(1,c.sampleRate,c.sampleRate);const samples=this.noise.getChannelData(0);for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;}
+  const src=c.createBufferSource(),filter=c.createBiquadFilter(),g=c.createGain();
+  src.buffer=this.noise;filter.type='lowpass';filter.frequency.value=cutoff;
+  g.gain.setValueAtTime(amp,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  src.connect(filter);filter.connect(g);g.connect(bus);src.start(t);src.stop(t+len);
+  src.onended=()=>{src.disconnect();filter.disconnect();g.disconnect();};
+ }
+ async setMusicState(state,force=false){
+  if(!themes[state]||(!force&&state===this.state))return;this.state=state;if(!this.ctx)return;
+  const c=this.ctx,now=c.currentTime,old=this.current;
+  if(old){const gain=old.bus.gain;gain.cancelAndHoldAtTime(now);gain.linearRampToValueAtTime(0,now+2);old.end=now+2;}
+  const bus=c.createGain();bus.gain.setValueAtTime(0,now);bus.gain.linearRampToValueAtTime(1,now+2);bus.connect(this.music);
+  const layer={state,bus,step:0,next:now+.02,end:Infinity};this.layers.add(layer);this.current=layer;
+  const file=(await this.files)[state];
+  if(file)try{const buffer=await c.decodeAudioData(await (await fetch('/public/assets/audio/'+encodeURIComponent(file))).arrayBuffer());
+   if(this.current!==layer)return;const src=c.createBufferSource();src.buffer=buffer;src.loop=true;src.connect(bus);src.start();layer.file=src;
+  }catch{}
+ }
+ schedule(){
+  if(this.ctx.state!=='running')return;const now=this.ctx.currentTime;
+  for(const l of this.layers){
+   if(l.end<=now){l.file?.stop();l.bus.disconnect();this.layers.delete(l);continue;}
+   if(l.file)continue;
+   const t=themes[l.state],late=l.state==='IDLE_LATE',combat=['COMBAT','BOSS_WAVE'].includes(l.state);
+   l.next=Math.max(now,l.next);
+   while(l.next<now+.15){const i=l.step++,n=t.notes[[0,2,1,3,0,4,2,1][i%8]%t.notes.length];
+    this.tone(l.bus,l.next,n*(late&&this.era===5?1:2),t.beat*1.35,.075,t.lead);
+    if(i%8===0)this.tone(l.bus,l.next,t.notes[0]/2,t.beat*7.9,.045,t.pad);
+    if(l.state==='IDLE_EARLY'&&i%2===0)this.tone(l.bus,l.next,n*.75,.16,.04,'triangle');
+    if(late&&i%4===0)this.tone(l.bus,l.next,n*1.5,this.era===5?.60:.19,.035,this.era===5?'sine':'triangle');
+    if(combat&&i%4===2)this.percussion(l.bus,l.next,.12,.1,2400);
+    if(combat&&i%4===0)this.tone(l.bus,l.next,n*1.5,.18,.045,'sawtooth');
+    if(l.state==='BOSS_WAVE'&&i%8===0){
+     this.tone(l.bus,l.next,n*2.378,t.beat*7,.04,'sine');this.tone(l.bus,l.next,n*3,t.beat*7,.035,'sine');
+    }
+    if(combat||l.state==='IDLE_EARLY'&&i%4===0)this.tone(l.bus,l.next,combat?95:130,.11,.12,'sine',45);
+    l.next+=t.beat;
+   }
+  }
+ }
+ cue(name){if(!this.ctx)return;const notes=cues[name];if(!notes)return;
+  const t=this.ctx.currentTime+.01;
+  if(name==='charge')for(let i=0;i<4;i++)this.percussion(this.sfx,t+i*.105,.07,.17,430);
+  if(['placement','impact','catapult','brace'].includes(name))this.percussion(this.sfx,t,name==='impact'?.28:.12,.18,name==='brace'?4000:550);
+ notes.forEach((hz,i)=>this.tone(this.sfx,this.ctx.currentTime+.01+i*.09,hz,.16,.14,name==='impact'?'sawtooth':'triangle'));}
+}

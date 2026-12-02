@@ -1,0 +1,34 @@
+import {catalog} from '../data/buildings.ts';
+export const CELL_BLOCKED=true;
+export const radius=.23;
+export const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+export const key=(x,z)=>x+','+z;
+export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+export function cells(b){return catalog[b.name].kind==='gate'?[[b.x,b.z],[b.x+1,b.z]]:[[b.x,b.z]];}
+export function refreshGrid(s){
+ s.navgrid={};
+ for(const b of s.buildings) for(const [x,z] of cells(b)) s.navgrid[key(x,z)]=b.id;
+ s.navVersion++;
+}
+export function solid(s,owner,x,z,ignore){
+ if(x<0||z<0||x>=s.size||z>=s.size||s.terrain[z*s.size+x]==='water')return CELL_BLOCKED;
+ const id=s.navgrid[key(x,z)];
+ if(id==null||ignore?.includes(id))return false;
+ const b=s.buildings.find(v=>v.id===id);
+ return !(b&&catalog[b.name].kind==='gate'&&b.ready<=0&&(b.owner===owner||s.treaties[b.owner]==='Alliance'&&owner===s.faction||s.treaties[owner]==='Alliance'&&b.owner===s.faction));
+}
+// Sweep a disk conservatively against expanded tile bounds. Tangent motion is allowed.
+export function clearSegment(s,owner,a,b,ignore){
+ const dx=b.x-a.x,dz=b.z-a.z,h=.5+radius-1e-7;
+ for(let z=Math.floor(Math.min(a.z,b.z)-h);z<=Math.ceil(Math.max(a.z,b.z)+h);z++)
+ for(let x=Math.floor(Math.min(a.x,b.x)-h);x<=Math.ceil(Math.max(a.x,b.x)+h);x++){
+  if(!solid(s,owner,x,z,ignore))continue;
+  let enter=0,leave=1;
+  for(const [start,d,mid] of [[a.x,dx,x],[a.z,dz,z]]){
+   if(Math.abs(d)<1e-8){if(Math.abs(start-mid)>h){leave=-1;break;}}
+   else{const p=(mid-h-start)/d,q=(mid+h-start)/d;enter=Math.max(enter,Math.min(p,q));leave=Math.min(leave,Math.max(p,q));}
+  }
+  if(enter<=leave)return false;
+ }
+ return true;
+}

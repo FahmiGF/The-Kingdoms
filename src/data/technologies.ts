@@ -1,0 +1,59 @@
+export const branches = ["Stone & Fortification", "Military & Formations", "Science & Culture", "Economy & Logistics", "Exploration & Arcana", "Heroism & Myth"];
+
+const curriculum = [
+  [ // Stone & Fortification
+    [["Timbercraft", 20], ["Stone Quarrying", 40]],
+    [["Stone Masonry", 60], ["Stone Torsion", 75]],
+    [["Heavy Masonry", 110], ["Counterweight Siege", 125]],
+    [["Star-Fort Geometry", 175], ["Reinforced Bastions", 190]],
+    [["Reinforced Concrete", 250], ["Bunker Engineering", 280]],
+  ],
+  [ // Military & Formations
+    [["Tribal Warbands", 20], ["Basic Shieldcraft", 30]],
+    [["Stirrups & Cavalry", 65], ["Skirmish Drills", 55]],
+    [["Chivalry & Elites", 120], ["Plate Armor", 115]],
+    [["Black Powder Chemistry", 180], ["Combined Arms", 195]],
+    [["Rifled Ordnance", 275], ["Mechanized Doctrine", 300]],
+  ],
+  [ // Science & Culture
+    [["Oral Tradition", 15], ["Writing & Scribing", 30]],
+    [["Civic Drama", 60], ["Astronomy & Optics", 70]],
+    [["Scholasticism", 115], ["Heraldry & Lore", 105]],
+    [["Movable Type", 170], ["Scientific Method", 200], ["Fine Arts Patronage", 185]],
+    [["Applied Physics", 280], ["Global Broadcast", 310]],
+  ],
+  [ // Economy & Logistics
+    [["Foraging & Axes", 20], ["Primitive Barter", 25]],
+    [["Crop Rotation", 55], ["Currency & Markets", 70]],
+    [["Feudal Guilds", 100], ["Deep Mining", 115]],
+    [["Mercantilism & Banking", 165], ["Supply Convoys", 175]],
+    [["Industrial Metallurgy", 260], ["Mechanized Logistics", 285]],
+  ],
+  [ // Exploration & Arcana
+    [["Cartography", 25]],
+    [["Compass & Astrolabe", 65], ["Elemental Attunement", 75]],
+    [["Outer-Map Charts", 120], ["Relic Binding", 130]],
+    [["High Arcana", 190], ["Grand Expedition Fleet", 185]],
+    [["Aether-Tech Synthesis", 320], ["Planar Telemetry", 310]],
+  ],
+  [ // Heroism & Myth
+    [["Shrine of Legends", 35]],
+    [["Heroic Oaths", 75]],
+    [["Pantheon Hall", 135]],
+    [["Mythic Ascension", 205]],
+    [["Immortal Vanguard", 300]],
+  ],
+];
+export const techs = curriculum.flatMap((eras, branch) =>
+  eras.flatMap((choices, index) => choices.map(([name, rp], position) => ({
+    name, rp, branch, era: index + 1, keystone: position === 0,
+    prerequisite: index ? eras[index - 1][0][0] : null
+  })))
+);
+export const previousNames = new Map([
+  ['Stone Torsion Tech', 'Stone Torsion'],
+  ['Organized Formations', 'Stirrups & Cavalry'],
+  ['Diplomacy & Trade', 'Currency & Markets'],
+  ['Stone Counterweight Tech', 'Counterweight Siege'],
+  ['Banking & Mercantilism', 'Mercantilism & Banking']
+]);

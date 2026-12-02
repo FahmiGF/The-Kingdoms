@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Behavior Sandbox — Empty Map Lab</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #0e131a;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #e5e7eb;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+    #canvas-container.placing { cursor: crosshair; }
+    #canvas-container:active { cursor: grabbing; }
+    #overlay-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+    .glass {
+      background: rgba(14, 19, 27, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; }
+    .tool-btn { transition: all 0.12s ease; }
+    .tool-btn:hover { background: rgba(255,255,255,0.12); }
+    .tool-btn.active {
+      background: rgba(245, 158, 11, 0.24);
+      border-color: rgba(251, 191, 36, 0.85);
+      color: #fde68a;
+    }
+    .gizmo-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.8);
+      color: #bae6fd;
+    }
+    .speed-btn.active {
+      background: rgba(255,255,255,0.2);
+      color: #ffffff;
+      border-color: rgba(255,255,255,0.4);
+    }
+    .palette-tab {
+      transition: all 0.12s ease;
+    }
+    .palette-tab:hover { background: rgba(255,255,255,0.10); }
+    .palette-tab.active {
+      background: rgba(56, 189, 248, 0.20);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #bae6fd;
+    }
+    .palette-item { text-align: left; white-space: nowrap; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <canvas id="overlay-canvas"></canvas>
+
+  <!-- TOP MINIMAL HEADER -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="glass rounded-xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
+      <div>
+        <h1 class="text-sm font-bold tracking-tight text-slate-100 leading-tight">AI Behavior Sandbox</h1>
+        <p class="text-[10px] text-slate-400 leading-tight">Procedural Wilds • Pure Natural Utility AI</p>
+      </div>
+      <div class="h-5 w-px bg-white/10"></div>
+      <div class="flex items-center gap-3 text-xs font-mono-num">
+        <span class="text-sky-300" title="Humans">🛡️ <strong id="count-humans">0</strong></span>
+        <span class="text-emerald-300" title="Goblins / population cap • Build a Town Hall to grow">🗡️ <strong id="count-goblins">0/—</strong></span>
+        <span class="text-lime-200" title="Settlement Food • Each new goblin costs 10 Food">🌾 <strong id="count-food">0</strong></span>
+        <span id="campaign-ledger" hidden></span>
+        <span class="text-rose-200" title="Sheep">🐑 <strong id="count-sheep">0</strong></span>
+        <span class="text-slate-200" title="Wolves">🐺 <strong id="count-wolves">0</strong></span>
+        <span class="text-amber-300" title="Objects">📦 <strong id="count-objects">0</strong></span>
+        <span class="text-slate-400 hidden sm:inline">AI <strong id="perf-ai" class="text-emerald-300">0.00</strong>ms</span>
+      </div>
+    </div>
+
+    <div class="glass rounded-xl px-2 py-1.5 flex items-center gap-1 pointer-events-auto">
+      <button data-speed="0" class="speed-btn px-2 py-1 rounded-lg text-xs font-mono-num border border-transparent text-slate-300 hover:bg-white/10">0x</button>
+      <button data-speed="1" class="speed-btn active px-2 py-1 rounded-lg text-xs font-mono-num border border-transparent text-slate-300 hover:bg-white/10">1x</button>
+      <button data-speed="2" class="speed-btn px-2 py-1 rounded-lg text-xs font-mono-num border border-transparent text-slate-300 hover:bg-white/10">2x</button>
+      <button data-speed="4" class="speed-btn px-2 py-1 rounded-lg text-xs font-mono-num border border-transparent text-slate-300 hover:bg-white/10">4x</button>
+      <div class="h-4 w-px bg-white/10 mx-1"></div>
+      <a id="mode-link" href="?mode=campaign" target="_blank" rel="noopener" class="px-2 text-xs text-amber-200">Play campaign</a>
+      <button id="btn-mute" class="px-2 py-1 rounded-lg text-xs text-slate-300 hover:bg-white/10" title="Toggle Audio">🔊</button>
+      <button id="btn-clear" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-red-500/15 hover:bg-red-500/25 border border-red-400/30 text-red-200" title="Clear Everything">Clear Map</button>
+    </div>
+  </header>
+
+  <div class="fixed top-[74px] left-3 z-20 w-60 flex flex-col gap-2 max-h-[calc(100vh-190px)] overflow-y-auto pointer-events-auto">
+    <details id="settings-panel" class="glass rounded-xl p-2.5 text-[11px] text-slate-300">
+      <summary class="cursor-pointer font-semibold text-slate-200">⚙️ Lifespan Settings</summary>
+      <div class="mt-2 space-y-1.5">
+        <label class="flex items-center justify-between gap-2"><span>Years / min</span><input id="set-years-per-minute" type="number" min="1" max="240" value="4" class="w-16 bg-black/40 border border-white/10 rounded px-1 py-0.5 font-mono-num"></label>
+        <label class="flex items-center justify-between gap-2"><span>Human life</span><input id="set-lifespan-human" type="number" min="10" max="500" value="60" class="w-16 bg-black/40 border border-white/10 rounded px-1 py-0.5 font-mono-num"></label>
+        <label class="flex items-center justify-between gap-2"><span>Goblin life</span><input id="set-lifespan-goblin" type="number" min="2" max="200" value="13" class="w-16 bg-black/40 border border-white/10 rounded px-1 py-0.5 font-mono-num"></label>
+        <label class="flex items-center justify-between gap-2"><span>Elf life</span><input id="set-lifespan-elf" type="number" min="100" max="5000" value="1000" class="w-16 bg-black/40 border border-white/10 rounded px-1 py-0.5 font-mono-num"></label>
+        <label class="flex items-center justify-between gap-2"><span>Age effects</span><input id="set-age-effects" type="checkbox" checked class="accent-amber-400"></label>
+        <button id="btn-apply-settings" class="w-full px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-400/30 text-amber-200 hover:bg-amber-500/30">Apply</button>
+      </div>
+    </details>
+
+    <details id="world-panel" class="glass rounded-xl p-2.5 text-[11px] text-slate-300" open>
+      <summary class="cursor-pointer font-semibold text-slate-200">🌍 World Generation</summary>
+      <div class="mt-2 space-y-1.5">
+        <label class="flex items-center justify-between gap-2"><span>Seed</span>
+          <span class="flex items-center gap-1">
+            <input id="set-world-seed" type="number" min="0" max="999999" value="1337" class="w-16 bg-black/40 border border-white/10 rounded px-1 py-0.5 font-mono-num">
+            <button id="btn-seed-random" class="px-1 py-0.5 rounded bg-white/10 hover:bg-white/20 border border-white/10" title="Randomize seed">🎲</button>
+          </span>
+        </label>
+        <label class="block" title="Feature size of the noise — larger means broader hills, lakes and forests">
+          <span class="flex items-center justify-between"><span>Terrain scale</span><span id="lbl-terrain-scale" class="font-mono-num text-slate-400">16</span></span>
+          <input id="set-terrain-scale" type="range" min="8" max="28" step="1" value="16" class="w-full accent-sky-400">
+        </label>
+        <label class="block" title="Elevation threshold below which terrain becomes water">
+          <span class="flex items-center justify-between"><span>Water level</span><span id="lbl-water-level" class="font-mono-num text-slate-400">34%</span></span>
+          <input id="set-water-level" type="range" min="10" max="55" step="1" value="34" class="w-full accent-sky-400">
+        </label>
+        <label class="block" title="How much forest the moisture noise paints across the map">
+          <span class="flex items-center justify-between"><span>Forest cover</span><span id="lbl-forest-level" class="font-mono-num text-slate-400">55%</span></span>
+          <input id="set-forest-level" type="range" min="0" max="100" step="1" value="55" class="w-full accent-emerald-400">
+        </label>
+        <label class="block" title="How many trees, grass clumps and rocks get scattered per map">
+          <span class="flex items-center justify-between"><span>Nature density</span><span id="lbl-nature-density" class="font-mono-num text-slate-400">1.0×</span></span>
+          <input id="set-nature-density" type="range" min="0" max="2" step="0.1" value="1" class="w-full accent-lime-400">
+        </label>
+        <div class="grid grid-cols-2 gap-1 pt-1">
+          <button id="btn-gen-terrain" class="px-2 py-1 rounded-lg bg-sky-500/20 border border-sky-400/30 text-sky-200 hover:bg-sky-500/30">Terrain</button>
+          <button id="btn-populate-nature" class="px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 hover:bg-emerald-500/30">Nature</button>
+          <button id="btn-new-world" class="col-span-2 px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-400/30 text-amber-200 hover:bg-amber-500/30">New World</button>
+        </div>
+        <p class="text-[10px] text-slate-500 leading-tight">Terrain reseeds the ground, Nature scatters trees, grass and rocks, New World does both on a clean map.</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- RIGHT INSPECTOR PANEL (Opens when clicking a unit in Inspect mode) -->
+  <aside id="inspector-panel" class="fixed top-16 right-3 z-20 w-72 glass rounded-xl p-3 hidden flex-col gap-2.5 max-h-[calc(100vh-170px)] overflow-y-auto">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <span id="insp-dot" class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+          <h2 id="insp-name" class="text-sm font-bold text-white leading-tight">Unit</h2>
+        </div>
+        <p id="insp-subtitle" class="text-[11px] text-slate-400 mt-0.5">Role</p>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="btn-follow" class="px-2 py-1 rounded-md text-[11px] font-medium bg-sky-500/20 text-sky-200 border border-sky-400/40 hover:bg-sky-500/30">Follow</button>
+        <button id="btn-close-insp" class="px-1.5 py-1 rounded-md text-xs text-slate-400 hover:text-white hover:bg-white/10">✕</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 text-[11px]">
+      <div id="insp-hp-card" class="bg-black/30 rounded-lg p-2 border border-white/5">
+        <div class="flex justify-between text-slate-300 mb-1"><span id="insp-hp-label">HP</span><span id="insp-hp-text" class="font-mono-num">120/120</span></div>
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="insp-hp-bar" class="h-full bg-emerald-400" style="width:100%"></div></div>
+      </div>
+      <div class="bg-black/30 rounded-lg p-2 border border-white/5">
+        <div class="flex justify-between text-slate-300 mb-1"><span id="insp-morale-label">Morale</span><span id="insp-morale-text" class="font-mono-num">85/100</span></div>
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="insp-morale-bar" class="h-full bg-amber-400" style="width:85%"></div></div>
+      </div>
+    </div>
+
+    <div id="insp-badges" class="flex flex-wrap gap-1 text-[10px]"></div>
+
+    <div class="bg-black/25 rounded-lg p-2 border border-white/5 space-y-1 text-[11px]">
+      <div class="flex justify-between"><span class="text-slate-400">FSM State:</span><span id="insp-state" class="font-mono-num text-amber-200 font-semibold">IDLE</span></div>
+      <div class="flex justify-between" id="insp-age-row"><span class="text-slate-400">Age:</span><span id="insp-age" class="font-mono-num text-slate-200">0 / 60y</span></div>
+      <div class="flex justify-between"><span class="text-slate-400">Held Item:</span><span id="insp-item" class="text-slate-200">None</span></div>
+      <div class="flex justify-between"><span class="text-slate-400">Smart Object:</span><span id="insp-smartobj" class="text-sky-300 truncate max-w-[140px]">None</span></div>
+      <div class="flex justify-between"><span class="text-slate-400">Target / Slots:</span><span id="insp-target" class="text-slate-200 truncate max-w-[140px]">None</span></div>
+    </div>
+
+    <div>
+      <div class="flex items-center justify-between mb-1">
+        <span id="insp-scores-title" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Utility AI Scores</span>
+        <span id="insp-scores-hint" class="text-[10px] font-mono-num text-slate-500">200ms</span>
+      </div>
+      <div id="insp-scores" class="space-y-1.5"></div>
+    </div>
+  </aside>
+
+  <!-- BOTTOM SPAWN PALETTE & GIZMOS -->
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 w-[min(980px,calc(100vw-16px))]">
+    <div class="glass rounded-full px-2.5 py-1 flex items-center gap-1 text-[11px] overflow-x-auto max-w-full pointer-events-auto">
+      <button data-tool="inspect" class="tool-btn active px-2.5 py-0.5 rounded-full border border-white/10 font-medium whitespace-nowrap">🔍 Inspect</button>
+      <button data-tool="delete" class="tool-btn px-2.5 py-0.5 rounded-full border border-white/10 text-red-200 whitespace-nowrap">🗑️ Erase</button>
+      <div class="h-3.5 w-px bg-white/15 mx-1"></div>
+      <button data-gizmo="vision" class="gizmo-btn px-2 py-0.5 rounded-full border border-white/10 text-slate-300 whitespace-nowrap">Vision</button>
+      <button data-gizmo="squad" class="gizmo-btn active px-2 py-0.5 rounded-full border border-white/10 text-slate-300 whitespace-nowrap">Squad</button>
+      <button data-gizmo="paths" class="gizmo-btn px-2 py-0.5 rounded-full border border-white/10 text-slate-300 whitespace-nowrap">Paths</button>
+      <button data-gizmo="slots" class="gizmo-btn active px-2 py-0.5 rounded-full border border-white/10 text-slate-300 whitespace-nowrap">Slots</button>
+    </div>
+
+    <div class="glass rounded-2xl px-2 py-1.5 flex flex-col gap-1.5 pointer-events-auto">
+      <div class="flex items-center gap-1 overflow-x-auto">
+        <div id="palette-tabs" class="flex items-center gap-1 shrink-0"></div>
+        <input id="palette-search" type="search" placeholder="Search palette…" autocomplete="off"
+          class="ml-auto w-32 sm:w-44 px-2 py-1 rounded-lg bg-black/30 border border-white/10 text-[11px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-sky-400/60" />
+      </div>
+      <div id="palette-items" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-1 max-h-24 overflow-y-auto pr-0.5 text-xs"></div>
+    </div>
+  </nav>
+
+  <!-- EMPTY MAP HINT / TOAST -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 glass rounded-full px-4 py-1.5 text-xs font-medium text-amber-200 opacity-100 pointer-events-none transition-opacity duration-300">
+    Wild map generated — reroll it in World Generation, then place units from the palette
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+
+</body>
+</html>

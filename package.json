@@ -1,0 +1,18 @@
+{
+  "name": "goblin-den",
+  "version": "0.6.0",
+  "private": true,
+  "type": "module",
+  "description": "The Kingdoms RTS and Goblin Den sandbox",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node tests/scenarios.js && node tests/kingdoms.js && node tests/expansion.js && node tests/overhaul.js",
+    "sim:balance": "node scripts/balance.mjs"
+  },
+  "dependencies": {
+    "three": "0.128.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

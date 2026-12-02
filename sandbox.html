@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Kingdoms · War Camp</title><link rel="stylesheet" href="/src/kingdoms/style.css"></head>
+<body><main id="valley" aria-label="Kingdom battlefield"></main><div id="shade"></div>
+<header><b class="crest">♜</b><strong>The Kingdoms</strong><span id="status">War Camp</span><div class="spacer"></div><button data-act="wiki">Official Fandom</button><button data-act="menu" id="esc">Menu · Esc</button></header>
+<section id="home"><div class="eyebrow">THE WAR CAMP &nbsp; / &nbsp; v0.6</div><h1>The<br><i>Kingdoms</i></h1><div id="home-actions"></div></section>
+<div id="play" class="hud-root" hidden>
+ <aside id="realm"></aside><aside id="activity" aria-live="polite"></aside>
+ <nav id="edge" aria-label="Commander controls"><button data-act="pause">Menu · Esc</button><button data-act="commander">Commander · K</button><button data-act="trips">Expeditions · E</button><button data-act="quests">Quests · Q</button><button data-act="audio">Music · M</button></nav>
+ <div id="orbs"><button data-act="build" aria-label="Open build drawer">⚒</button><button data-act="diplomacy" aria-label="Diplomacy mail">✉</button></div>
+ <aside id="alerts"></aside>
+ <section id="drawer" class="sub-drawer" hidden>
+ <div id="build-content"><div class="filters"><div id="tabs"></div><input id="search" placeholder="Search buildings or units" aria-label="Search palette"></div><div class="track"><button id="left" aria-label="Scroll left">‹</button><div id="rail" class="card-rail"></div><button id="right" aria-label="Scroll right">›</button></div></div>
+ <div id="army-content" hidden></div></section>
+ <nav id="tools" class="bottom-dock" aria-label="Kingdom commands"><button data-act="ledger">Realm</button><button data-act="build">Build</button><button data-act="armies">Armies</button><button data-act="heroes">Heroes</button><button data-act="tech">Research</button><button data-act="diplomacy">Diplomacy</button></nav>
+</div>
+<dialog id="panel"><header><div><small id="overline"></small><h2 id="title"></h2></div><div class="spacer"></div><button data-act="close" aria-label="Close panel">✕</button></header><article id="body"></article></dialog>
+<div id="tooltip" hidden></div><output id="notice" aria-live="polite"></output><input type="file" id="import-file" accept=".json,application/json" hidden>
+<script src="/src/kingdoms/vendor/three.min.js"></script><script src="/node_modules/three/examples/js/loaders/DRACOLoader.js"></script><script src="/node_modules/three/examples/js/loaders/GLTFLoader.js"></script><script type="module" src="/src/kingdoms/app.js"></script></body></html>

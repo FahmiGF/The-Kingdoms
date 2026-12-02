@@ -1,0 +1,71 @@
+import {skillTrees} from './heroes.js';
+import {formations} from './formations.js';
+import {attributes} from './champions.js';
+import {previousNames} from './curriculum.js';
+import {catalog,factions,goods,techs} from './catalog.js';
+import {refreshGrid,cells,key} from './navigation.js';
+const prefix='the-kingdoms.v4.';
+export const readSlot=id=>localStorage.getItem(prefix+id);
+export function decode(raw){
+ const fail=()=>{throw Error('Invalid or incompatible Kingdoms save');};
+ if(typeof raw!=='string'||raw.length>5e6)fail();
+ const s=JSON.parse(raw),finite=Number.isFinite;
+ if(!s||!['kingdoms.4','kingdoms.5'].includes(s.format)||!Object.hasOwn(factions,s.faction)||!['Campaign','Sandbox'].includes(s.mode)||!Number.isInteger(s.size)||s.size<18||s.size>64||!Number.isInteger(s.era)||s.era<1||s.era>5)fail();
+ for(const k of ['buildings','units','trips','travelers','tech','seen','terrain','history','relics','caravans'])if(!Array.isArray(s[k])||s[k].length>5000)fail();
+ // v0.4 used display names as technology IDs. Preserve completed research and existing Libraries.
+ const legacy = s.format === 'kingdoms.4';
+ s.format='kingdoms.5';
+ s.tech = [...new Set(s.tech.map(n=>previousNames.get(n) || n))];
+ if(legacy && s.buildings.some(b=>b?.name==='Library' && b.owner===s.faction) && !s.tech.includes('Writing & Scribing')) s.tech.push('Writing & Scribing');
+ s.fallenHeroes ??= [];
+ if(!Array.isArray(s.fallenHeroes)||s.fallenHeroes.length>3||s.fallenHeroes.some(r=>!r?.unit?.hero||!finite(r.remaining)||r.remaining<0||r.unit.owner!==s.faction))fail();
+ s.heroQuests ??= [];
+ if(!Array.isArray(s.heroQuests)||s.heroQuests.length>3||s.heroQuests.some(q=>!q?.unit?.hero||!finite(q.end)||q.unit.owner!==s.faction))fail();
+ const units=[...s.units,...s.fallenHeroes.map(r=>r.unit),...s.heroQuests.map(q=>q.unit)];
+ s.projects ??= []; s.culture ??= 0; s.translations ??= [];
+ if(!finite(s.culture)||s.culture<0||!Array.isArray(s.projects)||s.projects.length>2||!Array.isArray(s.translations)||s.translations.some(n=>!s.relics.includes(n)))fail();
+ const pending=new Set(s.tech);
+ for(const p of s.projects){if(!p||!techs.some(t=>t.name===p.name)||pending.has(p.name)||!finite(p.cost)||!finite(p.remaining)||p.cost<p.remaining||p.remaining<=0)fail();pending.add(p.name);}
+ for(const b of s.buildings)if(b?.exhibits && (b.name!=='Grand Opera & Museum'||!Array.isArray(b.exhibits)||b.exhibits.length>4||b.exhibits.some(n=>!s.relics.includes(n))))fail();
+ for(const k of ['next','navVersion','time','rp','score','seed','ageLeft','happiness','pressure'])if(!finite(s[k])||s[k]<0)fail();
+ if(s.terrain.length!==s.size**2||s.terrain.some(t=>!['forest','iron','stone','water','grass'].includes(t))||Object.keys(goods).some(k=>!finite(s.stock?.[k])||s.stock[k]<0))fail();
+ if(!s.policies||!s.treaties||!s.relations||!['None','Low','Normal','Heavy'].includes(s.tax)||!['Half','Normal','Double'].includes(s.rations)||!['Golden','Dark','Normal'].includes(s.age))fail();
+ for(const f of Object.keys(factions))if(!finite(s.relations[f])||!['War','Neutral','Trade','Alliance','Pact'].includes(s.treaties[f]))fail();
+ const ids=new Set(),occupied=new Set(),point=p=>p&&finite(p.x)&&finite(p.z)&&p.x>=0&&p.z>=0&&p.x<s.size&&p.z<s.size;
+ s.squads ??= [];
+ if(!Array.isArray(s.squads)||s.squads.length>5000)fail();
+ const assigned=new Set();
+ for(const q of s.squads){
+  if(q?.trail&&(!Array.isArray(q.trail)||q.trail.length>160||!q.trail.every(point)))fail();
+  if(!point(q)||q.owner!==s.faction||!Object.hasOwn(formations,q.formation)||!Array.isArray(q.members)||q.members.length>5000||!Array.isArray(q.route)||!q.route.every(point)||(q.goal&&!point(q.goal))||![q.dx,q.dz].every(finite))fail();
+  for(const id of q.members){if(assigned.has(id))fail();assigned.add(id);}
+ }
+ for(const o of [...s.buildings,...units,...s.travelers]){if(!o||!Number.isInteger(o.id)||o.id<1||o.id>=s.next||ids.has(o.id)||!finite(o.hp))fail();ids.add(o.id);}
+ for(const o of [...units,...s.buildings])if(!Object.hasOwn(catalog,o.name)||!Object.hasOwn(factions,o.owner)||!point(o)||!finite(o.cool))fail();
+ for(const b of s.buildings){if(catalog[b.name].kind==='unit'||!Number.isInteger(b.x)||!Number.isInteger(b.z)||![b.ready,b.scholars,b.growth].every(finite))fail();for(const [x,z] of cells(b)){const k=key(x,z);if(occupied.has(k)||x>=s.size)fail();occupied.add(k);}}
+ for(const u of units)if(catalog[u.name].kind!=='unit'||!Array.isArray(u.route)||u.route.length>s.size**2||!u.route.every(point)||(u.goal&&!point(u.goal))||!finite(u.slow))fail();
+ for(const u of units){
+  if(!!u.hero!==!!catalog[u.name].hero)fail();
+  if(!u.hero)continue;
+  const h=u.hero;
+  if(!Number.isInteger(h.level)||h.level<1||h.level>20||!finite(h.xp)||h.xp<0||!Number.isInteger(h.points)||h.points<0||!Number.isInteger(h.skills)||h.skills<0)fail();
+  let spent=0;
+  for(const [name,level] of Object.entries(h.learned||{})){
+   const tree=Object.values(skillTrees).find(t=>t.flat().includes(name));if(!tree||!Number.isInteger(level)||level<1||level>(tree[0].includes(name)?2:1))fail();
+   spent+=level;
+  }
+  if(spent+h.skills!==h.level-1)fail();
+  const values=attributes.map(k=>h.allocated?.[k]);
+  if(values.some(n=>!Number.isInteger(n)||n<0)||values.reduce((a,b)=>a+b,h.points)!==3*(h.level-1))fail();
+ }
+ for(const t of s.travelers)if(!finite(t.xp)||!finite(t.ready))fail();
+ for(const t of s.trips)if(!Number.isInteger(t.i)||t.i<0||t.i>2||!finite(t.end)||!s.travelers.some(u=>u.id===t.traveler))fail();
+ if(s.tech.some(n=>!techs.some(t=>t.name===n))||s.seen.some(n=>typeof n!=='string')||s.history.some(n=>typeof n!=='string')||s.caravans.some(c=>!Object.hasOwn(factions,c.owner)||!finite(c.progress)))fail();
+ for(const c of s.caravans)if(c.x!=null&&(!point(c)||!Array.isArray(c.route)||c.route.length>s.size**2||!c.route.every(point)))fail();
+ delete s.audioEvents;
+ if(s.commander&&(!Array.isArray(s.commander)||s.commander.length>4||s.commander.some(k=>!['Stewardship','Scholarship','Field Medicine','Trailcraft'].includes(k))))fail();
+ for(const k of ['bossUntil','nextBoss','lastDamageTime'])if(s[k]!=null&&!finite(s[k]))fail();
+ delete s.domain;delete s.domainVersion;refreshGrid(s);return s;
+}
+export function writeSlot(id,s){const raw=JSON.stringify(s);localStorage.setItem(prefix+id,raw);if(id!=='recent')localStorage.setItem(prefix+'recent',raw);}
+
