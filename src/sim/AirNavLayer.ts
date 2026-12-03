@@ -38,7 +38,7 @@ export function flyTo(s,u,x,z){
 export function airlift(s,u,load){
  if(!u||u.owner!==s.faction||u.name!=='Helicopter')return 'Select a friendly Helicopter';
  if(load){
-  const p=s.units.find(v=>v.owner===u.owner&&distance(v,u)<2&&!v.site&&!v.garrison&&!v.scholar&&!v.young&&!s.squads.some(q=>q.members.includes(v.id))&&(v.hero||!/Knight|Rider|Lancer|Artillery|Cannon/i.test(v.name)));
+  const p=s.units.find(v=>v.owner===u.owner&&distance(v,u)<2&&!v.site&&!v.garrison&&!v.scholar&&!v.young&&!s.squads.some(q=>q.members.includes(v.id))&&(v.hero||catalog[v.name]?.airliftInfantry));
   if(!p||u.passengers.length>=8)return 'Bring an available infantry unit or hero alongside an open seat';
   u.passengers.push(p);s.units=s.units.filter(v=>v!==p);return p.name+' boarded';
  }

@@ -23,9 +23,9 @@ In the Classical Age, research Maritime Navigation and complete a Maritime Port.
 
 ### Air Update
 
-Build a mine on a matching ore outcrop. Hover or focus **Metals** to see reserves and net production. An Iron Smeltery can convert 10 Copper and 5 Timber into 10 Bronze. Classical lancers and halberdiers use 5 Bronze, and Plate Armor consumes 15 Bronze and 10 Iron. The three copper hulls require an additional 15, 25 and 35 Copper respectively. A carrier requires 100 Aluminium.
+Build a mine on a matching ore outcrop. Copper mines yield 1.5 Copper/s in the Tribal Age and 3 Copper/s from the Classical Age onward. Hover or focus **Metals** to see reserves and net production. An Iron Smeltery can convert 10 Copper and 5 Timber into 10 Bronze. Classical lancers and halberdiers use 5 Bronze, and Plate Armor consumes 15 Bronze and 10 Iron. The three copper hulls require an additional 15, 25 and 35 Copper respectively. A carrier requires 100 Aluminium.
 
-Select a completed air facility and choose **Recruit aircraft**. Select a flier in the sky and right-click terrain to give a flight order. Helicopters can board nearby infantry and heroes and deploy them over clear land. At Era V, upgrade a Flak Tower to SAM for longer range and stealth detection. The [Air Update PRD](docs/PRD-v0.9.md) lists the full roster. Regenerate the models with `blender --background --python scripts/generate_air.py` from the repository root.
+Select a completed air facility and choose **Recruit aircraft**. Select a flier in the sky and right-click terrain to give a flight order. Helicopters can board nearby modern infantry and heroes and deploy them over clear land. At Era V, upgrade a Flak Tower to SAM for longer range and stealth detection. The [Air Update PRD](docs/PRD-v0.9.md) lists the full roster. Regenerate the models with `blender --background --python scripts/generate_air.py` from the repository root.
 
 Press **O** to change advisor hints, narrative event frequency, water rendering, or audio. Closing a narrative event keeps it on the left rail for a later decision. The [Sea Update PRD](docs/PRD-v0.8.md) lists the vessel and harbor specifications.
 
