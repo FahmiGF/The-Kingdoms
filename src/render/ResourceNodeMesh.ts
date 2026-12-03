@@ -39,12 +39,12 @@ function animateOre(v,group,vein,time){
  }
 }
 export function oreDisplay(v,s,now,menu){
- const canvas=document.getElementById('resource-map'),overlay=document.getElementById('ore-labels');
+ const canvas=document.querySelector<HTMLCanvasElement>('#resource-map'),overlay=document.getElementById('ore-labels');
  if(menu){canvas.hidden=true;overlay.replaceChildren();return;}
  canvas.hidden=false;
  if(v.nextOreFrame>now)return;v.nextOreFrame=now+150;
  const ctx=canvas.getContext('2d'),scale=canvas.width/s.size;
- ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#20372f';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#0F131A';ctx.fillRect(0,0,canvas.width,canvas.height);
  let html='';
  for(const [i,p] of s.veins.entries()){
   const g=v.oreGroups[i];if(!g?.visible)continue;
@@ -57,6 +57,22 @@ export function oreDisplay(v,s,now,menu){
   if(!(held||toggled||hover))continue;
   html+='<span style="left:'+left*100+'%;top:'+top*100+'%;border-color:'+color+'">['+tag+'] '+minerals[p.metal].name+' '+Math.floor(p.remaining??1500)+' / '+(p.capacity??1500)+'</span>';
  }
- for(const b of s.buildings)if(b.owner===s.faction&&b.name==='Town Hall'){ctx.fillStyle='#faf1bb';ctx.fillRect(b.x*scale-2,b.z*scale-2,5,5);}
+ for(const group of [s.buildings,s.units,s.air,s.fleet||[]]){
+  for(const entity of group){
+   if(entity.owner!==s.faction||entity.hp<=0)continue;
+   const x=entity.x*scale,y=entity.z*scale;
+   if(group===s.buildings){
+    ctx.fillStyle=entity.name==='Town Hall'?'#FFD166':'#F2F5F8';
+    ctx.fillRect(x-2,y-2,4,4);
+   }else{
+    ctx.fillStyle='#2EC4B6';ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();
+   }
+   const age=s.time-entity.hitAt;
+   if(entity.lastHit>0&&age>=0&&age<3){
+    ctx.strokeStyle='#E63946';ctx.lineWidth=2;ctx.beginPath();
+    ctx.arc(x,y,4+6*(age%1),0,Math.PI*2);ctx.stroke();
+   }
+  }
+ }
  if(overlay.innerHTML!==html)overlay.innerHTML=html;
 }

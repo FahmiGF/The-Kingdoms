@@ -1,3 +1,6 @@
+import {foodBuildings,basicWorker} from './husbandry.ts';
+import {decorations} from './decorations.ts';
+import {rangedCorps} from './units.ts';
 import {industry,guardians} from './frontier.ts';
 import {commandUnits,commandBuildings,generals} from './command.ts';
 import {leaders as champions} from './heroes.ts';
@@ -8,10 +11,12 @@ import {airUnits,airFacilities} from './airUnits.ts';
 import {mines} from './resources.ts';
 export const goods={C:'Coal',Mg:'Magnetite',Cu:'Copper',Bz:'Bronze',Al:'Aluminium',T:'Timber',S:'Stone',F:'Food',G:'Gold',I:'Iron',A:'Aether'};
 import {ships,harbors} from './ships.ts';
-export const catalog={...commandUnits,...commandBuildings,...airUnits,...airFacilities,...mines,...industry,...guardians,...ships,...harbors};
+export const catalog={...foodBuildings,...decorations,'Basic Worker':basicWorker,...commandUnits,...commandBuildings,...airUnits,...airFacilities,...mines,...industry,...guardians,...ships,...harbors};
 function building(name,kind,era,cost,hp,armor,tech='',seconds=10,attack=0,range=0,period=1){
  catalog[name]={name,kind,era,cost,hp,armor,tech,seconds,attack,range,period,category:kind==='wall'||kind==='gate'?'Fortifications':attack?'Siege':'Structures'};
 }
+building('Spell Factory','industry',2,{T:75,S:65,G:50,Cu:25},680,6,'Arcane Brewing',26);
+for(const [name,era,cost] of [['Barracks',1,{T:40,S:15}],['War Hall',1,{T:45,S:10}],['Archery Range',2,{T:50,S:25}]] as const)if(!catalog[name])building(name,'military',era,cost,450,5);
 building('Town Hall','hall',1,{T:60,F:20},650,5,'',25);
 building('Goblin Den','den',1,{T:45,F:15},230,2,'',20);
 building('Hut','hut',1,{T:25},120,1,'',12);
@@ -35,7 +40,7 @@ for (const [name, era, tech, cost, rp, culture] of [
  ['Grand Opera & Museum',4,'Fine Arts Patronage',{S:130,T:90,G:140},5,14],
  ['National University',4,'Scientific Method',{S:150,T:100,G:160,I:40},13,7],
  ['Modern Research Institute',5,'Applied Physics',{S:200,I:160,G:220},22,10]
-]) {
+] as const) {
  building(name,name==='Library'?'library':'culture',era,cost,450*era,4,tech);
  Object.assign(catalog[name],{rp,culture});
 }
@@ -43,7 +48,7 @@ building("Traveler's Guildhall",'guild',1,{T:40,F:20,G:15},420,3,'Cartography');
 for(const [name,kind,era,tech] of [
  ['Market','market',2,'Currency & Markets'],['Castle Keep','tower',3,'Heavy Masonry'],['Blacksmith','industry',3,'Feudal Guilds'],['Siege Foundry','industry',3,'Counterweight Siege'],['Star-Fort Bastion Wall','wall',4,'Star-Fort Geometry'],['Bombard Tower','tower',4,'Reinforced Bastions'],['Grand Foundry','industry',4,'Mercantilism & Banking'],['Arcane Conduit','industry',4,'High Arcana'],['Reinforced Concrete Wall','wall',5,'Reinforced Concrete'],['Blast Gate','gate',5,'Reinforced Concrete'],['Modern Artillery Battery','siege',5,'Rifled Ordnance'],['Radar Watchpost','tower',5,'Mechanized Logistics'],
  ['Great Library','wonder',2,'Currency & Markets'],['Grand Cathedral','wonder',3,'Feudal Guilds'],['Corvinus Royal Library','wonder',4,'Mercantilism & Banking'],['Aether Citadel','wonder',5,'Aether-Tech Synthesis']
-]) building(name,kind,era,{T:era*20,S:era*25,G:era*10},era*230,era*2,tech,era*6,['tower','siege'].includes(kind)?era*15:0,era*3,2);
+] as const) building(name,kind,era,{T:era*20,S:era*25,G:era*10},era*230,era*2,tech,era*6,['tower','siege'].includes(kind)?era*15:0,era*3,2);
 for(const [name,kind,era,tech,cost,hp,armor,attack=0,range=0,period=1] of [
  ['Trading Outpost','trade',1,'Cartography',{T:50,S:30,G:25},460,4],
  ['Grand Bazaar','trade',2,'Currency & Markets',{T:65,S:55,G:45},580,5],
@@ -57,7 +62,7 @@ for(const [name,kind,era,tech,cost,hp,armor,attack=0,range=0,period=1] of [
  ['Windmill & Granary','economy',2,'Crop Rotation',{T:50,S:30},440,4],
  ['Apothecary','civic',2,'Medicine',{T:45,S:40,G:35},460,4],
  ['Tavern','civic',2,'Civic Drama',{T:55,S:35,G:30},480,4]
-]){
+] as const){
  building(name,kind,era,cost,hp,armor,tech,12,attack,range,period);catalog[name].v7=true;
 }
 building('Wooden Road','road',1,{T:3},100,0,'Timbercraft',1.5);
@@ -83,7 +88,7 @@ for(const [owner,names] of Object.entries(rosters)) names.forEach((name,i)=>{
 });
 for(const [name,owner,era,tech] of [
  ['Gatherer','Humans',1,''],['Crossbowman','Humans',3,'Feudal Guilds'],['Cannoneer','Humans',4,'Black Powder Chemistry'],
- ['Anti-Armor Squad','Humans',5,'Rifled Ordnance'],['Mechanized Artillery','Humans',5,'Mechanized Logistics']]){
+ ['Anti-Armor Squad','Humans',5,'Rifled Ordnance'],['Mechanized Artillery','Humans',5,'Mechanized Logistics']] as const){
  catalog[name]={...catalog[era>2?'Black Army Arquebusier':'Militia'],name,owner,era,tech,cost:{F:era*8,G:era*6},attack:era*8,range:era===1?1.2:5+era};
 }
 building('Shrine of Legends','shrine',1,{T:45,S:30,G:20},400,4,'Shrine of Legends');
@@ -93,6 +98,7 @@ for(const {name,stats} of champions){
  catalog[name]={name,kind:'unit',v10:generals.some(h=>h.name===name),hero:true,category:'Heroes',era:1,tech:'Shrine of Legends',cost:{},seconds:0,
   hp:100+25*vit,armor:vit*.4,attack:3*str,range:int>=15?4:1.3,period:1.5/(1+.025*agi),speed:1.5+.08*agi};
 }
+Object.assign(catalog,rangedCorps);
 for(const name of ['Rifle Squad','Anti-Armor Squad','Arcane-Tech Commando','Anti-Air Gunner'])catalog[name].airliftInfantry=true;
 catalog['Trade Caravan']={...catalog.Gatherer,name:'Trade Caravan',hp:350,attack:0,speed:1.25,summoned:true};
 catalog['Wukong Illusion']={...catalog['Sun Wukong'],name:'Wukong Illusion',hero:false,summoned:true,hp:35,attack:8};

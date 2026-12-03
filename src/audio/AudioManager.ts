@@ -17,6 +17,26 @@ export function musicFor(s,playing){
  return s.era<3?'IDLE_EARLY':'IDLE_LATE';
 }
 export class AudioManager {
+ state;
+ settings;
+ layers;
+ files;
+ ctx;
+ master;
+ timer;
+ noise;
+ current;
+ music;
+ era;
+ voiceToken;
+ spoken;
+ clips;
+ voice;
+ active;
+ sfx;
+ ambient;
+ ui;
+
  constructor(){
   this.state='MENU';this.settings={master:.8,music:.7,sfx:.85,ambient:.65,ui:.75,voice:.85,muted:false};this.layers=new Set();
   try{Object.assign(this.settings,JSON.parse(localStorage.getItem('kingdoms.mix')||'{}'));}catch{}
@@ -53,7 +73,7 @@ export class AudioManager {
   const c=this.ctx,now=c.currentTime,old=this.current,fade=['COMBAT','BOSS_WAVE'].includes(state)?1.2:2.5;
   if(old){const gain=old.bus.gain;gain.cancelAndHoldAtTime(now);gain.linearRampToValueAtTime(0,now+fade);old.end=now+fade;}
   const bus=c.createGain();bus.gain.setValueAtTime(0,now);bus.gain.linearRampToValueAtTime(1,now+fade);bus.connect(this.music);
-  const layer={state,bus,step:0,next:now+.02,end:Infinity};this.layers.add(layer);this.current=layer;
+  const layer={file:null,state,bus,step:0,next:now+.02,end:Infinity};this.layers.add(layer);this.current=layer;
   const file=(await this.files)[state];
   if(file)try{const buffer=await c.decodeAudioData(await (await fetch('/public/assets/audio/'+encodeURIComponent(file))).arrayBuffer());
    if(this.current!==layer)return;const src=c.createBufferSource();src.buffer=buffer;src.loop=true;src.connect(bus);src.start();layer.file=src;
@@ -92,7 +112,7 @@ export class AudioManager {
  }
  weapon(group,distance=0,pan=0){
   if(!this.ctx)return;
-  const settings={blade:[2700,85,.17,4100],bow:[220,110,.15,2900],ballista:[170,75,.25,2100],siege:[100,40,.45,1250],magic:[540,1260,.4,2600],cannon:[112,60,.42,1700],ram:[150,52,.3,950],torpedo:[680,140,.35,720],bird:[1200,710,.18,1500],splat:[160,48,.16,900],prop:[115,78,.3,2350],rotor:[85,48,.32,1800],jet:[550,130,.5,3100],bomb:[140,42,.46,1850],drum:[175,85,.24,550]};
+  const settings={sling:[310,80,.18,1800],blade:[2700,85,.17,4100],bow:[220,110,.15,2900],ballista:[170,75,.25,2100],siege:[100,40,.45,1250],magic:[540,1260,.4,2600],cannon:[112,60,.42,1700],ram:[150,52,.3,950],torpedo:[680,140,.35,720],bird:[1200,710,.18,1500],splat:[160,48,.16,900],prop:[115,78,.3,2350],rotor:[85,48,.32,1800],jet:[550,130,.5,3100],bomb:[140,42,.46,1850],drum:[175,85,.24,550]};
   const [hz,end,len,cut]=settings[group]||settings.blade,t=this.ctx.currentTime;
   this.active??={};const live=(this.active[group]||[]).filter(n=>n>t);this.active[group]=live;if(live.length>=6)return;live.push(t+len);
   const pitch=.92+Math.random()*.16,amp=.16/(1+distance*.09);
@@ -103,6 +123,15 @@ export class AudioManager {
   if(group==='blade')this.tone(bus,t+.025,95,.1,amp,'sine',46);
  }
  cue(name){if(!this.ctx)return;if(name==='howl'){this.tone(this.sfx,this.ctx.currentTime,330,.65,.08,'triangle',600);return;}
+  if(['Meteor','meteorImpact','Thunderstorm','Whirlwind','Rage Buff','Acid Rain'].includes(name)){
+   const t=this.ctx.currentTime,bus=this.sfx;
+   if(name==='Rage Buff'){for(let i=0;i<4;i++)this.percussion(bus,t+i*.16,.18,.28,160);}
+   else if(name==='Meteor')this.tone(bus,t,620,1.35,.12,'triangle',68);
+   else if(name==='meteorImpact'){this.percussion(bus,t,.8,.38,240);this.tone(bus,t,78,.7,.22,'sine',32);}
+   else if(name==='Thunderstorm'){for(let i=0;i<3;i++)this.percussion(bus,t+i*.22,.48,.18,650);}
+   else this.percussion(bus,t,1.2,.15,name==='Whirlwind'?680:4200);
+   return;
+  }
   if(name==='drum'){this.weapon('drum');return;}
   if(name==='callout'){this.speak('orders');return;}
   if(name==='ambient'){this.percussion(this.ambient,this.ctx.currentTime,1.8,.043,520);return;}

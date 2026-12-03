@@ -17,13 +17,13 @@ export function techModal(s,view){
 function drawLinks(){
  const grid=document.querySelector('.tech-matrix');if(!grid)return;const scroll=grid.parentElement;grid.querySelector('svg')?.remove();
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','prerequisite-links');svg.setAttribute('aria-hidden','true');
- const bounds=grid.getBoundingClientRect(),buttons=new Map([...grid.querySelectorAll('.tech-node:not([hidden])')].map(b=>[b.dataset.value,b]));
+ const bounds=grid.getBoundingClientRect(),buttons=new Map([...grid.querySelectorAll<HTMLElement>('.tech-node:not([hidden])')].map(b=>[b.dataset.value,b]));
  for(const dest of buttons.values()){
   const src=buttons.get(dest.dataset.prerequisite);if(!src)continue;
   const a=src.getBoundingClientRect(),b=dest.getBoundingClientRect(),x=a.left-bounds.left+5,y=a.bottom-bounds.top,toX=b.left-bounds.left+5,toY=b.top-bounds.top;
   const line=document.createElementNS(svg.namespaceURI,'path');line.setAttribute('d','M'+x+' '+y+' V'+(toY-6)+' H'+toX+' V'+toY+' m-3 -4 l3 4 3 -4');
   line.setAttribute('stroke',src.classList.contains('done')?'#5fa8b8':dest.classList.contains('locked')?'#a44d54':'#d4af37');svg.append(line);
  }
- grid.prepend(svg);if(!scroll.dataset.fit){scroll.dataset.fit='1';const resize=new ResizeObserver(()=>{if(grid.isConnected)requestAnimationFrame(drawLinks);else resize.disconnect();});resize.observe(scroll);scroll._linksObserver=resize;}
+ grid.prepend(svg);if(!scroll.dataset.fit){scroll.dataset.fit='1';const resize=new ResizeObserver(()=>{if(grid.isConnected)requestAnimationFrame(drawLinks);else resize.disconnect();});resize.observe(scroll);}
 }
-export function filterTree(value){const q=value.trim().toLowerCase();document.querySelectorAll('.tech-node').forEach(b=>b.hidden=!b.dataset.search.includes(q));requestAnimationFrame(drawLinks);}
+export function filterTree(value){const q=value.trim().toLowerCase();document.querySelectorAll<HTMLElement>('.tech-node').forEach(b=>b.hidden=!b.dataset.search.includes(q));requestAnimationFrame(drawLinks);}

@@ -32,6 +32,9 @@ with sync_playwright() as pw:
     page.mouse.move(840,560,steps=5)
     page.mouse.up()
     page.wait_for_selector('#deck [data-unit]')
+    assert page.locator('#deck .tactics > *').count() == 12
+    page.keyboard.press('w')
+    assert 'Move' in page.locator('#notice').inner_text()
     page.keyboard.press('Control+1')
     page.keyboard.press('h')
     page.keyboard.press('1')

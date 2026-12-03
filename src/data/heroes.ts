@@ -20,4 +20,4 @@ export const champions = [
  {"name": "Gilgamesh", "origin": "Mesopotamian", "role": "Builder and duelist", "stats": [17, 13, 11, 16, 16, 10]},
  {"name": "Guan Yu", "origin": "Chinese", "role": "Cavalry general", "stats": [18, 13, 10, 15, 17, 11]},
 ];
-export const leaders=[...champions,...generals];
+export const leaders: {name:string;origin:string;stats:number[];role:string;active?:string;passive?:string;group?:string}[]=[...champions,...generals];

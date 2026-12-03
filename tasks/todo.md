@@ -1,0 +1,6 @@
+- [x] Brew and cast five spells, train ranged corps, verify target and damage rules.
+- [x] Gather and deliver renewable food, apply happiness to yields, verify ten-second deposits and render the ribbon.
+- [x] Equip and earn gear, verify combat stats and save recovery.
+- [x] Export Blender libraries and icons, verify LOD and material imports.
+- [x] Run regression suites, four v1.3/v1.4 Chromium checks, and the standalone build.
+- [ ] Push the verified release.

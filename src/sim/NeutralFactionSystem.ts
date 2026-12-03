@@ -1,3 +1,4 @@
+import {awardGear} from './EquipmentSystem.ts';
 import {clans,guardians,neutralOwner} from '../data/frontier.ts';
 import {clearSegment,distance} from './NavGrid.ts';
 import {path,advance} from './Pathfinding.ts';
@@ -48,12 +49,12 @@ export function guardianTick(s,dt,hit,spawn,xp){
    for(const u of s.units)if(u.owner===s.faction&&u.hero&&distance(u,camp)<=12)xp(s,u,experience);
    if(camp.name===clans[2][0]&&!s.relics.includes('Scout Map'))s.relics.push('Scout Map');
    if(camp.name===clans[0][0]&&s.seed%2===0)spawn(s,'Tamed Wolf Scout',camp.x,camp.z,s.faction);
-   s.news=camp.name+' camp cleared';continue;
+   awardGear(s,1);s.news=camp.name+' camp cleared';continue;
   }
   const radius=camp.name===clans[2][0]?6:camp.name===clans[1][0]?8:10;
   const threats=[...s.units,...s.air,...(s.fleet||[])].filter(v=>!neutralOwner(v.owner)&&v.hp>0&&distance(v,camp)<=radius);
   if(threats.length&&!camp.alert){camp.alert=true;if(camp.name===clans[0][0])cue(s,'howl');}else if(!threats.length)camp.alert=false;
-  for(const u of party){const d=guardians[u.name];u.cool-=dt;const prey=camp.name==='Black-Sail Sea Corsairs'?threats.filter(v=>v.trade&&!v.captain):[];
+  for(const u of party){if(u.stunnedUntil>s.time)continue;const d=guardians[u.name];u.cool-=dt;const prey=camp.name==='Black-Sail Sea Corsairs'?threats.filter(v=>v.trade&&!v.captain):[];
    const target=(prey.length?prey:threats).reduce((best,v)=>!best||distance(u,v)<distance(u,best)?v:best,null);
    if(target){u.engaged=true;u.returningHome=false;}
    else{
@@ -73,7 +74,7 @@ export function guardianTick(s,dt,hit,spawn,xp){
     u.route=route(s,u,camp,target||(u.returningHome?home:camp.name===clans[2][0]?u:patrol));
    }
    if(!u.route.length)continue;
-   if(d.domain==='land')advance(s,u,dt,d.speed);
+   if(d.domain==='land')advance(s,u,dt,d.speed*(u.cycloneUntil>s.time?.4:1));
    else if(d.domain==='sea')sail(s,u,d.speed*dt);
    else{const p=u.route[0],len=distance(p,u),step=Math.min(d.speed*dt,len);if(len){u.x+=(p.x-u.x)*step/len;u.z+=(p.z-u.z)*step/len;}if(step===len)u.route.shift();}
   }

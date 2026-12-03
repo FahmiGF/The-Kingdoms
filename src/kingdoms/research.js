@@ -30,6 +30,7 @@ export function researchOutput(s, b) {
 }
 
 export function researchBlock(s,t) {
+ if(t.facilities&&!t.facilities.some(n=>completed(s,n)))return 'Requires '+t.facilities.join(' or ');
  if(t.parent&&!completed(s,t.parent))return 'Requires '+t.parent;
  if(t.factory&&![t.factory,t.shrine].some(n=>completed(s,n)||s.branchUnlocks?.includes(n)))return 'Requires '+t.factory+' or '+t.shrine;
  if (t.era > s.era) return 'Requires era ' + t.era;

@@ -10,7 +10,8 @@ export function formSquad(s,leader,name,selection){
  if(selection&&!selection.includes(leader?.id))return 'Select the formation leader';
  const mode=formations[name];
  if(!leader||leader.owner!==s.faction||!available(leader))return 'Select an available friendly unit';
- if(!mode || mode.tech&&!s.tech.includes(mode.tech)&&!(name==='Square'&&s.tech.includes('Phalanx Drill')))return 'Requires '+mode?.tech;
+ const trainedLoose=name==='Loose'&&['Slinger','Archer','Crossbowman'].includes(leader.name);
+ if(!mode || !trainedLoose&&mode.tech&&!s.tech.includes(mode.tech)&&!(name==='Square'&&s.tech.includes('Phalanx Drill')))return 'Requires '+mode?.tech;
  const current=s.squads.find(q=>q.members.includes(leader.id));
  const members=selection?s.units.filter(u=>selection.includes(u.id)&&u.owner===s.faction&&available(u)):current?s.units.filter(u=>current.members.includes(u.id)&&available(u)):
   [leader,...s.units.filter(u=>u!==leader&&u.owner===leader.owner&&available(u)&&distance(u,leader)<=4&&!s.squads.some(q=>q.members.includes(u.id)))];
@@ -40,7 +41,7 @@ export function projectSquads(s,dt){
   if(q.goal&&q.version!==s.navVersion){q.route=path(s,q.owner,q,q.goal)||[];q.version=s.navVersion;}
   const old={x:q.x,z:q.z};
   q.trail??=[old];
-  if(units.every(u=>distance(u,q)<Math.max(5,Math.sqrt(units.length)*2)))advance(s,q,dt,Math.min(...units.map(u=>catalog[u.name].speed*(u.hordeUntil>s.time&&mounted(u)?1.25:1)+roadBonus(s,u)+(u.oathUntil>s.time?2:0)+(q.owner===s.faction&&s.battleStance==='Wind'?3:0)))*formations[q.formation].speed);
+  if(units.every(u=>distance(u,q)<Math.max(5,Math.sqrt(units.length)*2)))advance(s,q,dt,Math.min(...units.map(u=>catalog[u.name].speed*(u.rageUntil>s.time?1.25:1)*(u.hordeUntil>s.time&&mounted(u)?1.25:1)+roadBonus(s,u)+(u.oathUntil>s.time?2:0)+(q.owner===s.faction&&s.battleStance==='Wind'?3:0)))*formations[q.formation].speed);
   if(distance(q.trail.at(-1),q)>=.25){q.trail.push({x:q.x,z:q.z});if(q.trail.length>160)q.trail.shift();}
   const moved=distance(old,q);
   if(moved>.00001){q.dx=(q.x-old.x)/moved;q.dz=(q.z-old.z)/moved;}

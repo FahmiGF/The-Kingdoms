@@ -1,5 +1,5 @@
 const levels=['Low','Medium','High','Ultra'];
-const groups=[
+const groups: [string,[string,string,string[]|boolean|number,number?][]][]=[
  ['Gameplay & Advisor',[
  ['autosave','Periodic auto-save',['2m','1m','5m','Off']],['commanderVoice','Commander voice over',true],['advisor','Advisor hints',true],['advisorMode','Advisor mode',['Full Tutorial','Contextual Hints Only','Disabled']],['frequency','Random events',['Standard','Rare','Chaotic','Off']],['autoPause','Auto-pause on event',true]]],
  ['Display & Performance',[

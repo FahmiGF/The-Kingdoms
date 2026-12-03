@@ -1,3 +1,4 @@
+import {spellMove,spellHaste,rageDamage} from './SpellSystem.ts';
 import {attackSound} from '../audio/CombatSound.ts';
 import {shipCap,built,leads} from '../data/command.ts';
 import {catalog} from '../data/buildings.ts';
@@ -20,7 +21,7 @@ export function coastalSite(s,d,x,z){
 }
 export function commission(s,name,owner,p){
  const d=ships[name];if(!d||!navigable(s,d,p.x,p.z)||s.fleet.filter(u=>u.owner===owner&&u.name===name).length>=shipCap(s,d,owner))return null;
- const u={id:s.next++,name,owner,x:p.x,z:p.z,hp:d.hp*(leads(s,'Admiral Yi Sun-sin',owner)?1.2:1),hull:leads(s,'Admiral Yi Sun-sin',owner)?1.2:1,plating:built(s,'Drydock & Naval Arsenal',owner)?1.15:1,cool:0,route:[],passengers:[],heading:0};s.fleet.push(u);return u;
+ const u={id:s.next++,name,owner,x:p.x,z:p.z,hp:d.hp*(leads(s,'Admiral Yi Sun-sin',owner)?1.2:1),hull:leads(s,'Admiral Yi Sun-sin',owner)?1.2:1,plating:built(s,'Drydock & Naval Arsenal',owner)?1.15:1,cool:0,route:[],passengers:[],heading:0,waveUnit:false,reward:undefined};s.fleet.push(u);return u;
 }
 export function launchShip(s,name,baseId){
  const d=ships[name],base=s.buildings.find(b=>b.id===baseId&&completed(b)&&b.owner===s.faction);
@@ -123,7 +124,7 @@ export function navyTick(s,dt,hostile,hit,spawn){
    const moving=u.route.length>0;
    if(!u.trade||seaTradeOpen(s)){
     const light=s.buildings.some(b=>b.name==='Coastal Lighthouse'&&completed(b)&&b.owner===u.owner&&dist(b,u)<12);
-    sail(s,u,dt*(u.owner===s.faction&&s.tech.includes('High-Speed Compass Navigation')?1.15:1)*(u.owner===s.faction&&s.windCallUntil>s.time?1.35:1)*(u.grossUntil>s.time?.85:1)*(s.squall&&!u.submerged?.82:1)*((u.submerged?3.6:d.speed)+(light?1:0)+(u.oathUntil>s.time?2:0))*(u.trade&&s.tailwind>s.time?1.4:1));
+    sail(s,u,dt*spellMove(s,u)*(u.owner===s.faction&&s.tech.includes('High-Speed Compass Navigation')?1.15:1)*(u.owner===s.faction&&s.windCallUntil>s.time?1.35:1)*(u.grossUntil>s.time&&!(u.rageUntil>s.time)?.85:1)*(s.squall&&!u.submerged?.82:1)*((u.submerged?3.6:d.speed)+(light?1:0)+(u.oathUntil>s.time?2:0))*(u.trade&&s.tailwind>s.time?1.4:1));
     if(u.trade&&!u.route.length)deliver(s,u);
    }
    if(u.waveUnit&&!u.landed&&spawn&&!u.route.length){
@@ -135,13 +136,13 @@ export function navyTick(s,dt,hostile,hit,spawn){
    }
    if(u.name==='Raft'&&!moving&&u.owner===s.faction)s.stock.F+=dt*.4;
   }
-  if(d||u.name==='Sea Fortress')u.cool-=dt;if(u.cool>0||d&&!d.attack&&!u.captain)continue;
+  if(d||u.name==='Sea Fortress')u.cool-=dt*spellHaste(s,u);if(u.cool>0||d&&!d.attack&&!u.captain)continue;
   const gun=battery&&u.name!=='Sea Fortress'?catalog[u.name]:null;
   if(u.tactic?.kind==='Move')continue;
   const enemies=[...s.fleet,...(battery?[]:[...s.buildings,...s.units])].filter(v=>!(v.hiddenUntil>s.time)&&hostile(s,u.owner,v.owner)&&(!v.submerged||visibleShip(s,v,u.owner))&&dist(u,v)<=(d?.range||gun?.range||(u.captain?4:13)));
   const target=enemies.sort((a,b)=>dist(u,a)-dist(u,b))[0];if(!target)continue;
   const aura=s.fleet.some(v=>v.owner===u.owner&&v.name==='Galleon Ship'&&dist(v,u)<=8);
-  let damage=((d?.attack||gun?.attack||0)+(u.captain?catalog['Escort Merchant Captain'].attack:0)||44)*(aura?1.15:1)*(u.craneUntil>s.time?1.35:1)*(u.hiddenUntil>s.time&&Math.sin(target.heading||0)*(u.x-target.x)+Math.cos(target.heading||0)*(u.z-target.z)<=0?1.4:1);
+  let damage=rageDamage(s,u)*((d?.attack||gun?.attack||0)+(u.captain?catalog['Escort Merchant Captain'].attack:0)||44)*(aura?1.15:1)*(u.craneUntil>s.time?1.35:1)*(u.hiddenUntil>s.time&&Math.sin(target.heading||0)*(u.x-target.x)+Math.cos(target.heading||0)*(u.z-target.z)<=0?1.4:1);
   if(u.name==='Sea Fortress'&&ships[target.name])damage*=1.75;
   if(u.name==='Destroyer'&&target.name==='Submarine')damage*=2.5;
   if(u.name==='Submarine'&&['Battleship','Galleon Ship','Modern Cargo Freighter'].includes(target.name))damage*=2;
@@ -162,7 +163,7 @@ export function navyTick(s,dt,hostile,hit,spawn){
    if(v.name==='Wooden Plated Copper Boat'&&['Wooden Tiny Boat','Copper Bomber Ship'].includes(shot.name))damage*=.8;
    if(shot.name==='Aircraft Carrier'&&s.fleet.some(a=>a.name==='Cruiser'&&a.owner===v.owner&&dist(v,a)<=8))damage*=.6;
    const armor=s.fleet.some(a=>a.name==='Galleon Ship'&&a.owner===v.owner&&dist(v,a)<=8)?1.15:1;
-   v.hp-=Math.max(1,damage-(shot.name==='Submarine'?0:ships[v.name].armor*armor*(v.plating||1)*(v.craneUntil>s.time?1.3:1)*(s.reconUntil>s.time&&v.owner!==s.faction?.75:1)));
+   v.hp-=Math.max(1,damage-(shot.name==='Submarine'?0:ships[v.name].armor*(v.corrodedUntil>s.time?.5:1)*armor*(v.plating||1)*(v.craneUntil>s.time?1.3:1)*(s.reconUntil>s.time&&v.owner!==s.faction?.75:1)));
    if(v.hp<=0)sinkShip(s,v);
   }
  }

@@ -7,6 +7,11 @@ import sys
 import subprocess
 from pathlib import Path
 
+if "--crown" in sys.argv:
+    import runpy
+    runpy.run_path(str(Path(__file__).with_name("generate_crown_assets.py")), run_name="__main__")
+    sys.exit(0)
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "public/assets/models"
 catalog = json.loads(subprocess.check_output(["node", "--input-type=module", "-e",

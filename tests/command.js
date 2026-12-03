@@ -1,3 +1,4 @@
+import {browserModule} from '../scripts/browser-module.mjs';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import {readFileSync} from 'node:fs';
@@ -13,7 +14,7 @@ import {decode} from '../src/kingdoms/saves.js';
 import {agreement,diplomacyTick,recon} from '../src/sim/Diplomacy.ts';
 import {researchBlock} from '../src/kingdoms/research.js';
 import {AudioManager} from '../src/audio/AudioManager.ts';
-registerHooks({load(url,context,next){return url.endsWith('.tsx')?{format:'module',shortCircuit:true,source:readFileSync(new URL(url),'utf8')}:next(url,context);}});
+registerHooks({load(url,context,next){return url.endsWith('.tsx')?{format:'module',shortCircuit:true,source:browserModule(url,readFileSync(new URL(url)))}:next(url,context);}});
 const {techModal}=await import('../src/ui/TechTreeModal.tsx');
 const {commanderModal}=await import('../src/ui/CommanderSelectionModal.tsx');
 const {diplomacyModal}=await import('../src/ui/DiplomacyModal.tsx');

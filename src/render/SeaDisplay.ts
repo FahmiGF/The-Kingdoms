@@ -1,6 +1,14 @@
 const T=window.THREE;
 // A single full-screen pass applies the selected edge filter, contact shading and highlight glow.
 export class SeaDisplay{
+ r;
+ scene;
+ camera;
+ material;
+ target;
+ samples;
+ enabled;
+
  constructor(renderer){
   this.r=renderer;this.scene=new T.Scene();this.camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
   this.material=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{frame:{value:null},pixel:{value:new T.Vector2()},fxaa:{value:false},bloom:{value:true},ao:{value:true}},

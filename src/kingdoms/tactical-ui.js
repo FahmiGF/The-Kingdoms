@@ -1,3 +1,4 @@
+import {unitCommands,gatherPages} from '../data/CommandCard.ts';
 import {catalog} from './catalog.js';
 import {formSquad,march} from './formations.js';
 import {flyTo} from '../sim/AirNavLayer.ts';
@@ -35,7 +36,8 @@ export function installTactics({valley,get,select,setTool,hud,notify,action,plac
  }
  function command(cmd){
   const {s,prefs}=get(),list=units();if(!list.length)return;
-  if(cmd==='Back'){gather=false;}else if(cmd==='Gather'){gather=true;pending='';}
+  if(cmd==='Back'){gather=false;}else if(cmd==='Gather'){gather=1;pending='';}
+  else if(gather&&['More','Previous'].includes(cmd))gather=cmd==='More'?2:1;
   else if(gather){for(const u of list)directive(s,u,'Gather',null,cmd);gather=false;voice('gather',prefs,audio);}
   else if(['Move','Patrol','Attack Nearby'].includes(cmd)){pending=cmd;if(cmd==='Attack Nearby')for(const u of list)issue(s,u,cmd);notify(cmd+' · choose destination');voice(cmd==='Attack Nearby'?'attack':'move',prefs,audio);}
   else if(['Hold','Stop'].includes(cmd)){pending='';for(const u of list)issue(s,u,cmd);voice('hold',prefs,audio);}
@@ -58,10 +60,14 @@ export function installTactics({valley,get,select,setTool,hud,notify,action,plac
  valley.placing=build;valley.hoverTile=p=>{if(build()&&!pin&&(hover?.x!==p.x||hover?.z!==p.z))hover=preview(p);};
  for(const id of ['deck','pin','pin-world'])$(id).onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(b?.dataset.plan)plan(b.dataset.plan);if(b?.dataset.tactic)command(b.dataset.tactic);if(b?.dataset.unit){const n=+b.dataset.unit;selectAll(e.shiftKey?ids.filter(i=>i!==n):[n]);}};
  window.addEventListener('keydown',e=>{const {playing,section}=get();if(!playing||section||e.target.matches('input,select,textarea'))return;const k=e.key.toLowerCase();
- if(pin&&['enter',' ','r','escape'].includes(k))plan(k==='r'?'rotate':k==='escape'?'cancel':'confirm');
+ if(!pin&&!ids.length&&$('realm').classList.contains('building-selected')&&Object.hasOwn(unitCommands,k.toUpperCase())){
+  $('realm').querySelector('[data-card-key="'+k.toUpperCase()+'"]:enabled')?.click();
+ }else if(pin&&['enter',' ','r','escape'].includes(k))plan(k==='r'?'rotate':k==='escape'?'cancel':'confirm');
  else if(/^[1-5]$/.test(k)&&(e.ctrlKey||groups[k])){if(e.ctrlKey)groups[k]=ids.slice();else selectAll(groups[k]);}
  else if(ids.length&&k==='tab'){selectAll([...ids.slice(1),ids[0]]);}
- else if(ids.length){const cmd=gather?({w:'T',s:'S',i:'I',c:'Cu',b:'Bz',g:'G',l:'Al',f:'F',a:'Auto',escape:'Back',o:'C',m:'Mg'})[k]:({m:'Move',s:'Stop',h:'Hold',a:'Attack Nearby',p:'Patrol',g:'Gather',z:'Wedge',x:'Loose',c:'Shielded',q:'Ability'})[k];if(!cmd)return;command(cmd);}else return;
+ else if(ids.length){const cmd=gather?(gatherPages[gather-1][k.toUpperCase()]||({escape:'Back',u:'Forage',l:'Al',i:'I',b:'Bz',o:'C',m:'Mg',g:'G'})[k]):(unitCommands[k.toUpperCase()]||({m:'Move',h:'Hold',p:'Patrol',g:'Gather'})[k]);if(!cmd||(!gather&&!$('deck').querySelector('[data-tactic="'+cmd+'"]'))){
+   if(!Object.hasOwn(unitCommands,k.toUpperCase()))return;
+  }else command(cmd);}else return;
  e.preventDefault();e.stopImmediatePropagation();},true);
  return {reset,refresh,click,draw};
 }

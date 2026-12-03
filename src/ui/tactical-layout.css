@@ -1,0 +1,49 @@
+body.playing header {display:none}
+#play {
+  --hud-height:min(18vh,142px);
+  --map-width:min(15vh,120px);
+  --surface:#0F131A;
+  --control:#1C2330;
+  --border:#384457;
+  --text:#F2F5F8;
+}
+#battle-top {position:fixed;inset:0 0 auto;display:flex;height:min(4.5vh,36px);background:var(--surface);color:var(--text);z-index:8;pointer-events:auto}
+#battle-top #resource-bar {position:static;flex:1;min-width:0;justify-content:safe center;height:100%;box-sizing:border-box;gap:4px}
+#battle-menu {position:relative;align-self:center;margin-inline:6px}
+#battle-menu summary {cursor:pointer}
+#battle-menu #edge {position:absolute;right:0;top:100%;margin:0;min-width:max-content;background:var(--surface)}
+#play #ore-map {left:0;bottom:0;width:var(--map-width);height:var(--hud-height);background:var(--surface);grid-template-rows:minmax(0,1fr) auto;pointer-events:auto}
+#resource-map {box-sizing:border-box;height:100%;width:100%;cursor:crosshair}
+#play #deck,body:has(#spell-tray:not([hidden])) #play #deck {box-sizing:border-box;position:fixed;bottom:32px;left:calc(var(--map-width) + 6px);right:0;transform:none;height:calc(var(--hud-height) - 32px);max-width:none;background:var(--surface);color:var(--text);border-color:var(--border);padding:2px 6px;overflow:auto}
+#deck .lead {min-width:0;font-size:11px}
+#deck .lead img {height:25px;width:auto}
+#deck .portraits {grid-template-columns:repeat(8,22px);max-height:100%;overflow:auto}
+#deck .portraits button {height:22px}
+#deck .tactics {margin-left:auto;grid-template-columns:repeat(4,minmax(50px,72px));height:100%;flex:none}
+#deck .tactics button {line-height:1;padding:1px 3px}
+#deck .tactics img {max-height:12px}
+#play #tools.bottom-dock {position:fixed;left:calc(var(--map-width) + 6px);bottom:0;width:auto;right:88px;display:flex;height:30px;box-sizing:border-box;padding:0;gap:3px;border:0;border-radius:0;background:var(--surface)}
+#play #tools.bottom-dock button {flex:1;min-height:0;padding:0;background:var(--control);border-color:var(--border);color:var(--text)}
+#play #tools button:before {display:none}
+#play #orbs {position:fixed;bottom:0;right:0;height:30px}
+#play #orbs button {width:38px;height:30px;border-radius:4px;background:var(--control);color:var(--text)}
+#play #mission {position:fixed;top:auto;bottom:32px;left:calc(var(--map-width) + 6px);max-width:36vw;font-size:11px}
+#play:has(#deck:not(:empty)) #mission {bottom:0;left:auto;right:90px;position:relative;display:none}
+#play #realm {position:fixed;left:calc(var(--map-width) + 6px);bottom:58px;top:auto;margin:0;max-height:calc(var(--hud-height) - 60px);max-width:50vw;overflow:auto;box-sizing:border-box;background:var(--surface);color:var(--text)}
+#play:has(#deck:not(:empty)) #realm {display:none}
+#play #activity {position:fixed;bottom:32px;right:3px;margin:0;max-height:calc(var(--hud-height) - 32px);overflow:auto}
+#play:has(#deck:not(:empty)) #activity {right:32%}
+#play #alerts {position:fixed;left:0;top:min(4.5vh,36px);bottom:auto;max-height:2vh;overflow:auto;margin:0;padding:0;font-size:11px}
+#play #advisor {top:min(4.5vh,36px);right:0}
+#play #advisor details:not([open]) {font-size:10px;padding:0 4px}
+#play #advisor details:not([open]) summary {font-size:11px}
+#play #advisor details:not([open]) img {width:14px;height:14px}
+#play #drawer {position:fixed;bottom:var(--hud-height);left:50%;transform:translateX(-50%)}
+#play #spell-tray {bottom:32px;left:auto;right:0;transform:none}
+#play:has(#deck:not(:empty)) #spell-tray {right:26%;max-width:32vw}
+#valley .strategic-map {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#valley .strategic-map[hidden]{display:none}
+#play #realm.building-selected {box-sizing:border-box;display:flex;align-items:center;gap:8px;left:calc(var(--map-width) + 6px);right:0;bottom:32px;margin:0;max-width:none;height:calc(var(--hud-height) - 32px);max-height:none}
+.building-tactics {margin-left:auto;grid-template-columns:repeat(4,minmax(50px,80px));height:100%}
+.building-tactics button {line-height:1;padding:1px 3px}
+#play:has(.building-selected) #mission {display:none}
+#play:has(#deck:not(:empty)) #realm:has(details){display:block;left:38%;bottom:34px;max-height:calc(var(--hud-height) - 34px)}

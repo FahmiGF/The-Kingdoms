@@ -4,23 +4,23 @@ export const radius=.23;
 export const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 export const key=(x,z)=>x+','+z;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export function cells(b){return catalog[b.name].kind==='gate'?[[b.x,b.z],b.rotation%2?[b.x,b.z+1]:[b.x+1,b.z]]:[[b.x,b.z]];}
+export function cells(b){const footprint=catalog[b.name].footprint;if(footprint){const [w,h]=b.rotation%2?[...footprint].reverse():footprint;return Array.from({length:w*h},(_,i)=>[b.x+i%w,b.z+Math.floor(i/w)]);}return catalog[b.name].kind==='gate'?[[b.x,b.z],b.rotation%2?[b.x,b.z+1]:[b.x+1,b.z]]:[[b.x,b.z]];}
 export function refreshGrid(s){
  s.navgrid={};
  Object.defineProperty(s,'navBuildings',{value:new Map(s.buildings.map(b=>[b.id,b])),configurable:true});
  for(const b of s.buildings) for(const [x,z] of cells(b)) s.navgrid[key(x,z)]=b.id;
  s.navVersion++;
 }
-export function solid(s,owner,x,z,ignore){
+export function solid(s,owner,x,z,ignore=undefined){
  if(x<0||z<0||x>=s.size||z>=s.size||s.terrain[z*s.size+x]==='water')return CELL_BLOCKED;
  const id=s.navgrid[key(x,z)];
  if(id==null||ignore?.includes(id))return false;
  const b=s.navBuildings?.get(id)??s.buildings.find(v=>v.id===id);
- if(b?.name==='Spike Moat')return false;
+ if(catalog[b?.name]?.kind==='decoration'||b?.name==='Spike Moat')return false;
  return !(b&&catalog[b.name].kind==='gate'&&b.ready<=0&&(b.owner===owner||s.treaties[b.owner]==='Alliance'&&owner===s.faction||s.treaties[owner]==='Alliance'&&b.owner===s.faction));
 }
 // Sweep a disk conservatively against expanded tile bounds. Tangent motion is allowed.
-export function clearSegment(s,owner,a,b,ignore){
+export function clearSegment(s,owner,a,b,ignore=undefined){
  const dx=b.x-a.x,dz=b.z-a.z,h=.5+radius-1e-7;
  for(let z=Math.floor(Math.min(a.z,b.z)-h);z<=Math.ceil(Math.max(a.z,b.z)+h);z++)
  for(let x=Math.floor(Math.min(a.x,b.x)-h);x<=Math.ceil(Math.max(a.x,b.x)+h);x++){
