@@ -51,6 +51,11 @@ export const techs = curriculum.flatMap((eras, branch) =>
   })))
 );
 for(const [name,era,rp,prerequisite] of [['Coastal Rafting',1,20,null],['Maritime Navigation',2,55,'Coastal Rafting'],['Iron Hulls & Rigging',3,90,'Maritime Navigation'],['Naval Industrialization',5,160,'Iron Hulls & Rigging']])techs.push({name,era,rp,prerequisite,branch:0,keystone:false,maritime:true});
+for(const [name,era,rp,prerequisite] of [
+ ['Avian Taming',1,20,null],['Bronze Metallurgy',2,50,'Timbercraft'],['Early Aerodynamics',3,85,'Avian Taming'],
+ ['Propeller Engineering',4,110,'Early Aerodynamics'],['Flak',4,100,'Deep Mining'],['Bauxite Refining',5,130,'Deep Mining'],
+ ['Jet Propulsion',5,175,'Propeller Engineering'],['SAM Guidance',5,155,'Flak']
+])techs.push({name,era,rp,prerequisite,branch:1,keystone:false});
 export const previousNames = new Map([
   ['Stone Torsion Tech', 'Stone Torsion'],
   ['Organized Formations', 'Stirrups & Cavalry'],

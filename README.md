@@ -1,6 +1,6 @@
 # The Kingdoms
 
-The Kingdoms is a browser RTS with a five-era campaign, ten factions, mythological heroes and squad formations. The v0.8 hub runs at **http://127.0.0.1:5173/**. Starting a campaign, opening the collection, and returning to intermission keep the same URL and canvas.
+The Kingdoms is a browser RTS with a five-era campaign, ten factions, mythological heroes and squad formations. The v0.9 hub runs at **http://127.0.0.1:5173/**. Starting a campaign, opening the collection, and returning to intermission keep the same URL and canvas.
 
 ## Run locally
 
@@ -20,6 +20,12 @@ Choose **Start Game → World map** and select one of the three sea maps. Launch
 Open **Build → Maritime** and place a Tribal Landing on shallow water beside your settlement. Press Esc to leave placement, select the finished dock, and open its shipyard. Select a launched vessel and right-click water to plot a course. Sail a transport next to a friendly unit to embark it, then bring it alongside an empty beach to land.
 
 In the Classical Age, research Maritime Navigation and complete a Maritime Port. Launch a Trading Boat, stock Timber, then open **Trade → Maritime Port Trade** to choose a non-hostile destination. A Medieval Shipyard builds up to three Galleons per faction. A Modern Naval Base builds submarines and sonar-equipped Destroyers.
+
+### Air Update
+
+Build a mine on a matching ore outcrop. Hover or focus **Metals** to see reserves and net production. An Iron Smeltery can convert 10 Copper and 5 Timber into 10 Bronze. Classical lancers and halberdiers use 5 Bronze, and Plate Armor consumes 15 Bronze and 10 Iron. The three copper hulls require an additional 15, 25 and 35 Copper respectively. A carrier requires 100 Aluminium.
+
+Select a completed air facility and choose **Recruit aircraft**. Select a flier in the sky and right-click terrain to give a flight order. Helicopters can board nearby infantry and heroes and deploy them over clear land. At Era V, upgrade a Flak Tower to SAM for longer range and stealth detection. The [Air Update PRD](docs/PRD-v0.9.md) lists the full roster. Regenerate the models with `blender --background --python scripts/generate_air.py` from the repository root.
 
 Press **O** to change advisor hints, narrative event frequency, water rendering, or audio. Closing a narrative event keeps it on the left rail for a later decision. The [Sea Update PRD](docs/PRD-v0.8.md) lists the vessel and harbor specifications.
 

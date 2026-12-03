@@ -2,9 +2,11 @@ import {champions} from './heroes.ts';
 export const eras = ['Tribal Age','Classical Age','Medieval Age','Renaissance Age','Modern Era'];
 export {branches,techs} from './technologies.ts';
 export {factions} from './factions.ts';
-export const goods={T:'Timber',S:'Stone',F:'Food',G:'Gold',I:'Iron',A:'Aether'};
+import {airUnits,airFacilities} from './airUnits.ts';
+import {mines} from './resources.ts';
+export const goods={Cu:'Copper',Bz:'Bronze',Al:'Aluminium',T:'Timber',S:'Stone',F:'Food',G:'Gold',I:'Iron',A:'Aether'};
 import {ships,harbors} from './ships.ts';
-export const catalog={...ships,...harbors};
+export const catalog={...airUnits,...airFacilities,...mines,...ships,...harbors};
 function building(name,kind,era,cost,hp,armor,tech='',seconds=10,attack=0,range=0,period=1){
  catalog[name]={name,kind,era,cost,hp,armor,tech,seconds,attack,range,period,category:kind==='wall'||kind==='gate'?'Fortifications':attack?'Siege':'Structures'};
 }
@@ -75,7 +77,7 @@ const rosters={
 for(const [owner,names] of Object.entries(rosters)) names.forEach((name,i)=>{
  const era=owner==='Elves'?[1,2,2,3,3,4,4,4][i]:Math.min(i+1,5);
  const ranged=/Axethrower|Cannonier|Slinger|Pyromancer|Necromancer|Mage|Archmage|Druid|Archer|Warlock|Arquebusier|Rifle|Weaver|Enchanter/.test(name);
- catalog[name]={name,owner,era,kind:'unit',category:owner,hp:(owner==='Fairies'?30:owner==='Elves'?38:55)+era*14,armor:era,attack:7+era*4,range:ranged?5.5:1.2,period:1.2,speed:owner==='Steppe Nomads'?2.65:owner==='Fairies'?2.7:owner==='Elves'?2.2:1.65,seconds:0,cost:{F:10+era*3,G:era*4},tech:''};
+ catalog[name]={name,owner,era,kind:'unit',category:owner,hp:(owner==='Fairies'?30:owner==='Elves'?38:55)+era*14,armor:era,attack:7+era*4,range:ranged?5.5:1.2,period:1.2,speed:owner==='Steppe Nomads'?2.65:owner==='Fairies'?2.7:owner==='Elves'?2.2:1.65,seconds:0,cost:{F:10+era*3,G:era*4,...(['Steppe Lancer','Drake-Scale Halberdier','Phantom Lancer'].includes(name)?{Bz:5}:{})},tech:''};
 });
 for(const [name,owner,era,tech] of [
  ['Gatherer','Humans',1,''],['Crossbowman','Humans',3,'Feudal Guilds'],['Cannoneer','Humans',4,'Black Powder Chemistry'],

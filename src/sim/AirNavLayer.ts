@@ -1,0 +1,150 @@
+import {airUnits,hangars} from '../data/airUnits.ts';
+import {catalog} from '../data/buildings.ts';
+import {climate} from '../kingdoms/kingdom.js';
+import {clearSegment} from './NavGrid.ts';
+import {visibleShip,sinkShip} from './NavalSystem.ts';
+
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+const fixed=u=>['plane','jet'].includes(airUnits[u.name].frame);
+const alive=u=>u.hp>0&&!(u.ready>0);
+const isAir=u=>Object.hasOwn(airUnits,u.name);
+export function airVisible(s,u,observer){
+ if(u.owner===observer||!isAir(u))return true;
+ const owl=u.name==='Swift Leather Owl'&&['Dusk','Night'].includes(climate(s).light);
+ if(!owl&&(u.name!=='Stealth Bomber'||u.revealedUntil>s.time))return true;
+ return [...s.units,...(s.fleet||[]),...s.air,...s.buildings].some(v=>{
+  if(v.owner!==observer||!alive(v))return false;
+  if(owl)return (v.ready===undefined||/Tower|Watchpost|Airbase|SAM/i.test(v.name))&&distance(v,u)<=3.5;
+  const r=v.name==='Fighter Jet'?8:v.name===hangars[4]?10:v.name==='Anti-Air Flak Tower'&&v.sam?11:0;
+  return r>0&&distance(v,u)<=r;
+ });
+}
+export function recruitAir(s,name,base,owner=s.faction){
+ const d=airUnits[name];if(!d||!base||!s.buildings.includes(base)||!alive(base)||base.owner!==owner||base.name!==hangars[d.era-1]||s.era<d.era)return 'Complete the required air facility';
+ if(name==='Stealth Bomber'&&s.air.filter(u=>u.owner===owner&&u.name===name).length>=3)return 'Stealth Bomber cap reached (3/3)';
+ if(owner===s.faction&&!s.free){
+  if(Object.entries(d.cost).some(([k,n])=>s.stock[k]<n))return 'Insufficient recruitment materials';
+  for(const [k,n] of Object.entries(d.cost))s.stock[k]-=n;
+ }
+ const altitude=d.frame==='bird'?5.2:d.frame==='jet'?8:6.4;
+ const u={id:s.next++,name,owner,x:base.x,z:base.z,y:altitude,heading:0,bank:0,hp:d.hp,cool:0,goal:null,station:{x:base.x,z:base.z},passengers:[]};
+ s.air.push(u);if(owner===s.faction&&!s.seen.includes(name))s.seen.push(name);return name+' launched';
+}
+export function flyTo(s,u,x,z){
+ if(!u||u.owner!==s.faction||!Number.isFinite(x)||!Number.isFinite(z)||x<0||z<0||x>=s.size||z>=s.size)return 'Select a friendly aircraft and a map tile';
+ u.goal={x,z};u.station={x,z};return 'Flight order issued';
+}
+export function airlift(s,u,load){
+ if(!u||u.owner!==s.faction||u.name!=='Helicopter')return 'Select a friendly Helicopter';
+ if(load){
+  const p=s.units.find(v=>v.owner===u.owner&&distance(v,u)<2&&!v.site&&!v.garrison&&!v.scholar&&!v.young&&!s.squads.some(q=>q.members.includes(v.id))&&(v.hero||!/Knight|Rider|Lancer|Artillery|Cannon/i.test(v.name)));
+  if(!p||u.passengers.length>=8)return 'Bring an available infantry unit or hero alongside an open seat';
+  u.passengers.push(p);s.units=s.units.filter(v=>v!==p);return p.name+' boarded';
+ }
+ const tile={x:Math.round(u.x),z:Math.round(u.z)};
+ if(!u.passengers.length||!clearSegment(s,u.owner,tile,tile)||s.units.some(p=>distance(p,tile)<.6))return 'Hover above a clear landing tile';
+ const p=u.passengers.shift();Object.assign(p,tile,{route:[],goal:null,breach:null,version:s.navVersion});s.units.push(p);return p.name+' deployed';
+}
+function move(s,u,d,target,dt){
+ const base=u.goal||target||u.station;
+ const speed=d.speed*(s.buildings.some(b=>b.owner===u.owner&&b.name===hangars[3]&&alive(b))?1.1:1)*(u.grossUntil>s.time?.85:1);
+ let point=base;
+ if(fixed(u)&&distance(u,base)<4){
+  if(u.goal)u.goal=null;
+  const center={x:clamp(base.x,2.5,s.size-3),z:clamp(base.z,2.5,s.size-3)};
+  const angle=Math.atan2(u.x-center.x,u.z-center.z)+.95;
+  point={x:center.x+2.5*Math.sin(angle),z:center.z+2.5*Math.cos(angle)};
+ }
+ const dx=point.x-u.x,dz=point.z-u.z,range=Math.hypot(dx,dz);
+ const moving=fixed(u)||range>(u.goal ? .15 : target ? d.range*.72 : .15);
+ if(moving){
+  const want=Math.atan2(dx,dz),angle=Math.atan2(Math.sin(want-u.heading),Math.cos(want-u.heading));
+  const delta=clamp(angle,-dt*(fixed(u)?3.4:8),dt*(fixed(u)?3.4:8));
+  u.heading+=delta;u.bank=clamp(-delta/Math.max(dt,.001)*1.4,-.75,.75);
+  const step=fixed(u)?speed*dt:Math.min(speed*dt,range);
+  u.x=clamp(u.x+(fixed(u)?Math.sin(u.heading):dx/range)*step,.1,s.size-1.1);u.z=clamp(u.z+(fixed(u)?Math.cos(u.heading):dz/range)*step,.1,s.size-1.1);
+ }else{u.bank*=Math.exp(-dt*5);if(u.goal){u.x=u.goal.x;u.z=u.goal.z;u.goal=null;}}
+ u.moving=moving;
+ const altitude=d.frame==='jet'?8.2:d.frame==='bird'?(target&&distance(u,target)<3?4.5:5.6):d.frame==='plane'?7:5.1;
+ u.y=clamp(u.y+(altitude-u.y)*(1-Math.exp(-4*dt)),4.5,8.5);
+}
+function impact(s,v,damage,source,defeat){
+ if(v.hp<=0)return;
+ v.hp-=damage;v.lastHit=damage;v.hitAt=s.time;s.lastDamageTime=s.time;
+ if(v.hp>0)return;
+ if(catalog[v.name].kind==='ship'){sinkShip(s,v);return;}
+ if(isAir(v)){
+  for(const p of v.passengers||[])if(p.hero&&p.owner===s.faction)s.fallenHeroes.push({unit:p,remaining:60});
+  s.air=s.air.filter(a=>a!==v);
+  if(s.wave&&v.waveUnit)s.wave.kills++;
+ }else defeat(s,v,source);
+}
+function shoot(s,u,v,power,style,radius=0,offset=0){
+ if(u.grossUntil>s.time&&(Math.imul(s.next+Math.floor(s.time*10),2654435761)>>>0)%5===0)return;
+ const px=clamp(v.x+offset*Math.sin(u.heading??0),0,s.size-1),pz=clamp(v.z+offset*Math.cos(u.heading??0),0,s.size-1);
+ const travel=style==='bullet'?.12:style==='dive'?.15:.45;
+ s.airShots.push({id:s.next++,source:u.id,owner:u.owner,name:u.name,target:v.id,x:u.x,z:u.z,y:u.y??1,tx:px,tz:pz,ty:v.y??.3,power,style,radius,start:s.time,end:s.time+travel});
+ u.firedAt=s.time;
+}
+function attack(s,u,v,d){
+ const name=u.name;let damage=d.attack,kind='bullet',radius=0;
+ if(name==='Pigeon'){kind='drop';}
+ if(d.frame==='bird'&&name!=='Pigeon')kind='dive';
+ if(name==='Hawk'&&/Pigeon|Scout|Gatherer|Worker/i.test(v.name))damage*=1.4;
+ if(name==='Bronze Plated Eagle'&&(/Archer/.test(v.name)||airUnits[v.name]?.frame==='bird'))damage*=1.5;
+ if(name==='Iron Plane'&&v.name==='Heavy Plane')damage*=1.4;
+ if(name==='Trained Oily Fiery Eagle'){kind='fire';radius=2.2;}
+ if(name==='Wooden Wrights Brother Plane'){kind='bomb';radius=1.5;}
+ if(name==='Fighter Jet'){kind='missile';if(isAir(v))damage*=2.5;}
+ if(name==='Stealth Bomber'){kind='bomb';radius=4;u.revealedUntil=s.time+2;}
+ if(name==='Heavy Plane'){for(const offset of [-2,0,2])shoot(s,u,v,damage,'bomb',2.8,offset);}
+ else shoot(s,u,v,damage,kind,radius);
+}
+const all=s=>[...s.air,...s.units,...(s.fleet||[]),...s.buildings];
+export function airTick(s,dt,hostile,defeat){
+ if(!s.air.length&&!s.airShots.length&&!s.fireZones.length)return;
+ const objects=all(s);
+ for(const u of s.air){
+  const d=airUnits[u.name],enemies=objects.filter(v=>alive(v)&&hostile(s,u.owner,v.owner)&&airVisible(s,v,u.owner)&&(!v.submerged||visibleShip(s,v,u.owner))&&distance(u,v)<=Math.max(7,d.range+3)&&(!(d.frame==='plane'&&d.range<=4.5||['Heavy Plane','Stealth Bomber','Trained Oily Fiery Eagle','Pigeon'].includes(u.name))||!isAir(v)));
+  enemies.sort((a,b)=>distance(u,a)-distance(u,b));const target=enemies[0];
+  move(s,u,d,target,dt);u.cool-=dt;
+  if(target&&distance(u,target)<=d.range){
+   if(u.cool<=0){attack(s,u,target,d);u.cool=d.period;}
+   if(u.name==='Apache'&&!(u.missileAt>s.time)){shoot(s,u,target,115*(/Tank|Fortress|Artillery|Battleship/.test(target.name)?2:1),'missile');u.missileAt=s.time+4;}
+  }else if(!u.moving&&s.buildings.some(b=>alive(b)&&b.owner===u.owner&&b.name===hangars[1]&&distance(u,b)<=2))u.hp=Math.min(d.hp,u.hp+10*dt);
+ }
+ for(const b of objects){
+  if(isAir(b)||!alive(b))continue;
+  const flak=b.name==='Anti-Air Flak Tower',eligible=flak||/Archer|Elven Mage|Ballista|Arrow Tower|Fortress|Cruiser|Crossbow/.test(b.name);
+  if(!eligible)continue;
+  if(flak)b.cool-=dt;
+  if(b.cool>0)continue;
+  const d=catalog[b.name],range=flak?(b.sam?16:12):d.range||13;
+  const v=s.air.find(u=>hostile(s,b.owner,u.owner)&&airVisible(s,u,b.owner)&&distance(b,u)<=range);
+  if(!v)continue;
+  const damage=flak?(b.sam?65:40)*2.2:b.name==='Sea Fortress'?44:d.attack;
+  shoot(s,b,v,damage,flak&&b.sam?'missile':'bullet');b.cool=flak?1.8:d.period;
+ }
+ for(const p of s.airShots){
+  if(p.end>s.time)continue;
+  const source=objects.find(v=>v.id===p.source)||p;
+  for(const v of objects){
+   if(!alive(v)||!hostile(s,p.owner,v.owner)||(p.radius?(isAir(v)||Math.hypot(v.x-p.tx,v.z-p.tz)>p.radius):v.id!==p.target))continue;
+   if(p.name==='Pigeon')v.grossUntil=s.time+3.5;
+   let amount=p.power,armor=(catalog[v.name].armor||0)+(v.sam?5:0);
+   if(p.name==='Heavy Plane'&&/Stone Wall|Fortress|Port|Battleship/.test(v.name))amount*=2.25;
+   if(p.name==='Stealth Bomber'&&(/Concrete|Town Hall/.test(v.name)||catalog[v.name].kind==='wonder'))amount*=2.5;
+   if(p.name==='Eagle'&&armor<=6)armor*=.75;
+   if(/Archer|Arrow Tower|Crossbow|Fortress/.test(p.name))amount*=v.name==='Bronze Plated Eagle'?.7:v.name==='Iron Plated Eagle'?.6:1;
+   impact(s,v,Math.max(1,amount-armor),source,defeat);
+  }
+  if(p.style==='fire')s.fireZones.push({id:s.next++,x:p.tx,z:p.tz,start:s.time,end:s.time+6,owner:p.owner});
+ }
+ s.airShots=s.airShots.filter(p=>p.end>s.time);
+ for(const zone of s.fireZones){
+  const elapsed=Math.max(0,Math.min(s.time,zone.end)-Math.max(s.time-dt,zone.start));
+  if(elapsed)for(const v of objects)if(alive(v)&&!isAir(v)&&hostile(s,zone.owner,v.owner)&&distance(zone,v)<=2.2)impact(s,v,14*elapsed,{...zone,name:'Trained Oily Fiery Eagle'},defeat);
+ }
+ s.fireZones=s.fireZones.filter(z=>z.end>s.time);
+}

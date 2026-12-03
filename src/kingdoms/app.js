@@ -1,3 +1,6 @@
+import {airUnits,hangars} from '../data/airUnits.ts';
+import {recruitAir,flyTo,airlift} from '../sim/AirNavLayer.ts';
+import {smeltBronze} from '../sim/MapGenerator.ts';
 import {ships,dockNames} from '../data/ships.ts';
 import {visibleShip,launchShip,shipCommand,steer,seaTradeOpen,voyage} from '../sim/NavalSystem.ts';
 import {resolveStory} from '../sim/RandomEventSystem.ts';
@@ -6,7 +9,7 @@ import {advisorTip,advisorCard} from '../ui/AdvisorSystem.tsx';
 import {eventModal} from '../ui/EventModal.tsx';
 import {readSettings,saveSettings,settingsModal} from '../ui/SettingsModal.tsx';
 import {tradeModal} from '../ui/TradeModal.tsx';
-import {categories,category,resourceBar,worldPills} from '../ui/KingdomHUD.ts';
+import {categories,category,updateResourceBar,worldPills} from '../ui/KingdomHUD.ts';
 import {hireEscort,trading,exchange,dispatchRoute,escort,purchase} from '../sim/TradeSystem.ts';
 import {roadPlan,lPath} from '../sim/RoadSystem.ts';
 import {royalBoons,skipPrep,chooseBoon,future,futureTechs} from '../modes/Survival.ts';
@@ -57,7 +60,12 @@ function recent(){try{return decode(readSlot('recent'));}catch{return null;}}
 function notify(text){if(!text)return;$('notice').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('notice').textContent='',3000);if($('feedback'))$('feedback').textContent=text;}
 function save(id='recent'){try{writeSlot(id,s);return true;}catch{notify('Storage unavailable. Export JSON to keep this game.');return false;}}
 function close(){for(const k of ['--event-x','--event-y','--tail-x'])$('panel').style.removeProperty(k);if(section==='story'&&s?.story)s.story.deferred=true;$('panel').removeAttribute('data-panel');router.close();section='';if($('panel').open)$('panel').close();$('tooltip').hidden=true;}
-function panel(id){const [title,html]=id==='settings'?settingsModal(prefs):id==='story'?eventModal(s):id==='fleet'?fleetPanel(s,s.buildings.find(b=>b.id===selected),btn):id==='trade'?tradeModal(s,tradeTab,btn,esc):id==='events'?eventPanel():content(id,s,['index','saves'].includes(id)?recent():null);section=id;$('panel').dataset.panel=id;router.panel(id);$('title').textContent=title;$('overline').textContent=playing?s.faction+' / '+eras[s.era-1]:'The Kingdoms / War Camp';$('body').innerHTML=html+'<p id="feedback" aria-live="polite"></p>';if(!$('panel').open)$('panel').showModal();if(id==='multi')lobbyPulse();if(id==='audio')document.querySelectorAll('[data-mix]').forEach(el=>el.value=audio.settings[el.dataset.mix]);}
+function panel(id){const [title,html]=id==='airfield'?airfieldPanel():id==='settings'?settingsModal(prefs):id==='story'?eventModal(s):id==='fleet'?fleetPanel(s,s.buildings.find(b=>b.id===selected),btn):id==='trade'?tradeModal(s,tradeTab,btn,esc):id==='events'?eventPanel():content(id,s,['index','saves'].includes(id)?recent():null);section=id;$('panel').dataset.panel=id;router.panel(id);$('title').textContent=title;$('overline').textContent=playing?s.faction+' / '+eras[s.era-1]:'The Kingdoms / War Camp';$('body').innerHTML=html+'<p id="feedback" aria-live="polite"></p>';if(!$('panel').open)$('panel').showModal();if(id==='multi')lobbyPulse();if(id==='audio')document.querySelectorAll('[data-mix]').forEach(el=>el.value=audio.settings[el.dataset.mix]);}
+function airfieldPanel(){
+ const base=s.buildings.find(b=>b.id===selected);
+ const stationed=s.air.filter(u=>u.owner===s.faction&&hangars[airUnits[u.name].era-1]===base?.name);
+ return [base?.name||'Airfield',Object.values(airUnits).filter(d=>hangars[d.era-1]===base?.name).map(d=>'<div class="row"><b>'+esc(d.name)+'</b> '+esc(d.description)+' '+btn('recruit-air','Launch · '+Object.entries(d.cost).map(([k,n])=>n+k).join(' '),d.name,!s.free&&Object.entries(d.cost).some(([k,n])=>s.stock[k]<n))+'</div>').join('')+(stationed.length?'<h3>Air wing</h3>'+stationed.map(u=>btn('select-air',u.name+' · '+Math.ceil(u.hp)+' HP',u.id)).join(' '):'')];
+}
 function refreshOpenPanel(){
  if(section==='trade'){
   const template=document.createElement('template');
@@ -105,9 +113,9 @@ function center(quest=false){
 }
 function menu(){if(playing){recordSurvival();save();}playing=false;router.home();close();document.body.classList.remove('playing');$('home').hidden=false;$('play').hidden=true;$('esc').hidden=true;$('status').textContent='War Camp';$('home-actions').innerHTML=btn('start','Start Game')+btn('map','Start Campaign')+btn('multi','Multiplayer')+btn('factions','Faction')+btn('continue','Continue','',!recent())+btn('saves','Load File')+btn('index','Index / Collection')+btn('credits','Credits');}
 function begin(state){currentTip=null;$('advisor').innerHTML='';state.eventFrequency=prefs.frequency;tradeTab=0;pinned=false;s=state;playing=true;router.play(s.mode);drawer='';$('drawer').hidden=true;selected=null;tool='';cat='All';speed=1;$('search').value='';hint='Select a card to build, or select a unit and click its destination.';close();document.body.classList.add('playing');$('home').hidden=true;$('play').hidden=false;$('esc').hidden=false;auto=0;save();palette();hud();}
-function hud(){if(!s)return;$('status').textContent=(s.mode==='Campaign'?chapters[s.era-1][0]:s.mode)+' · '+eras[s.era-1];const o=[...(s.fleet||[]),...s.units,...s.buildings].find(v=>v.id===selected);
- const info=s.victory?'Civilization victory · Aether Citadel complete':s.defeated?'Kingdom defeated · open the menu to load or start again':s.hallLost?'Rebuild the Town Hall within '+Math.ceil(60-s.hallLost)+'s':o?o.name+' · '+Math.ceil(o.hp)+' HP · '+(o.order|| (o.ready>0?Math.ceil(o.ready)+'s remaining':'Complete'))+(o.owner===s.faction&&o.ready===0&&(catalog[o.name].culture||o.name==='Town Hall')?' · '+researchOutput(s,o).toFixed(2)+' RP/s before kingdom modifiers · '+(catalog[o.name].culture||0)+' Culture/s':''):hint;
- $('resource-bar').innerHTML=resourceBar(s);
+function hud(){if(!s)return;$('status').textContent=(s.mode==='Campaign'?chapters[s.era-1][0]:s.mode)+' · '+eras[s.era-1];const o=[...s.air,...(s.fleet||[]),...s.units,...s.buildings].find(v=>v.id===selected);
+ const info=s.victory?'Civilization victory · Aether Citadel complete':s.defeated?'Kingdom defeated · open the menu to load or start again':s.hallLost?'Rebuild the Town Hall within '+Math.ceil(60-s.hallLost)+'s':o?o.name+' · '+Math.ceil(o.hp)+' HP · '+(o.order||(airUnits[o.name]?o.y.toFixed(1)+' tiles altitude':'')|| (o.ready>0?Math.ceil(o.ready)+'s remaining':'Complete'))+(o.owner===s.faction&&o.ready===0&&(catalog[o.name].culture||o.name==='Town Hall')?' · '+researchOutput(s,o).toFixed(2)+' RP/s before kingdom modifiers · '+(catalog[o.name].culture||0)+' Culture/s':''):hint;
+ updateResourceBar($('resource-bar'),s);
  const army=s.units.filter(u=>u.owner===s.faction),hero=army.find(u=>u.hero);
  const badges=['♜','☗','❧','♨','✧','✿','⚒','☠','➶','♞'];
  const emblem=badges[Object.keys(factions).indexOf(s.faction)];
@@ -116,6 +124,12 @@ function hud(){if(!s)return;$('status').textContent=(s.mode==='Campaign'?chapter
  if(o?.owner===s.faction&&dockNames.includes(o.name)&&!o.ready)crest+=btn('fleet','Open shipyard');
  if(o?.owner===s.faction&&ships[o.name]){
   const d=ships[o.name];crest+=' '+(d.berths?btn('ship-command','Embark '+o.passengers.length+'/'+d.berths,'embark')+btn('ship-command','Land','land'):'')+(o.name==='Submarine'?btn('ship-command',o.submerged?'Surface':'Submerge','dive'):'')+(o.name==='Caravel Explorer'?btn('ship-command','Expedition','explore'):'');
+ }
+ if(o?.owner===s.faction){
+  if(!o.ready&&hangars.includes(o.name))crest+=btn('airfield','Recruit aircraft');
+  if(!o.ready&&o.name==='Iron Smeltery')crest+=btn('smelt','Smelt 10 Bronze');
+  if(!o.ready&&o.name==='Anti-Air Flak Tower')crest+=o.sam?' · SAM online':btn('service','Upgrade to SAM','SAM');
+  if(o.name==='Helicopter')crest+=btn('airlift','Board '+o.passengers.length+'/8','board')+btn('airlift','Deploy','deploy');
  }
  if($('realm').dataset.content!==crest){$('realm').innerHTML=crest;$('realm').dataset.content=crest;}
  document.querySelectorAll('[data-act="trade"]').forEach(el=>el.classList.toggle('trade-locked',!s.tradeUnlocked&&!trading(s)&&!seaTradeOpen(s)));
@@ -138,14 +152,15 @@ function palette(){const cats=s.seaMap?[...categories,'Maritime']:categories;
  const list=Object.values(catalog).filter(d=>(available(s,d)||pinned&&d.name==='Trading Outpost')&&(cat==='All'||category(d)===cat));
  if(cat==='Terrain'&&s.mode==='Sandbox')for(const n of ['grass','forest','stone','iron','water'])list.push({name:n,kind:'terrain',cost:{},seconds:0});
  keys=[];$('rail').innerHTML=list.filter(d=>d.name.toLowerCase().includes($('search').value.toLowerCase())).map((d,i)=>{if(i<9)keys.push(d.name);return `<button class="card build-card ${tool===d.name?'on':''}" data-act="tool" data-value="${esc(d.name)}"><b><em>${icons[d.kind]||'◇'}</em>${esc(d.name)}</b><span>${Object.entries(costFor(s,d)).map(([k,n])=>n+k).join('　')||'Paint terrain'}　${d.seconds?d.seconds+'s':'Instant'}</span></button>`;}).join('')||'<span class="muted">No available actions in this category.</span>';}
-function clickMap(x,z,button){if(!playing||$('panel').open)return;const tx=Math.round(x),tz=Math.round(z);if(tx<0||tz<0||tx>=s.size||tz>=s.size)return;
+function clickMap(x,z,button,airId){if(!playing||$('panel').open)return;if(!tool&&button===0&&airId){selected=airId;const u=s.air.find(a=>a.id===airId);if(u)for(const n of [u.name,u.owner])if(!s.seen.includes(n))s.seen.push(n);hud();return;}const tx=Math.round(x),tz=Math.round(z);if(tx<0||tz<0||tx>=s.size||tz>=s.size)return;
+ const selectedAir=s.air.find(u=>u.id===selected);
  const selectedShip=s.fleet?.find(u=>u.id===selected);
- if(button===2){hint=selectedShip?steer(s,selectedShip,{x:tx,z:tz}):order(s,s.units.find(u=>u.id===selected),tx,tz);notify(hint);}
+ if(button===2){hint=selectedAir?flyTo(s,selectedAir,tx,tz):selectedShip?steer(s,selectedShip,{x:tx,z:tz}):order(s,s.units.find(u=>u.id===selected),tx,tz);notify(hint);}
  else if(tool==='Relocate camp'){hint=relocateCamp(s,selected,tx,tz);notify(hint);if(hint.endsWith(' relocated'))tool='';}
  else if(tool){if(catalog[tool])hint=place(s,tool,tx,tz);else if(s.mode==='Sandbox'){
  if(s.navgrid[tx+','+tz]||s.units.some(u=>Math.hypot(u.x-tx,u.z-tz)<1)){notify('Choose unoccupied terrain');return;}
  s.terrain[tz*s.size+tx]=tool;s.navVersion++;valley.terrain(s);hint='Terrain painted';}if(hint.endsWith(' placed'))audio.cue('placement');notify(hint);}
- else{const o=s.fleet?.find(u=>visibleShip(s,u,s.faction)&&Math.hypot(u.x-x,u.z-z)<.8)||s.units.find(u=>Math.hypot(u.x-x,u.z-z)<.72)||s.buildings.find(b=>cells(b).some(([a,c])=>Math.abs(a-x)<.65&&Math.abs(c-z)<.65));if(o&&(!valley.visibleCells||o.owner===s.faction||valley.visibleCells[tz*s.size+tx])){selected=o.id;for(const n of [o.name,o.owner])if(!s.seen.includes(n))s.seen.push(n);if(o.name==="Traveler's Guildhall"&&o.owner===s.faction)panel('trips');}else if(selected)hint=selectedShip?steer(s,selectedShip,{x:tx,z:tz}):order(s,s.units.find(u=>u.id===selected),tx,tz);}hud();}
+ else{const o=s.fleet?.find(u=>visibleShip(s,u,s.faction)&&Math.hypot(u.x-x,u.z-z)<.8)||s.units.find(u=>Math.hypot(u.x-x,u.z-z)<.72)||s.buildings.find(b=>cells(b).some(([a,c])=>Math.abs(a-x)<.65&&Math.abs(c-z)<.65));if(o&&(!valley.visibleCells||o.owner===s.faction||valley.visibleCells[tz*s.size+tx])){selected=o.id;for(const n of [o.name,o.owner])if(!s.seen.includes(n))s.seen.push(n);if(o.name==="Traveler's Guildhall"&&o.owner===s.faction)panel('trips');}else if(selected)hint=selectedAir?flyTo(s,selectedAir,tx,tz):selectedShip?steer(s,selectedShip,{x:tx,z:tz}):order(s,s.units.find(u=>u.id===selected),tx,tz);}hud();}
 function action(a,v){
  audio.cue('ui');
  if(a==='story'&&s.story){valley.panTarget={x:s.story.x,z:s.story.z};s.story.deferred=false;panel('story');return;}
@@ -157,6 +172,11 @@ function action(a,v){
   (s.dismissedTips??=[]).push(currentTip[0]);if($('tip-never')?.checked){tipRecord.push(currentTip[0]);localStorage.setItem('kingdoms.tips',JSON.stringify(tipRecord));}
   s.nextTip=s.time+90;hud();return;
  }
+ if(a==='airfield'){panel('airfield');return;}
+ if(a==='select-air'){const u=s.air.find(unit=>unit.id===Number(v)&&unit.owner===s.faction);if(u){close();selected=u.id;valley.panTarget={x:u.x,z:u.z};hud();}return;}
+ if(a==='recruit-air'){const msg=recruitAir(s,v,s.buildings.find(b=>b.id===selected));panel('airfield');notify(msg);return;}
+ if(a==='smelt'){notify(smeltBronze(s,s.buildings.find(b=>b.id===selected)));hud();return;}
+ if(a==='airlift'){notify(airlift(s,s.air.find(u=>u.id===selected),v==='board'));hud();return;}
  if(a==='fleet'){panel('fleet');return;}
  if(a==='launch-ship'){const msg=launchShip(s,v,selected);panel('fleet');notify(msg);return;}
  if(a==='ship-command'){notify(shipCommand(s,s.fleet.find(u=>u.id===selected),v));hud();return;}
@@ -182,7 +202,7 @@ function action(a,v){
  case 'store':if(save(v)){panel('saves');notify('Slot '+v+' saved');}return;
  case 'load':try{begin(decode(readSlot(v)));}catch(e){notify(e.message);}return;
  case 'import':$('import-file').click();return;
- case 'export':{const state=s||recent();if(!state)return;const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='The-Kingdoms-v08.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
+ case 'export':{const state=s||recent();if(!state)return;const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='The-Kingdoms-v09.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
  case 'charter':msg=emergencyCharter(s);break;
  case 'relocate':tool='Relocate camp';notify('Choose a new campsite');return;
  case 'service':msg=serviceBuilding(s,selected,v);break;

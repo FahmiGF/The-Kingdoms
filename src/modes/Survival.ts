@@ -17,7 +17,7 @@ export function startSurvival(s,structure){
   const coast=s.terrain.map((t,i)=>({x:i%s.size,z:Math.floor(i/s.size)})).filter(p=>seaCell(s,p.x,p.z)==='s'&&neighbors(p).some(n=>seaCell(s,n.x,n.z)==='l')).sort((a,b)=>distance(a,{x:mid,z:mid})-distance(b,{x:mid,z:mid}))[0];
   structure(s,'Tribal Landing',coast.x,coast.z,s.faction);
   const berth=neighbors(coast).find(p=>navigable(s,{name:'Wooden Tiny Boat'},p.x,p.z));if(berth)commission(s,'Wooden Tiny Boat',s.faction,berth);
-  s.stock={T:300,S:220,G:150,F:160,I:10,A:0};s.tech.push('Coastal Rafting');return;
+  s.stock={Cu:0,Bz:0,Al:0,T:300,S:220,G:150,F:160,I:10,A:0};s.tech.push('Coastal Rafting');return;
  }
  for(let i=2;i<s.size-2;i++)for(const [x,z] of [[mid,i],[i,mid]])if(x!==mid||z!==mid)s.roads[x+','+z]={tier:1};
  // Both rings have gates where the four approach roads enter.
@@ -32,7 +32,7 @@ export function startSurvival(s,structure){
    }
   }
  }
- s.stock={T:300,S:220,G:150,F:160,I:10,A:0};s.tech.push('Timbercraft','Cartography');
+ s.stock={Cu:0,Bz:0,Al:0,T:300,S:220,G:150,F:160,I:10,A:0};s.tech.push('Timbercraft','Cartography');
 }
 export function future(s,name){
  if(s.mode!=='Endless'||s.era!==5||!futureTechs.includes(name)||!s.futureOpen)return 'Complete the Modern milestone first';

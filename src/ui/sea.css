@@ -29,3 +29,6 @@ dialog[data-panel=story] h2{font-size:24px}dialog[data-panel=story] header .spac
 .narrative button:hover,.narrative button:focus-visible{border-color:#dfc07a}.narrative em{display:none;position:absolute;left:55%;top:95%;z-index:2;min-width:155px;background:#171a1f;color:#eee1ba;font:12px system-ui;padding:8px;border:1px solid #a78e5c}
 .narrative button:hover em,.narrative button:focus-visible em{display:block}.upscale .hud-root{font-size:1.12em}.upscale #tools button{font-size:16px}
 @media(max-width:650px){#advisor{right:8px;top:195px;width:180px}dialog[data-panel=story]{width:90vw}.chart-settings label{gap:5px}}
+#resource-bar .metals{position:relative;cursor:default}
+#resource-bar .metal-tray{display:none;position:absolute;top:100%;left:0;z-index:20;background:#29281f;color:#fff2cc;border:1px solid #948055;padding:.45rem;min-width:9rem}
+#resource-bar .metals:hover .metal-tray,#resource-bar .metals:focus-within .metal-tray{display:grid;gap:.25rem}

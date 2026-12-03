@@ -13,7 +13,7 @@ export function newHeroProgress(){
 export function summonHero(s,name,spawn) {
  const hero=champions.find(h=>h.name===name);
  if (!hero || !heroCap(s)) return 'Research Shrine of Legends';
- const residents=[...s.units,...(s.fleet||[]).flatMap(u=>u.passengers)];
+ const residents=[...s.units,...[...(s.fleet||[]),...(s.air||[])].flatMap(u=>u.passengers)];
  if (residents.filter(u=>u.hero && u.owner===s.faction).length+s.heroQuests.length+s.fallenHeroes.length>=heroCap(s)) return 'Hero cap reached';
  if (s.heroQuests.some(q=>q.unit.name===name)||s.fallenHeroes.some(r=>r.unit.name===name)||residents.some(u=>u.name===name && u.owner===s.faction)) return 'Hero already summoned';
  const shrine=s.buildings.find(b=>b.owner===s.faction && !b.ready && ['Shrine of Legends','Pantheon Hall'].includes(b.name));

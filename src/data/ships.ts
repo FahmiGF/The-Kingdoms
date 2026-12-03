@@ -23,6 +23,9 @@ const rows=[
 ];
 export const ships=Object.fromEntries(rows.map(([name,era,cost,hp,armor,speed,attack,range,period,extra])=>
  [name,{name,era,cost,hp,armor,speed,attack,range,period,kind:'ship',naval:true,seconds:0,...extra}]));
+// New metallurgy costs are additive to the Sea Update's existing hull costs.
+for(const [name,amount] of Object.entries({'Wooden Plated Copper Boat':15,'Copper War Ship':25,'Copper Bomber Ship':35}))ships[name].cost.Cu=amount;
+ships['Aircraft Carrier'].cost.Al=100;
 ships.Leviathan={name:'Leviathan',kind:'ship',era:5,hp:3900,armor:20,speed:3,attack:120,range:14,period:4,cost:{},naval:true,summoned:true};
 const coast=[
  ['Tribal Landing',1,'Coastal Rafting',{T:35,F:10},300,2],

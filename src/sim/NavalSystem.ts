@@ -83,6 +83,14 @@ function fleetOrders(s,u){
  sea.sort((a,b)=>dist(a,target)-dist(b,target));
  for(const p of sea.slice(0,8)){const route=seaPath(s,u,p);if(route){u.route=route;break;}}
 }
+export function sinkShip(s,v){
+ for(const unit of v.passengers)if(unit.hero&&unit.owner===s.faction)s.fallenHeroes.push({unit,remaining:60});
+ s.fleet=s.fleet.filter(a=>a!==v);
+ if(!v.reward)return;
+ if(v.reward.xp)for(const h of s.units.filter(h=>h.hero&&h.owner===s.faction))grantHeroXP(s,h,v.reward.xp);
+ s.stock.G+=v.reward.gold||0;s.rp+=v.reward.rp||0;
+ if(v.reward.relic&&!s.relics.includes(v.reward.relic))s.relics.push(v.reward.relic);
+}
 export function navyTick(s,dt,hostile,hit,spawn){
  if(!s.seaMap)return;
  if(s.seaMap==='The Abyssal Ring Sea')s.squall=s.time%240>205;
@@ -103,7 +111,7 @@ export function navyTick(s,dt,hostile,hit,spawn){
    const moving=u.route.length>0;
    if(!u.trade||seaTradeOpen(s)){
     const light=s.buildings.some(b=>b.name==='Coastal Lighthouse'&&completed(b)&&b.owner===u.owner&&dist(b,u)<12);
-    sail(s,u,dt*(s.squall&&!u.submerged?.82:1)*((u.submerged?3.6:d.speed)+(light?1:0))*(u.trade&&s.tailwind>s.time?1.4:1));
+    sail(s,u,dt*(u.grossUntil>s.time?.85:1)*(s.squall&&!u.submerged?.82:1)*((u.submerged?3.6:d.speed)+(light?1:0))*(u.trade&&s.tailwind>s.time?1.4:1));
     if(u.trade&&!u.route.length)deliver(s,u);
    }
    if(u.waveUnit&&!u.landed&&spawn&&!u.route.length){
@@ -126,6 +134,7 @@ export function navyTick(s,dt,hostile,hit,spawn){
   if(u.name==='Submarine'&&['Battleship','Galleon Ship','Modern Cargo Freighter'].includes(target.name))damage*=2;
   if(u.name==='Copper War Ship'&&dist(u,target)<2)damage*=1.9;
   if(u.name==='Copper Bomber Ship'&&(['Maritime Port','Sea Fortress'].includes(target.name)||enemies.filter(v=>dist(v,target)<2.8).length>=3))damage*=2.5;
+  if(u.grossUntil>s.time&&(Math.imul(s.next+Math.floor(s.time*10),2654435761)>>>0)%5===0){u.cool=d?.period||gun?.period||2.2;continue;}
   for(let i=0;i<(d?.salvo||1);i++)s.seaShots.push({id:s.next++,owner:u.owner,name:u.name,x:u.x,z:u.z,tx:target.x,tz:target.z,target:target.id,damage,start:s.time+i*.07,end:s.time+.25+dist(u,target)/16+i*.07});
   u.firedAt=s.time;u.aim=Math.atan2(target.x-u.x,target.z-u.z);u.cool=d?.period||gun?.period||2.2;
  }
@@ -141,7 +150,7 @@ export function navyTick(s,dt,hostile,hit,spawn){
    if(shot.name==='Aircraft Carrier'&&s.fleet.some(a=>a.name==='Cruiser'&&a.owner===v.owner&&dist(v,a)<=8))damage*=.6;
    const armor=s.fleet.some(a=>a.name==='Galleon Ship'&&a.owner===v.owner&&dist(v,a)<=8)?1.15:1;
    v.hp-=Math.max(1,damage-(shot.name==='Submarine'?0:ships[v.name].armor*armor));
-   if(v.hp<=0){for(const unit of v.passengers)if(unit.hero&&unit.owner===s.faction)s.fallenHeroes.push({unit,remaining:60});s.fleet=s.fleet.filter(a=>a!==v);if(v.reward){if(v.reward.xp)for(const h of s.units.filter(h=>h.hero&&h.owner===s.faction))grantHeroXP(s,h,v.reward.xp);s.stock.G+=v.reward.gold||0;s.rp+=v.reward.rp||0;if(v.reward.relic&&!s.relics.includes(v.reward.relic))s.relics.push(v.reward.relic);}}
+   if(v.hp<=0)sinkShip(s,v);
   }
  }
  s.seaShots=s.seaShots.filter(p=>p.end>s.time);

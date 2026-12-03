@@ -1,3 +1,6 @@
+import {airVisible} from '../sim/AirNavLayer.ts';
+import {minerals} from '../data/resources.ts';
+import {animateAir,renderAirEffects} from '../render/AirAnimSystem.ts';
 import {SeaDisplay} from '../render/SeaDisplay.ts';
 import {visibleShip} from '../sim/NavalSystem.ts';
 import {seaCell} from '../sim/SeaNavGrid.ts';
@@ -26,7 +29,7 @@ export class Valley{
   el.onpointercancel=()=>{down=null;this.previewRoad([]);};
   el.onpointerdown=e=>{this.panTarget=null;down={x:e.clientX,y:e.clientY,focus:{...this.focus}};if(!this.menu&&e.button===0&&this.isRoad?.()){down.road=tile(e);this.paint?.(down.road,down.road,false);}el.setPointerCapture(e.pointerId);};
   el.onpointermove=e=>{if(!down||this.menu)return;if(down.road){this.paint?.(down.road,tile(e),false);return;}const dx=(e.clientX-down.x)*this.zoom/500,dy=(e.clientY-down.y)*this.zoom/500;this.focus.x=down.focus.x-dx*.8-dy;this.focus.z=down.focus.z+dx*.65-dy;};
-  el.onpointerup=e=>{if(down?.road){this.paint?.(down.road,tile(e),true);down=null;return;}if(down&&!this.menu&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5){const rect=el.getBoundingClientRect();this.ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),this.cam);const p=new T.Vector3();this.ray.ray.intersectPlane(this.plane,p);click(p.x,p.z,e.button);}down=null;};
+  el.onpointerup=e=>{if(down?.road){this.paint?.(down.road,tile(e),true);down=null;return;}if(down&&!this.menu&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5){const rect=el.getBoundingClientRect();this.ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),this.cam);const p=new T.Vector3();this.ray.ray.intersectPlane(this.plane,p);const aircraft=this.state?.air?.map(u=>({u,g:this.models.get(u.id)})).filter(({g})=>g?.visible&&this.ray.ray.distanceToPoint(g.position)<.7).sort((a,b)=>this.cam.position.distanceTo(a.g.position)-this.cam.position.distanceTo(b.g.position))[0];click(p.x,p.z,e.button,aircraft?.u.id);}down=null;};
   el.oncontextmenu=e=>e.preventDefault();el.onwheel=e=>{e.preventDefault();this.zoom=Math.max(5,Math.min(30,this.zoom+Math.sign(e.deltaY)));};
   window.addEventListener('resize',()=>this.resize());this.resize();
  }
@@ -65,7 +68,8 @@ export class Valley{
   if(this.fogTiles){this.fogTiles.geometry.dispose();this.fogTiles.material.dispose();}this.fogStamp='';this.fogTiles=null;
   this.roadsVersion=-1;this.wind={value:0};this.dust=[];this.projectiles=new Map();
   this.layer.traverse(o=>{if(o.isInstancedMesh)o.dispose?.();if(o.userData.slash){o.userData.slash.geometry.dispose();o.userData.slash.material.dispose();}o.userData.hitMaterial?.dispose();});
-  this.scene.remove(this.layer);this.layer=new T.Group();this.scene.add(this.layer);this.models.clear();
+  this.scene.remove(this.layer);this.layer=new T.Group();this.scene.add(this.layer);this.models.clear();this.oreGroups=[];this.airEffects=new Map();
+  for(const vein of s.veins||[]){const g=new T.Group(),m=minerals[vein.metal];g.position.set(vein.x,0,vein.z);this.layer.add(g);g.userData.fallback=this.mesh(g,this.rock,m.color,0,.18,0,.4,.24,.45);this.oreGroups.push(g);this.assets.attach(m.name+' Vein',g);}
   this.waterMeshes=[];
   const draws=new Map(),tile=(geo,c,x,y,z,w,h,d)=>{const id=geo.uuid+c;if(!draws.has(id))draws.set(id,{geo,c,rows:[]});draws.get(id).rows.push([x,y,z,w,h,d]);};
   const large=s.size>80,cx=large?Math.round(this.focus.x/16)*16:0,cz=large?Math.round(this.focus.z/16)*16:0;
@@ -158,8 +162,8 @@ export class Valley{
    if(tall){part(this.box,0x6f624a,.36,h+.58,.27,.045,.8,.045);part(this.box,color,.51,h+.82,.27,.34,.25,.04);}
    if(['hall','tower','wonder'].includes(k)){const ring=new T.Mesh(new T.RingGeometry(4.95,5,64),new T.MeshBasicMaterial({color,transparent:true,opacity:.48,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.011;g.add(ring);g.userData.border=ring;}
   }
-  if(d.naval||d.culture||d.v7||k==='sanctum'){const base=new T.Group();for(const child of [...g.children])base.add(child);g.add(base);g.userData.fallback=base;}
-  this.layer.add(g);if(d.naval||d.hero||k==='unit'||d.culture||d.v7||k==='sanctum')this.assets.attach(o.name,g);return g;
+  if(['air','airfield','mine'].includes(k)||d.naval||d.culture||d.v7||k==='sanctum'){const base=new T.Group();for(const child of [...g.children])base.add(child);g.add(base);g.userData.fallback=base;}
+  this.layer.add(g);if(['air','airfield','mine'].includes(k)||d.naval||d.hero||k==='unit'||d.culture||d.v7||k==='sanctum')this.assets.attach(o.name,g);return g;
  }
  render(s,menu,now,selected){if(s!==this.state){this.state=s;this.panTarget=null;this.focus=s.seaMap?{x:s.buildings[0].x,z:s.buildings[0].z}:s.wave?{x:s.size>>1,z:s.size>>1}:{x:7,z:7};this.terrain(s);}
   const dt=Math.min(.05,(now-(this.lastNow||now))*.001);this.lastNow=now;
@@ -171,10 +175,11 @@ export class Valley{
   }
   this.wind.value=now*.001;
   for(const d of this.dust){d.life-=dt;d.m.position.y+=dt*.22;d.m.scale.multiplyScalar(d.ring?1+dt*6:.97);if(d.life<=0){this.layer.remove(d.m);if(d.ring){d.m.geometry.dispose();d.m.material.dispose();}}}this.dust=this.dust.filter(d=>d.life>0);
-  if(this.terrainVersion!==s.terrainVersion||s.size>80&&this.chunk!==Math.round(this.focus.x/16)*16+','+Math.round(this.focus.z/16)*16){this.terrainVersion=s.terrainVersion;this.terrain(s);}this.menu=menu;this.visibility(s,menu);const ids=new Set();const wagons=s.caravans.filter(c=>Number.isFinite(c.x)&&(c.cargo||s.treaties[c.owner]==='Trade')).map(c=>({...c,name:'Market',caravan:true}));for(const o of [...s.buildings,...s.units,...(s.fleet||[]),...wagons]){
+  if(this.terrainVersion!==s.terrainVersion||s.size>80&&this.chunk!==Math.round(this.focus.x/16)*16+','+Math.round(this.focus.z/16)*16){this.terrainVersion=s.terrainVersion;this.terrain(s);}this.menu=menu;this.visibility(s,menu);const ids=new Set();const wagons=s.caravans.filter(c=>Number.isFinite(c.x)&&(c.cargo||s.treaties[c.owner]==='Trade')).map(c=>({...c,name:'Market',caravan:true}));for(const o of [...s.buildings,...s.units,...(s.air||[]),...(s.fleet||[]),...wagons]){
    ids.add(o.id);let g=this.models.get(o.id);if(g&&catalog[o.name].kind==='wall'&&g.userData.navVersion!==s.navVersion&&g.userData.mask!==wallMask(s,o.x,o.z)){this.layer.remove(g);g=null;}
    if(!g){g=this.model(o);g.userData.birth=now;this.models.set(o.id,g);}
    g.userData.navVersion=s.navVersion;g.visible=!this.visibleCells||o.owner===s.faction||!!this.visibleCells[Math.round(o.z)*s.size+Math.round(o.x)];
+   if(catalog[o.name].kind==='air'&&!airVisible(s,o,s.faction))g.visible=false;
    if(o.submerged&&!visibleShip(s,o,s.faction))g.visible=false;
    const squad=s.squads.find(q=>q.members[0]===o.id);
    if(squad && !g.userData.banner){
@@ -216,7 +221,7 @@ export class Valley{
      arm.rotation.x=-.25-THREE.MathUtils.degToRad(110)*swing+.08*Math.sin(24*elapsed)*Math.exp(-4*elapsed);
     }else for(const limb of arm.children)if(limb.name==='limb')limb.rotation.y=limb.userData.side*.45*(1-Math.min(1,Math.max(0,o.cool)/catalog[o.name].period));
    }
-   g.scale.set(1,sy,1);if(catalog[o.name].kind==='ship'){
+   g.scale.set(1,sy,1);if(catalog[o.name].kind==='air')animateAir(this,g,o,s,now);if(catalog[o.name].kind==='ship'){
     const active=o.route.length>0,t=now*.001+(o.id%7),waves=this.prefs?.water!==false;
     g.rotation.y=o.heading;g.rotation.x=waves?.045*Math.sin(t*2.1):0;g.rotation.z=waves?.06*Math.cos(t*1.7):0;
     g.position.y=(o.submerged?-.32:.02)+(waves?.05*Math.sin(t*2):0);
@@ -238,6 +243,11 @@ export class Valley{
     g.userData.wake.visible=this.prefs?.effects!=='Low'&&waves&&active&&!o.submerged;
    }if(o.young)g.scale.multiplyScalar(.65);else if(o.hero)g.scale.multiplyScalar(o.avatarUntil>s.time?1.65:1.24);
   }for(const [id,g] of this.models)if(!ids.has(id)){if(g.userData.rig?.torso){g.userData.death??=now;const t=Math.min(1,(now-g.userData.death)/450);g.rotation.z=t*1.55;g.position.y=-t*.2;if(t<1)continue;}this.layer.remove(g);this.models.delete(id);}
+  for(const g of this.oreGroups){
+   const ore=g.userData.rig?.crystal0;
+   if(ore){ore.material.emissive.copy(ore.material.color);ore.material.emissiveIntensity=.14+.19*(1+Math.sin(now*.002+g.position.x));}
+  }
+  renderAirEffects(this,s);
   const live=new Set();for(const shot of [...(s.shots||[]),...(s.seaShots||[]).filter(p=>p.start<=s.time).map(p=>({...p,kind:p.name,height:p.name==='Submarine'?.02:p.name==='Copper Bomber Ship'?3.5:.85}))]){
    live.add(shot.id);let g=this.projectiles.get(shot.id);
    if(!g){g=new T.Group();const stone=['Stone Catapult','Copper Bomber Ship','Battleship'].includes(shot.kind);
@@ -252,7 +262,7 @@ export class Valley{
    if(shot.impact&&!g.userData.landed){g.userData.landed=true;const dust=this.mesh(this.layer,this.rock,0xbfa47e,p.x,.14,p.z,.18,.12,.2);this.dust.push({m:dust,life:.24});if(shot.kind==='Stone Catapult'){this.shake=now+100;const ring=new T.Mesh(new T.RingGeometry(.3,.38,20),new T.MeshBasicMaterial({color:0xc9ae85,transparent:true,opacity:.6,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.05,p.z);this.layer.add(ring);this.dust.push({m:ring,life:.35,ring:true});}}
   }
   for(const [id,g] of this.projectiles)if(!live.has(id)){g.userData.trail.material.dispose();this.layer.remove(g);this.projectiles.delete(id);}
-  const obj=[...(s.fleet||[]),...s.units,...s.buildings].find(v=>v.id===selected);this.selection.visible=!!obj&&!menu;if(obj)this.selection.position.set(obj.x,.04,obj.z);
+  const obj=[...(s.air||[]),...(s.fleet||[]),...s.units,...s.buildings].find(v=>v.id===selected);this.selection.visible=!!obj&&!menu;if(obj)this.selection.position.set(obj.x,.04,obj.z);
   const x=menu?s.size*.48:this.focus.x,z=menu?s.size*.46:this.focus.z,a=menu?.48+Math.sin(now*.00008)*.3:.65,zoom=menu?10.7:this.zoom,aspect=innerWidth/innerHeight;
   if(s.seaMap){if(!this.sun.target.parent)this.scene.add(this.sun.target);this.sun.target.position.set(x,0,z);this.sun.position.set(x-14,32,z+12);}else{this.sun.target.position.set(0,0,0);this.sun.position.set(-14,32,12);}
   this.cam.position.set(x+27*Math.sin(a),menu?17:25,z+27*Math.cos(a));this.cam.lookAt(x+(this.shake>now?.045*Math.sin(now):0),0,z);Object.assign(this.cam,{left:-zoom*aspect,right:zoom*aspect,top:zoom,bottom:-zoom});this.cam.updateProjectionMatrix();
