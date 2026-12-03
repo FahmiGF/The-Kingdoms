@@ -1,3 +1,4 @@
+import {spy,negotiate,minorDeal,court,ruler} from '../sim/DiplomacyEngine.ts';
 import {skillsPanel,dynastyPanel} from '../ui/SkillTreeModal.tsx';
 import {learned,learn as learnHouseSkill,bindSkill,castBound,marry,heir,appoint} from '../sim/DynastySystem.ts';
 import {deployCallIn} from './sim.js';
@@ -230,6 +231,16 @@ $('body').addEventListener('drop',e=>{
  chosenSkill=e.dataTransfer.getData('text/plain');action('bind-skill',b.dataset.value);
 });
 function action(a,v){
+ if(a==='spy'||a==='royal-deal'||a==='minor-deal'||a==='reparations'){
+  let message;
+  if(a==='spy')message=spy(s,v);
+  if(a==='royal-deal'){const [f,type]=v.split('|');message=negotiate(s,f,type,spawn);}
+  if(a==='minor-deal'){const [id,op]=v.split('/');message=minorDeal(s,+id,op,spawn);}
+  if(a==='reparations'&&ruler(s,v).ultimatum&&s.stock.G>=40){
+   s.stock.G-=40;ruler(s,v).ultimatum=false;court(s).ledger=court(s).ledger.filter(g=>!(g.injured===v&&g.offender===s.faction));message='Reparations paid';
+  }
+  panel('diplomacy');notify(message);return;
+ }
  if(a==='skills'||a==='dynasty'){if(!playing)return;skillFocus=Number(v)||selected;chosenSkill=null;panel(a);return;}
  if(['marry','heir','profession'].includes(a)){
   const [id,arg]=String(v).split('/');const ok=a==='heir'?heir(s,+id):a==='marry'?marry(s,+id,+arg):appoint(s,+id,arg);

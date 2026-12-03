@@ -1,3 +1,4 @@
+import {politicalTick} from './DiplomacyEngine.ts';
 import {catalog,factions} from '../data/buildings.ts';
 import {built} from '../data/command.ts';
 import {path,clearSegment} from './Pathfinding.ts';
@@ -60,7 +61,7 @@ export function agreement(s,f){
  return {reason,land,sea,exports,metals:['Cu','Bz','I','Al'].filter(k=>s.stock[k]>=20),bonus,total:Math.round((land+sea+exports)*bonus)};
 }
 export function diplomacyTick(s,dt){
- if(s.time>=(s.nextRecon||0)){recon(s);s.nextRecon=s.time+1;}
+ if(s.time>=(s.nextRecon||0)){recon(s);politicalTick(s);s.nextRecon=s.time+1;}
  s.agreementTime??={};
  for(const f of s.contacts){if(s.treaties[f]!=='Trade'){delete s.agreementTime[f];continue;}
  s.agreementTime[f]=(s.agreementTime[f]||0)+dt;

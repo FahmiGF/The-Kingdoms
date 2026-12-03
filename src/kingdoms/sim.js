@@ -1,3 +1,4 @@
+import {court,grievance,quoteDeal,treatyChange} from '../sim/DiplomacyEngine.ts';
 import {checkEurekas} from '../sim/TechSystem.ts';
 import {eurekaDiscount} from '../data/TechTree.ts';
 import {learned} from '../sim/DynastySystem.ts';
@@ -291,6 +292,8 @@ export function pact(s,f,type){
  const blocked=treatyBlock(s,f,type);if(blocked)return blocked;
  if(f==='Dwarves'&&type==='War'&&['Pact','Trade','Alliance','Defensive Alliance'].includes(s.treaties[f]))s.dwarfGrudge=true;
  if(type==='Trade'){const offer=agreement(s,f);if(offer.reason)return offer.reason;}
+ const quote=quoteDeal(s,f,type);if(!quote.ok)return quote.math;
+ treatyChange(s,f,type);
  s.lastAttitude={...s.lastAttitude,[f]:s.relations[f]};log(s,f+' · '+type);s.treaties[f]=type;s.relations[f]=type==='War'?-60:Math.min(100,s.relations[f]+15);refreshGrid(s);
  if(type==='Trade')s.agreementTime={...s.agreementTime,[f]:0};
  reveal(s,f);return type+' · '+f;
@@ -360,6 +363,10 @@ function hit(s,target,amount,source,magical=false){
  if(target.hp<=0)defeat(s,target,source);
 }
 function defeat(s,target,source){
+ if(target.owner!==source.owner&&target.name==='Town Hall')grievance(s,target.owner,source.owner,24,'Citadel sacked');
+ if(target.owner===s.faction&&source.owner!==s.faction&&/Envoy|Diplomat/.test(target.name)){
+  const c=court(s);(c.hostages[source.owner]??=[]).push(target.name);
+ }
  combatAward(s,source,target);onGearKill(s,source);
  if(target.campId){const camp=s.camps?.find(c=>c.id===target.campId);if(camp)camp.lastAttacker=source.owner;}
  if(target.id===s.primaryHall)s.defeated=true;
