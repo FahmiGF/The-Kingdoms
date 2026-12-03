@@ -9,7 +9,7 @@ import {arc} from '../src/sim/ProjectileSystem.ts';
 import {catalog,factions} from '../src/data/buildings.ts';
 import {champions} from '../src/data/heroes.ts';
 
-function sandbox(){return newGame({mode:'Sandbox',era:3,free:true,opponents:0,faction:'Humans'});}
+function sandbox(){return newGame({mode:'Sandbox',neutralDensity:'Off',era:3,free:true,opponents:0,faction:'Humans'});}
 assert.equal(champions.length,18);assert.equal(Object.keys(factions).length,10);
 assert.equal(Object.values(catalog).filter(d=>d.v7).length,12);
 for(const [tier,gain] of [['Wooden Road',1],['Stone Road',2]]){

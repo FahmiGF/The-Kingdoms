@@ -3,7 +3,7 @@ import {newGame,place,spawn} from '../src/kingdoms/sim.js';
 import {clearSegment,advance,path,refreshGrid} from '../src/sim/Pathfinding.ts';
 import {wallMask} from '../src/render/WallAutoTiler.ts';
 import {musicFor} from '../src/audio/AudioManager.ts';
-const game=faction=>newGame({mode:'Sandbox',free:true,era:5,opponents:0,faction});
+const game=faction=>newGame({mode:'Sandbox',neutralDensity:'Off',free:true,era:5,opponents:0,faction});
 let cases=0;
 for(const [wall,gate] of [['Wooden Wall','Wooden Gate'],['Stone Wall','Stone Gate'],['Reinforced Concrete Wall','Blast Gate']]){
  for(const [faction,name] of [['Spirits','Wisp Scout'],['Fairies','Pixie Archer'],['Humans','Heavy Knight']]){

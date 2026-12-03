@@ -1,3 +1,4 @@
+import {neutralOwner} from '../data/frontier.ts';
 import {leaders} from '../data/heroes.ts';
 import {shipCap} from '../data/command.ts';
 import {airUnits} from '../data/airUnits.ts';
@@ -18,14 +19,14 @@ export function decode(raw){
  const fail=()=>{throw Error('Invalid or incompatible Kingdoms save');};
  if(typeof raw!=='string'||raw.length>5e6)fail();
  const s=JSON.parse(raw),finite=Number.isFinite;
- if(!s||!['kingdoms.4','kingdoms.5','kingdoms.7','kingdoms.8','kingdoms.9','kingdoms.10'].includes(s.format)||!Object.hasOwn(factions,s.faction)||!['Campaign','Sandbox','Endless','Wave Defense'].includes(s.mode)||!Number.isInteger(s.size)||s.size<18||s.size>(s.mode==='Endless'||s.seaMap?180:64)||!Number.isInteger(s.era)||s.era<1||s.era>5)fail();
+ if(!s||!['kingdoms.4','kingdoms.5','kingdoms.7','kingdoms.8','kingdoms.9','kingdoms.10','kingdoms.12'].includes(s.format)||!Object.hasOwn(factions,s.faction)||!['Campaign','Sandbox','Endless','Wave Defense'].includes(s.mode)||!Number.isInteger(s.size)||s.size<18||s.size>(s.mode==='Endless'||s.seaMap?180:64)||!Number.isInteger(s.era)||s.era<1||s.era>5)fail();
  for(const k of ['buildings','units','trips','travelers','tech','seen','terrain','history','relics','caravans'])if(!Array.isArray(s[k])||s[k].length>(k==='terrain'?s.size**2:5000))fail();
  // v0.4 used display names as technology IDs. Preserve completed research and existing Libraries.
  const legacy = s.format === 'kingdoms.4';
- const old=!['kingdoms.9','kingdoms.10'].includes(s.format);
+ const old=!['kingdoms.9','kingdoms.10','kingdoms.12'].includes(s.format);
  if(old){s.stock={Cu:0,Bz:0,Al:0,...s.stock};s.air=[];s.airShots=[];s.fireZones=[];}
- if(s.format!=='kingdoms.10')s.contacts=s.seen.filter(f=>f!==s.faction&&Object.hasOwn(factions,f));
- s.format='kingdoms.10';
+ if(!['kingdoms.10','kingdoms.12'].includes(s.format))s.contacts=s.seen.filter(f=>f!==s.faction&&Object.hasOwn(factions,f));
+ s.format='kingdoms.12';s.stock.C??=0;s.stock.Mg??=0;
  for(const k of ['air','airShots','fireZones'])if(!Array.isArray(s[k])||s[k].length>5000)fail();
  s.tech = [...new Set(s.tech.map(n=>previousNames.get(n) || n))];
  if(legacy && s.buildings.some(b=>b?.name==='Library' && b.owner===s.faction) && !s.tech.includes('Writing & Scribing')) s.tech.push('Writing & Scribing');
@@ -92,8 +93,8 @@ export function decode(raw){
  }
  if(s.seaShots&&(!Array.isArray(s.seaShots)||s.seaShots.some(p=>!point(p)||!point({x:p.tx,z:p.tz})||!Object.hasOwn(catalog,p.name)||!finite(p.damage)||!finite(p.end)||!finite(p.start))))fail();
  for(const o of [...s.air,...s.fleet,...s.buildings,...units,...s.travelers]){if(!o||!Number.isInteger(o.id)||o.id<1||o.id>=s.next||ids.has(o.id)||!finite(o.hp))fail();ids.add(o.id);}
- for(const o of [...units,...s.buildings])if(!Object.hasOwn(catalog,o.name)||!Object.hasOwn(factions,o.owner)||!point(o)||!finite(o.cool))fail();
- for(const b of s.buildings){if(['unit','air','ship'].includes(catalog[b.name].kind)||!Number.isInteger(b.x)||!Number.isInteger(b.z)||![b.ready,b.scholars,b.growth].every(finite))fail();for(const [x,z] of cells(b)){const k=key(x,z);if(occupied.has(k)||x>=s.size)fail();occupied.add(k);}}
+ for(const o of [...units,...s.buildings])if(!Object.hasOwn(catalog,o.name)||(!Object.hasOwn(factions,o.owner)&&!neutralOwner(o.owner))||!point(o)||!finite(o.cool))fail();
+ for(const b of s.buildings){if(['unit','air','ship'].includes(catalog[b.name].kind)||!Number.isInteger(b.x)||!Number.isInteger(b.z)||![b.ready,b.scholars,b.growth].every(finite))fail();for(const [x,z] of cells(b)){const k=key(x,z);if(occupied.has(k)||x>=s.size||z>=s.size)fail();occupied.add(k);}}
  for(const u of units)if(catalog[u.name].kind!=='unit'||!Array.isArray(u.route)||u.route.length>s.size**2||!u.route.every(point)||(u.goal&&!point(u.goal))||!finite(u.slow))fail();
  for(const u of units){
   if(!u.waveUnit&&!!u.hero!==!!catalog[u.name].hero)fail();
@@ -119,6 +120,10 @@ export function decode(raw){
  for(const k of ['bossUntil','nextBoss','lastDamageTime'])if(s[k]!=null&&!finite(s[k]))fail();
  if(old)s.veins=generateVeins(s);
  if(!Array.isArray(s.veins)||s.veins.length>s.size**2||s.veins.some(v=>!point(v)||!Number.isInteger(v.x)||!Number.isInteger(v.z)||!Object.hasOwn(minerals,v.metal)))fail();
+ if(!s.veins.some(v=>v.metal==='Mg')){const used=new Set(s.veins.map(v=>v.x+','+v.z));for(const v of generateVeins(s))if(['C','Mg'].includes(v.metal)&&!used.has(v.x+','+v.z))s.veins.push(v);}
+ if(s.camps!=null&&(!Array.isArray(s.camps)||s.camps.length>16||s.mode==='Campaign'&&s.camps.length||s.camps.some(c=>!point(c)||!neutralOwner(c.name)||!Number.isInteger(c.id)||!Array.isArray(c.ids))))fail();
+ if(s.veins.some(v=>v.remaining!=null&&(!finite(v.remaining)||v.remaining<0)))fail();
+ if(s.branchUnlocks&&(!Array.isArray(s.branchUnlocks)||s.branchUnlocks.some(n=>!Object.hasOwn(catalog,n))))fail();
  delete s.domain;delete s.domainVersion;refreshGrid(s);return s;
 }
 export function writeSlot(id,s){const raw=JSON.stringify(s);localStorage.setItem(prefix+id,raw);if(id!=='recent')localStorage.setItem(prefix+'recent',raw);}

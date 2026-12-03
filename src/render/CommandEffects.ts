@@ -13,6 +13,14 @@ function lightning(v,a,b){
 }
 export function commandEffects(v,g,u,s){
  if(!g.visible||v.prefs?.effects==='Low')return;
+ if(u.name==='Shield Tower'&&!g.userData.field){
+  const field=new THREE.Mesh(new THREE.SphereGeometry(6,24,10,0,2*Math.PI,0,Math.PI/2),new THREE.MeshBasicMaterial({color:0x9286df,transparent:true,opacity:.08,depthWrite:false,wireframe:true}));g.add(field);g.userData.field=field;
+ }
+ if(u.firedAt!=null&&g.userData.frontierVolley!==u.firedAt&&s.time-u.firedAt<.35&&['Electrical Tower','Wind Spire','Concussion Tower','Flame Spire','Healing Spire'].includes(u.name)){
+  g.userData.frontierVolley=u.firedAt;const impacts=u.arcTargets||[{x:u.aimX,z:u.aimZ}];
+  if(['Electrical Tower','Wind Spire'].includes(u.name))impacts.forEach((p,i)=>lightning(v,i?impacts[i-1]:u,p));
+  else ring(v,impacts[0],u.name==='Healing Spire'?0x6ae6af:0xf5a655,1.5);
+ }
  if(u.chargeImpact!=null&&s.time-u.chargeImpact<.3&&g.userData.chargeImpact!==u.chargeImpact){
   g.userData.chargeImpact=u.chargeImpact;ring(v,u,0xc9ac76,.38);
  }

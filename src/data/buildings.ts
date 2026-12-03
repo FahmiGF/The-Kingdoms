@@ -1,3 +1,4 @@
+import {industry,guardians} from './frontier.ts';
 import {commandUnits,commandBuildings,generals} from './command.ts';
 import {leaders as champions} from './heroes.ts';
 export const eras = ['Tribal Age','Classical Age','Medieval Age','Renaissance Age','Modern Era'];
@@ -5,9 +6,9 @@ export {branches,techs} from './technologies.ts';
 export {factions} from './factions.ts';
 import {airUnits,airFacilities} from './airUnits.ts';
 import {mines} from './resources.ts';
-export const goods={Cu:'Copper',Bz:'Bronze',Al:'Aluminium',T:'Timber',S:'Stone',F:'Food',G:'Gold',I:'Iron',A:'Aether'};
+export const goods={C:'Coal',Mg:'Magnetite',Cu:'Copper',Bz:'Bronze',Al:'Aluminium',T:'Timber',S:'Stone',F:'Food',G:'Gold',I:'Iron',A:'Aether'};
 import {ships,harbors} from './ships.ts';
-export const catalog={...commandUnits,...commandBuildings,...airUnits,...airFacilities,...mines,...ships,...harbors};
+export const catalog={...commandUnits,...commandBuildings,...airUnits,...airFacilities,...mines,...industry,...guardians,...ships,...harbors};
 function building(name,kind,era,cost,hp,armor,tech='',seconds=10,attack=0,range=0,period=1){
  catalog[name]={name,kind,era,cost,hp,armor,tech,seconds,attack,range,period,category:kind==='wall'||kind==='gate'?'Fortifications':attack?'Siege':'Structures'};
 }

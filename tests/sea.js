@@ -3,6 +3,7 @@ import {newGame,place,tick,spawn} from '../src/kingdoms/sim.js';
 import {decode} from '../src/kingdoms/saves.js';
 import {seaMaps,seaCell,neighbors,seaPath,sail,navigable} from '../src/sim/SeaNavGrid.ts';
 import {coastalSite,launchShip,commission,seaTradeOpen,visibleShip,voyage,navyTick,shipCommand} from '../src/sim/NavalSystem.ts';
+import {catalog} from '../src/data/buildings.ts';
 import {ships,harbors} from '../src/data/ships.ts';
 import {eventTick,resolveStory} from '../src/sim/RandomEventSystem.ts';
 import {registerHooks} from 'node:module';
@@ -19,7 +20,7 @@ for(const seaMap of names){
  const n=s.size**2,ratio=s.terrain.filter(t=>t!=='water').length/n;
  assert.ok(Math.abs(ratio-seaMaps[seaMap].land)<=.5/n);
  assert.equal(s.size,seaMaps[seaMap].size);
- for(const u of s.units)assert.equal(seaCell(s,u.x,u.z),'l');
+ for(const u of s.units.filter(v=>catalog[v.name]?.domain!=='sea'))assert.equal(seaCell(s,u.x,u.z),'l');
  assert.equal(decode(JSON.stringify(s)).seaMap,seaMap);
 }
 const cells=Array.from(s.seaGrid,(_,i)=>({x:i%s.size,z:Math.floor(i/s.size)}));

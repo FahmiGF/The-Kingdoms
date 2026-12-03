@@ -1,6 +1,6 @@
 # The Kingdoms
 
-The Kingdoms is a browser RTS with a five-era campaign, ten factions, mythological heroes and squad formations. The v1.0 hub runs at **http://127.0.0.1:5173/**. Starting a campaign, opening the collection, and returning to intermission keep the same URL and canvas.
+The Kingdoms is a browser RTS with a five-era campaign, ten factions, mythological heroes and squad formations. The v1.2 hub runs at **http://127.0.0.1:5173/**. Starting a campaign, opening the collection, and returning to intermission keep the same URL and canvas.
 
 ## Run locally
 
@@ -12,6 +12,16 @@ npm start
 ```
 
 Press **Esc** for the menu, **K** for commander skills, **O** for settings, **G** for trade, **E** for expeditions, **Q** for quests and **M** to mute. The Build drawer contains the searchable palette. Select a friendly unit to enable eligible commands in Armies. Hero and research panels also open with **H** and **T**. The multiplayer lobby shares presence and readiness between same-origin browser tabs. Networked matches are outside this build.
+
+## RTS controls and the frontier
+
+Drag on the battlefield to box-select up to 24 units. Shift adds or removes units, double-click selects visible units of the same type, and Ctrl+1 through Ctrl+5 assigns control groups. With units selected, **M** issues a move, **H** holds position, **A** engages nearby hostiles, and **P** sets a patrol. Select a worker and press **G** to choose a resource. Click a plot to pin a building preview, then press **Enter** to build or **Esc** to cancel.
+
+Campaign 1 starts with four gatherers and three militia. Research Timbercraft, complete a Wooden Wall, survive both raider waves, then defeat the Raider General or take the outpost. Losing the primary Town Hall ends the match. Settings controls the periodic save interval. Stage, wave, and era checkpoints also feed the three rolling recovery slots.
+
+In Sandbox, Endless and Wave Defense, choose neutral camp density at setup. Hold **Alt** over the battlefield to show mineral deposits and remaining amounts. Clear a camp to claim its vein and place a Frontier Outpost. Open **T** and select **Era Building Matrix** or **Factorium & Branch Graph** to inspect requirements. Select a completed Arrow Tower to apply an unlocked evolution.
+
+The [RTS controls PRD](docs/PRD-v1.1.md) and [frontier PRD](docs/PRD-v1.2.md) describe both updates. The Chromium playthroughs in `tests/browser-rts.py` and `tests/browser-frontier.py` use Python Playwright with the local server running.
 
 ## The Sea Update
 

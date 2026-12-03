@@ -21,12 +21,12 @@ export function travelerScouts(s){
 export function recon(s){
  const all=assets(s);s.contacts??=[];s.participants=participants(s);
  const eyes=[...all.filter(u=>u.owner===s.faction&&!u.ready),...travelerScouts(s)];
- for(const u of all){if(u.owner===s.faction||s.contacts.includes(u.owner)||!airVisible(s,u,s.faction)||u.submerged&&!visibleShip(s,u,s.faction))continue;
+ for(const u of all){if(!Object.hasOwn(factions,u.owner)||u.owner===s.faction||s.contacts.includes(u.owner)||!airVisible(s,u,s.faction)||u.submerged&&!visibleShip(s,u,s.faction))continue;
  if(eyes.some(a=>Math.hypot(u.x-a.x,u.z-a.z)<=({Prospector:10,'Swift Leather Owl':14,'Radar & Early-Warning Outpost':18,'Town Hall':8}[a.name]||5))){s.contacts.push(u.owner);if(!s.seen.includes(u.owner))s.seen.push(u.owner);}
  }
 }
 export function ranks(s){const power=Object.fromEntries(participants(s).map(f=>[f,0]));
- for(const u of assets(s)){const d=catalog[u.name];power[u.owner]+=Math.max(0,u.hp)*(1+(d.attack||0)/20);}
+ for(const u of assets(s)){const d=catalog[u.name];if(!Object.hasOwn(power,u.owner))continue;power[u.owner]+=Math.max(0,u.hp)*(1+(d.attack||0)/20);}
  return Object.keys(power).sort((a,b)=>power[b]-power[a]||a.localeCompare(b)).map((f,i)=>({f,rank:i+1,power:power[f]}));
 }
 export function treatyBlock(s,f,type){

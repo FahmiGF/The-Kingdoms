@@ -10,7 +10,7 @@ for(const file of Object.values(manifest)){
  const data=await readFile(path.join(root,'public/assets/models',file));
  if(data.toString('ascii',0,4)!=='glTF'||data.readUInt32LE(8)!==data.length)throw Error('Invalid model '+file);
 }
-for(const item of ['src','public','scripts/serve.mjs','sandbox.html','sandbox-classic.html','docs/PRD-v0.7.md','docs/PRD-v0.8.md','docs/PRD-v0.9.md','docs/PRD-v1.0.md',
+for(const item of ['src','public','scripts/serve.mjs','sandbox.html','sandbox-classic.html','docs/PRD-v0.7.md','docs/PRD-v0.8.md','docs/PRD-v0.9.md','docs/PRD-v1.0.md','docs/PRD-v1.1.md','docs/PRD-v1.2.md',
  'node_modules/three/examples/js/loaders/GLTFLoader.js','node_modules/three/examples/js/loaders/DRACOLoader.js','node_modules/three/examples/js/libs/draco/gltf','node_modules/three/LICENSE']){
  const target=path.join(output,item);
  await mkdir(path.dirname(target),{recursive:true});await cp(path.join(root,item),target,{recursive:true});

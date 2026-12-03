@@ -10,8 +10,8 @@ let violations=0;
 for(let index=0;index<100;index++){
  const rotation=Math.floor(index/3)%owners.length;
  const owner=owners[rotation],rival=owners[(rotation+1)%owners.length];
- const s=newGame({mode:'Sandbox',size:22,era:4,faction:owner,opponents:0,free:true});
- s.units=[];s.buildings=[];refreshGrid(s);s.seed=index+1;s.treaties[rival]='War';
+ const s=newGame({mode:'Sandbox',size:22,era:4,faction:owner,neutralDensity:'Off',opponents:0,free:true});
+ s.units=[];s.buildings=s.buildings.filter(b=>b.id===s.primaryHall);Object.assign(s.buildings[0],{x:1,z:1,cool:Infinity});refreshGrid(s);s.seed=index+1;s.treaties[rival]='War';
  const matchup=pairs[index%3],left=index%2?owner:rival;
  for(const [side,f] of [owner,rival].entries()){
   const mode=matchup[side],x=f===left?4:17;
@@ -44,7 +44,7 @@ console.table(Object.fromEntries(results));
 console.log('100 seeded three-unit engagements. Blocked-cell observations:',violations);
 let crossings=0;
 for(const owner of owners)for(const name of Object.keys(formations)){
- const s=newGame({mode:'Sandbox',size:22,era:4,faction:owner,opponents:0,free:true});
+ const s=newGame({mode:'Sandbox',size:22,era:4,faction:owner,neutralDensity:'Off',opponents:0,free:true});
  s.units=[];const u=spawn(s,types[name],8,11,owner);spawn(s,types[name],8,12,owner);
  for(let z=1;z<s.size-1;z++)if(z!==14)place(s,'Wooden Wall',11,z);
  formSquad(s,u,name);order(s,u,15,13);

@@ -30,6 +30,8 @@ export function researchOutput(s, b) {
 }
 
 export function researchBlock(s,t) {
+ if(t.parent&&!completed(s,t.parent))return 'Requires '+t.parent;
+ if(t.factory&&![t.factory,t.shrine].some(n=>completed(s,n)||s.branchUnlocks?.includes(n)))return 'Requires '+t.factory+' or '+t.shrine;
  if (t.era > s.era) return 'Requires era ' + t.era;
  if (t.prerequisite && !s.tech.includes(t.prerequisite)) return 'Requires ' + t.prerequisite;
  if (t.keystone && t.era >= 4 && t.name !== 'Movable Type' && !completed(s,'National University')) return 'Requires National University';

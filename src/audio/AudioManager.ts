@@ -8,7 +8,7 @@ const themes = {
 const cues={
  placement:[180,110],ui:[480,360],charge:[147,220,294],brace:[1600,920],ballista:[850,120],
  catapult:[200,80],impact:[95,42],expedition:[196,294],relic:[660,880,1320],era:[294,370,440,588],
- level:[392,494,588],victory:[294,370,440,588,740]
+ defeat:[196,146.83,110,73.42],level:[392,494,588],victory:[294,370,440,588,740]
 };
 export function musicFor(s,playing){
  if(!playing)return 'MENU';
@@ -102,7 +102,7 @@ export class AudioManager {
   if(['rotor','prop'].includes(group))for(let i=1;i<=3;i++)this.percussion(bus,t+i/12,.05,amp*.7,cut);
   if(group==='blade')this.tone(bus,t+.025,95,.1,amp,'sine',46);
  }
- cue(name){if(!this.ctx)return;
+ cue(name){if(!this.ctx)return;if(name==='howl'){this.tone(this.sfx,this.ctx.currentTime,330,.65,.08,'triangle',600);return;}
   if(name==='drum'){this.weapon('drum');return;}
   if(name==='callout'){this.speak('orders');return;}
   if(name==='ambient'){this.percussion(this.ambient,this.ctx.currentTime,1.8,.043,520);return;}

@@ -1,7 +1,7 @@
 import {clearSegment,routeOrder,distance} from '../../kingdoms/navigation.js';
 export function startFoothills(s,spawn){
  const hall=s.buildings.find(b=>b.id===s.primaryHall);
- for(const [i,dx] of [-2,-1,0,1].entries())spawn(s,'Gatherer',hall.x+dx,hall.z-2,s.faction);
+ for(const dx of [-2,-1,0,1])spawn(s,'Gatherer',hall.x+dx,hall.z-2,s.faction);
  for(const u of s.units.filter(u=>u.owner===s.faction)){if(u.name!=='Gatherer')Object.assign(u,{name:'Militia',hp:69});}
  spawn(s,'Militia',hall.x-1,hall.z+1,s.faction);
  s.terrain[(hall.z-3)*s.size+hall.x]='forest';s.terrain[(hall.z-3)*s.size+hall.x+1]='stone';

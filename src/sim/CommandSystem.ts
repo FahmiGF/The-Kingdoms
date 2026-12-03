@@ -61,7 +61,7 @@ export function supportTick(s,dt){
    for(const v of targets)if(v.owner===u.owner&&distance(v,u)<=2.8&&(heal||/Wall|Gate|Ballista|Catapult/.test(v.name))){
     const max=v.maxHP||catalog[v.name].hp+(v.hero?.allocated.VIT||0)*25;
     if(v.hp>0&&v.hp<max)v.hp=Math.min(max,v.hp+(heal?14:18)*dt);
-    if(heal){v.fireProof=s.time+.25;v.burn=0;}
+    if(heal){v.fireProof=s.time+(s.tech.includes('Field Medic Antidotes')?4:.25);v.burn=0;}
    }
   }
   if(u.name==='Field Medic'&&!u.goal&&!u.route.length&&!u.formation&&s.time>=(u.nextTriage||0)){

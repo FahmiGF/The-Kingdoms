@@ -1,3 +1,4 @@
+import {protectedByShield} from './IndustrySystem.ts';
 import {attackSound} from '../audio/CombatSound.ts';
 import {built} from '../data/command.ts';
 import {airUnits,hangars} from '../data/airUnits.ts';
@@ -12,6 +13,7 @@ const fixed=u=>['plane','jet'].includes(airUnits[u.name].frame);
 const alive=u=>u.hp>0&&!(u.ready>0);
 const isAir=u=>Object.hasOwn(airUnits,u.name);
 export function airVisible(s,u,observer){
+ if(observer===s.faction&&s.tech.includes('Global Radar Telemetry'))return true;
  if(u.owner===observer||!isAir(u)||observer===s.faction&&s.reconUntil>s.time)return true;
  if(s.buildings.some(b=>b.owner===observer&&alive(b)&&b.name==='Radar & Early-Warning Outpost'&&distance(b,u)<=18))return true;
  const owl=u.name==='Swift Leather Owl'&&['Dusk','Night'].includes(climate(s).light);
@@ -110,8 +112,9 @@ export function airTick(s,dt,hostile,defeat){
  const objects=all(s);
  for(const u of s.air){
   const d=airUnits[u.name],enemies=objects.filter(v=>alive(v)&&!(v.hiddenUntil>s.time)&&hostile(s,u.owner,v.owner)&&airVisible(s,v,u.owner)&&(!v.submerged||visibleShip(s,v,u.owner))&&distance(u,v)<=Math.max(7,d.range+3)&&(!(d.frame==='plane'&&d.range<=4.5||['Heavy Plane','Stealth Bomber','Trained Oily Fiery Eagle','Pigeon'].includes(u.name))||!isAir(v)));
-  enemies.sort((a,b)=>distance(u,a)-distance(u,b));const target=enemies[0];
-  move(s,u,d,target,dt);u.cool-=dt;
+  enemies.sort((a,b)=>distance(u,a)-distance(u,b));const t=u.tactic;if(t?.kind==='Patrol'&&t.goal&&distance(u,t.back?t.home:t.goal)<4){t.back=!t.back;const p=t.back?t.home:t.goal;flyTo(s,u,p.x,p.z);}if(t?.kind==='Move'&&!u.goal)delete u.tactic;
+  const target=u.tactic?.kind==='Move'?null:enemies[0];
+  move(s,u,d,['Hold','Stop'].includes(t?.kind)?null:target,dt);u.cool-=dt;
   if(target&&distance(u,target)<=d.range){
    if(u.cool<=0){attack(s,u,target,d);u.cool=d.period;}
    if(u.name==='Apache'&&!(u.missileAt>s.time)){shoot(s,u,target,115*(/Tank|Fortress|Artillery|Battleship/.test(target.name)?2:1),'missile');u.missileAt=s.time+4;}
@@ -126,7 +129,7 @@ export function airTick(s,dt,hostile,defeat){
   const d=catalog[b.name],range=flak?(b.sam?16:12):d.range||13;
   const v=s.air.find(u=>hostile(s,b.owner,u.owner)&&airVisible(s,u,b.owner)&&distance(b,u)<=range);
   if(!v)continue;
-  const damage=b.name==='Anti-Air Gunner'?d.attack*2.1:flak?(b.sam?65:40)*2.2:b.name==='Sea Fortress'?44:d.attack;
+  const damage=b.name==='Anti-Air Gunner'?d.attack*2.1*(b.owner===s.faction&&s.tech.includes('Radar-Guided Anti-Air')?1.25:1):flak?(b.sam?65:40)*2.2:b.name==='Sea Fortress'?44:d.attack;
   shoot(s,b,v,damage,flak&&b.sam?'missile':'bullet');b.cool=flak?1.8:d.period;
  }
  for(const p of s.airShots){
@@ -136,13 +139,14 @@ export function airTick(s,dt,hostile,defeat){
    if(!alive(v)||!hostile(s,p.owner,v.owner)||(p.radius?(isAir(v)||Math.hypot(v.x-p.tx,v.z-p.tz)>p.radius):v.id!==p.target))continue;
    if(p.name==='Pigeon')v.grossUntil=s.time+3.5;
    let amount=p.power,armor=((catalog[v.name].armor||0)+(v.sam?5:0))*(v.plating||1)*(v.craneUntil>s.time?1.3:1);
+   if(['bomb','missile'].includes(p.style)&&protectedByShield(s,v))amount*=.6;
    if(p.name==='Heavy Plane'&&/Stone Wall|Fortress|Port|Battleship/.test(v.name))amount*=2.25;
    if(p.name==='Stealth Bomber'&&(/Concrete|Town Hall/.test(v.name)||catalog[v.name].kind==='wonder'))amount*=2.5;
    if(p.name==='Eagle'&&armor<=6)armor*=.75;
    if(/Archer|Arrow Tower|Crossbow|Fortress/.test(p.name))amount*=v.name==='Bronze Plated Eagle'?.7:v.name==='Iron Plated Eagle'?.6:1;
    impact(s,v,Math.max(1,amount*(v.hull===1.2&&p.style==='fire'?.8:1)-armor*(s.reconUntil>s.time&&v.owner!==s.faction?.75:1)),source,defeat);
   }
-  if(p.style==='fire')s.fireZones.push({id:s.next++,x:p.tx,z:p.tz,start:s.time,end:s.time+6+(built(s,'Munitions & Oil Workshop',p.owner)?2:0),owner:p.owner});
+  if(p.style==='fire')s.fireZones.push({id:s.next++,x:p.tx,z:p.tz,start:s.time,end:s.time+6+(p.owner===s.faction&&s.tech.includes('Enhanced Napalm')?2:0)+(built(s,'Munitions & Oil Workshop',p.owner)?2:0),owner:p.owner});
  }
  s.airShots=s.airShots.filter(p=>p.end>s.time);
  for(const zone of s.fireZones){

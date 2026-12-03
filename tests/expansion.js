@@ -7,7 +7,7 @@ import {formSquad,formationImpact,trackCharge} from '../src/kingdoms/formations.
 import {clearSegment} from '../src/kingdoms/navigation.js';
 import {decode} from '../src/kingdoms/saves.js';
 
-const game=(era=1)=>newGame({mode:'Sandbox',faction:'Humans',era,free:true,opponents:0});
+const game=(era=1)=>newGame({mode:'Sandbox',neutralDensity:'Off',faction:'Humans',era,free:true,opponents:0});
 function build(s,name,x,z){assert.equal(place(s,name,x,z),name+' placed');return s.buildings.at(-1);}
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} versus ${b}`);
 {

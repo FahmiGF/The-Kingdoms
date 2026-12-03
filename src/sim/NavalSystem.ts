@@ -9,6 +9,7 @@ const completed=(b)=>!b.ready&&b.hp>0;
 export const ports=(s,owner)=>s.buildings.filter(b=>b.owner===owner&&completed(b)&&['Maritime Port','Modern Naval Base'].includes(b.name));
 export const seaTradeOpen=s=>s.era>=2&&ports(s,s.faction).some(b=>b.name==='Maritime Port');
 export function visibleShip(s,u,owner){
+ if(owner===s.faction&&(s.tech.includes('Global Radar Telemetry')||s.tech.includes('Magnetic Sub-Detector')&&s.fleet.some(v=>v.owner===owner&&dist(u,v)<=12)))return true;
  return !u.submerged||s.reconUntil>s.time&&owner===s.faction||s.buildings.some(b=>b.owner===owner&&completed(b)&&b.name==='Radar & Early-Warning Outpost'&&dist(b,u)<=18)||u.owner===owner||[...s.fleet,...s.buildings].some(v=>v.owner===owner&&completed(v)&&['Destroyer','Modern Naval Base','Radar Watchpost'].includes(v.name)&&dist(u,v)<=14);
 }
 export function coastalSite(s,d,x,z){
@@ -29,7 +30,9 @@ export function launchShip(s,name,baseId){
  const p=neighbors(base).find(p=>navigable(s,d,p.x,p.z)&&s.fleet.every(v=>dist(v,p)>.55));
  if(!p)return 'Clear the launching berth';
  if(!s.free&&Object.entries(d.cost).some(([k,n])=>s.stock[k]<n))return 'Insufficient shipbuilding materials';
+ if(!s.free&&/Copper/.test(name)&&!(s.wiring>=1))return 'Requires insulated wiring from Copper Smelter & Wireworks';
  if(!commission(s,name,s.faction,p))return 'Ship unavailable';
+ if(!s.free&&/Copper/.test(name))s.wiring--;
  if(!s.free)for(const [k,n] of Object.entries(d.cost))s.stock[k]-=n;
  return name+' launched';
 }
@@ -116,10 +119,11 @@ export function navyTick(s,dt,hostile,hit,spawn){
     u.nextOrders=s.time+12;fleetOrders(s,u);
    }
    for(const site of s.seaSites||[])if(!site.claimed&&u.owner===s.faction&&dist(u,site)<=12){site.claimed=true;s.stock.I+=45;s.stock.G+=80;s.rp+=25;if(!s.relics.includes('Volcanic Crown'))s.relics.push('Volcanic Crown');s.news='Volcanic atoll surveyed · 45 Iron, 80 Gold and 25 RP';}
+   const t=u.tactic;if(t?.kind==='Patrol'&&t.goal&&!u.route.length){t.back=!t.back;steer(s,u,t.back?t.home:t.goal);}if(t?.kind==='Move'&&!u.route.length)delete u.tactic;
    const moving=u.route.length>0;
    if(!u.trade||seaTradeOpen(s)){
     const light=s.buildings.some(b=>b.name==='Coastal Lighthouse'&&completed(b)&&b.owner===u.owner&&dist(b,u)<12);
-    sail(s,u,dt*(u.owner===s.faction&&s.windCallUntil>s.time?1.35:1)*(u.grossUntil>s.time?.85:1)*(s.squall&&!u.submerged?.82:1)*((u.submerged?3.6:d.speed)+(light?1:0)+(u.oathUntil>s.time?2:0))*(u.trade&&s.tailwind>s.time?1.4:1));
+    sail(s,u,dt*(u.owner===s.faction&&s.tech.includes('High-Speed Compass Navigation')?1.15:1)*(u.owner===s.faction&&s.windCallUntil>s.time?1.35:1)*(u.grossUntil>s.time?.85:1)*(s.squall&&!u.submerged?.82:1)*((u.submerged?3.6:d.speed)+(light?1:0)+(u.oathUntil>s.time?2:0))*(u.trade&&s.tailwind>s.time?1.4:1));
     if(u.trade&&!u.route.length)deliver(s,u);
    }
    if(u.waveUnit&&!u.landed&&spawn&&!u.route.length){
@@ -133,6 +137,7 @@ export function navyTick(s,dt,hostile,hit,spawn){
   }
   if(d||u.name==='Sea Fortress')u.cool-=dt;if(u.cool>0||d&&!d.attack&&!u.captain)continue;
   const gun=battery&&u.name!=='Sea Fortress'?catalog[u.name]:null;
+  if(u.tactic?.kind==='Move')continue;
   const enemies=[...s.fleet,...(battery?[]:[...s.buildings,...s.units])].filter(v=>!(v.hiddenUntil>s.time)&&hostile(s,u.owner,v.owner)&&(!v.submerged||visibleShip(s,v,u.owner))&&dist(u,v)<=(d?.range||gun?.range||(u.captain?4:13)));
   const target=enemies.sort((a,b)=>dist(u,a)-dist(u,b))[0];if(!target)continue;
   const aura=s.fleet.some(v=>v.owner===u.owner&&v.name==='Galleon Ship'&&dist(v,u)<=8);

@@ -3,7 +3,7 @@ import {newGame,place,tick,order,train,dispatch,research,nextEra,scholar,pact,ch
 import {path,clearSegment,advance,refreshGrid,resolveOverlap} from '../src/kingdoms/navigation.js';
 import {decode} from '../src/kingdoms/saves.js';
 import {catalog,techs,factions} from '../src/kingdoms/catalog.js';
-const game=(faction='Humans')=>newGame({mode:'Sandbox',faction,era:1,free:true,opponents:0});
+const game=(faction='Humans')=>newGame({mode:'Sandbox',neutralDensity:'Off',faction,era:1,free:true,opponents:0});
 const run=(s,n)=>{for(let i=0;i<n*10;i++)tick(s,.1);};
 for(const f of Object.keys(factions)){
  const s=game(f),u=s.units[0];Object.assign(u,{x:11,z:10});

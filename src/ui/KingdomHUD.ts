@@ -23,7 +23,7 @@ export function resourceBar(s){
  if(sample?.s===s&&s.time>sample.time)for(const k of Object.keys(stock))rates[k]=(stock[k]-sample.stock[k])/(s.time-sample.time);
  else Object.assign(rates,sample?.s===s?sample.rates:{});
  sample={s,time:s.time,stock,rates};
- return [['F','✿'],['T','♧'],['S','◆'],['G','●'],['RP','✧']].map(([k,i])=>'<span title="'+(rates[k]||0).toFixed(2)+'/s net · roads +1/+2 speed · '+(trading(s)?'trade open':'trade locked')+'"><i>'+i+'</i> '+(goods[k]||'RP')+' <b>'+Math.floor(stock[k])+'</b></span>').join('')+'<span class="metals" tabindex="0">Metals ▾<span class="metal-tray">'+['Cu','Bz','I','Al'].map(k=>'<span>'+ (k==='I'?'Fe':k)+' <b>'+Math.floor(stock[k])+'</b> · '+(rates[k]||0).toFixed(1)+'/s</span>').join('')+'</span></span><span>♟ Pop <b>'+s.units.filter(u=>u.owner===s.faction).length+'/'+capacity(s)+'</b></span>';
+ return [['F','✿'],['T','♧'],['S','◆'],['G','●'],['RP','✧']].map(([k,i])=>'<span title="'+(rates[k]||0).toFixed(2)+'/s net · roads +1/+2 speed · '+(trading(s)?'trade open':'trade locked')+'"><i>'+i+'</i> '+(goods[k]||'RP')+' <b>'+Math.floor(stock[k])+'</b></span>').join('')+'<span class="metals" tabindex="0">Metals ▾<span class="metal-tray">'+['Cu','Bz','I','Al','C','Mg'].map(k=>'<span>'+ (k==='I'?'Fe':k)+' <b>'+Math.floor(stock[k])+'</b> · '+(rates[k]||0).toFixed(1)+'/s</span>').join('')+'</span></span><span>♟ Pop <b>'+s.units.filter(u=>u.owner===s.faction).length+'/'+capacity(s)+'</b></span>';
 }
 // Keep the interactive tray mounted while the HUD updates live balances.
 export function updateResourceBar(el,s){

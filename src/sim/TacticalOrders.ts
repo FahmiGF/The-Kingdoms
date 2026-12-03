@@ -1,7 +1,7 @@
 import {catalog} from '../data/buildings.ts';
 import {path,clearSegment,distance} from '../kingdoms/navigation.js';
 export const workers=u=>['Gatherer','Prospector'].includes(u.name);
-export const resources={T:'Wood',S:'Stone',I:'Iron',Cu:'Copper',Bz:'Bronze',G:'Gold',Al:'Aluminium',F:'Food'};
+export const resources={T:'Wood',S:'Stone',I:'Iron',Cu:'Copper',Bz:'Bronze',G:'Gold',Al:'Aluminium',F:'Food',C:'Coal',Mg:'Magnetite'};
 function approach(s,u,p){
  const adjacent=[[0,0],[0,1],[1,0],[0,-1],[-1,0]].map(([x,z])=>({x:Math.round(p.x)+x,z:Math.round(p.z)+z})).sort((a,b)=>distance(u,a)-distance(u,b));
  for(const goal of adjacent){if(!clearSegment(s,u.owner,goal,goal))continue;const route=path(s,u.owner,u,goal);if(route){Object.assign(u,{route,goal,version:s.navVersion,breach:null});return true;}}
@@ -17,25 +17,27 @@ function nodes(s){
 export function directive(s,u,kind,goal,resource){
  if(u.owner!==s.faction||u.site||u.scholar||u.garrison||u.young)return false;
  if(kind==='Gather'&&!workers(u))return false;
+ for(const q of s.squads)if(q.members.includes(u.id)){q.members=q.members.filter(id=>id!==u.id);delete u.formation;}s.squads=s.squads.filter(q=>q.members.length);
  Object.assign(u,{route:[],goal:null,breach:null,order:kind,tactic:{kind,goal,resource,home:{x:u.x,z:u.z}}});
  if(goal&&['Move','Patrol','Attack Nearby'].includes(kind))approach(s,u,goal);
  return true;
 }
 export function tacticalTick(s,u,dt,hostile){
  const t=u.tactic;if(!t)return;
+ if(t.kind==='Formation Move'){if(!s.squads.some(q=>q.members.includes(u.id)&&q.route.length)&&!u.route.length)delete u.tactic;return;}
  if(['Hold','Stop'].includes(t.kind)){u.route=[];u.goal=null;u.order=t.kind;return;}
  if(t.kind==='Gather'){
   if(u.route.length)return;
-  if(!t.node){const choices=nodes(s).filter(p=>(!p.owner||p.owner===u.owner)&&(t.resource==='Auto'||p.k===t.resource)&&(p.k!=='Al'||s.era>=5)).sort((a,b)=>distance(u,a)-distance(u,b));
-   t.node=choices.find(p=>approach(s,u,p));if(!t.node){delete u.tactic;u.order='No reachable deposit';}return;}
+  if(!t.node){const choices=nodes(s).filter(p=>!s.camps?.some(c=>!c.cleared&&c.x===p.x&&c.z===p.z)&&(!p.owner||p.owner===u.owner)&&(t.resource==='Auto'||p.k===t.resource)&&(p.k!=='Al'||s.era>=5)).sort((a,b)=>distance(u,a)-distance(u,b));
+   t.node=choices.find(p=>(!p.metal||s.veins.some(v=>v.x===p.x&&v.z===p.z&&(v.remaining??1500)>0))&&approach(s,u,p));if(!t.node){delete u.tactic;u.order='No reachable deposit';}return;}
   if(!t.returning){
    if(distance(u,t.node)>2){t.node=null;return;}
    t.work=(t.work||0)+dt;if(t.work<2)return;
-   const depots=s.buildings.filter(b=>b.owner===u.owner&&!b.ready&&(b.name==='Town Hall'||b.name==='Sawmill'&&t.node.k==='T')).sort((a,b)=>distance(u,a)-distance(u,b));
+   const depots=s.buildings.filter(b=>b.owner===u.owner&&!b.ready&&(b.name==='Town Hall'||b.name==='Frontier Outpost'||b.name==='Sawmill'&&t.node.k==='T')).sort((a,b)=>distance(u,a)-distance(u,b));
    t.depot=depots.find(b=>approach(s,u,b))?.id;t.returning=!!t.depot;
   }else{
    const depot=s.buildings.find(b=>b.id===t.depot);
-   if(depot&&distance(u,depot)<=2){s.stock[t.node.k]+=5;t.work=0;t.returning=false;t.node=null;}else{t.returning=false;}
+   if(depot&&distance(u,depot)<=2){const vein=s.veins.find(v=>v.x===t.node.x&&v.z===t.node.z&&v.metal===t.node.k);const amount=vein?Math.min(5,vein.remaining??1500):5;if(vein)vein.remaining=(vein.remaining??1500)-amount;s.stock[t.node.k]+=amount*(depot.name==='Frontier Outpost'?1.2:1);t.work=0;t.returning=false;t.node=null;}else{t.returning=false;}
   }
   return;
  }

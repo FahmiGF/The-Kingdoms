@@ -1,3 +1,4 @@
+import {frontTech,branches as frontierBranches} from './frontier.ts';
 import {commandResearch} from './commandResearch.ts';
 export const branches = ["Stone & Fortification", "Military & Formations", "Science & Culture", "Economy & Logistics", "Exploration & Arcana", "Heroism & Myth"];
 
@@ -69,6 +70,8 @@ for(const [name,title,era,column,rp] of commandResearch){
   t={name,era,branch,prerequisite,keystone:false};techs.push(t);}
  Object.assign(t,{title,column,rp});
 }
+for(const [name,era,rp,prerequisite] of frontTech)techs.push({name,era,rp,prerequisite,branch:3,column:'Production'});
+for(const b of frontierBranches)for(const [i,name] of b.skills.entries())techs.push({name,era:i<3?3:4,rp:100+i*30,branch:i<3?1:4,column:i<3?'Offense':'General',factory:b.factory,shrine:b.shrine,parent:i<3?'Arsenal':'Research Center'});
 export const previousNames = new Map([
   ['Stone Torsion Tech', 'Stone Torsion'],
   ['Organized Formations', 'Stirrups & Cavalry'],

@@ -10,6 +10,23 @@ with sync_playwright() as pw:
     page.locator('[data-act=start]').click()
     page.locator('[data-act=campaign]').click()
     page.wait_for_selector('#mission:text("Fortify")')
+    # Project a free tile and read balances from the live scene. All orders use the HUD.
+    page.evaluate("""async()=>{const {Valley}=await import('/src/kingdoms/valley.js');const original=Valley.prototype.render;
+      Valley.prototype.render=function(...args){original.apply(this,args);window.testValley=this;};}""")
+    page.wait_for_function("!!window.testValley")
+    target=page.evaluate("""async()=>{const v=testValley,s=v.state;const {place}=await import('/src/kingdoms/sim.js');
+      for(let z=9;z<14;z++)for(let x=7;x<13;x++){if(place(s,'Farm',x,z,true)!=='Ready')continue;
+        const p=new THREE.Vector3(x,0,z).project(v.cam),a=(p.x+1)*innerWidth/2,b=(1-p.y)*innerHeight/2;
+        if(document.elementFromPoint(a,b)===v.r.domElement)return [a,b];}throw Error('No visible clear plot');}""")
+    for commit in [False,True]:
+        page.locator('[data-act=build]').first.click()
+        page.locator('[data-act=tool][data-value=Farm]').click()
+        count=page.evaluate("testValley.state.buildings.length")
+        page.mouse.click(*target)
+        page.wait_for_selector('#pin [data-plan=confirm]:enabled')
+        assert page.evaluate("testValley.state.buildings.length")==count
+        page.locator('#pin [data-plan='+('confirm' if commit else 'cancel')+']').click()
+        assert page.evaluate("testValley.state.buildings.length")==count+int(commit)
     page.mouse.move(330,260)
     page.mouse.down()
     page.mouse.move(840,560,steps=5)

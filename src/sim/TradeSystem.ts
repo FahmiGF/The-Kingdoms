@@ -70,7 +70,7 @@ export function updateTrade(s,dt){
   c.progress=Math.max(0,Math.min(1,1-c.route.length/Math.max(1,c.length)));
   const guards=s.units.filter(u=>u.escort===c.id);c.escorts=guards.map(u=>u.id);
   if(Math.floor(s.time)!==Math.floor(s.time-dt))for(const u of guards)u.route=path(s,u.owner,u,c)||[];
-  const raid=s.units.some(u=>s.treaties[u.owner]==='War'&&distance(u,c)<2);
+  const raid=s.units.some(u=>(s.treaties[u.owner]==='War'||u.owner==='Cinder Brigands')&&distance(u,c)<2);
   if(raid&&s.lead!=='Genghis Khan'&&!guards.some(u=>distance(u,c)<3))c.loss=Math.min(1,(c.loss||0)+dt*.12);
   if(distance(c,goal)>.12)continue;
   if(c.outbound){c.outbound=false;c.route=[];continue;}

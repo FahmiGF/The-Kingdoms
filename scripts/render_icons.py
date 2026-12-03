@@ -48,7 +48,7 @@ for name in dict.fromkeys([*manifest,*aliases,*symbols]):
  model=aliases.get(name,name)
  if name not in symbols and model not in manifest:continue
  filename=slug(name if name in symbols else model)+'.png';registry[name]=filename
- if (icons/filename).exists():continue
+ if (icons/filename).exists() and (name in symbols or (icons/filename).stat().st_mtime >= (models/manifest[model]).stat().st_mtime):continue
  clear()
  if name in symbols:
   bpy.ops.object.text_add(rotation=(math.pi/2,0,0));o=bpy.context.object;o.data.body=symbols[name]

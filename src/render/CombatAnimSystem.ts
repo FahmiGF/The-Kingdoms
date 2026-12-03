@@ -1,6 +1,6 @@
 import {updateUnitAnimation} from './AnimationSystem.ts';
 export function blendCombat(g,u,time,dt,maxSpeed){
- const a=g.userData,r=a.rig;if(!r?.torso)return;
+ const a=g.userData,r=a.rig;if(!r?.torso||!r.root||!r.pelvis||!r.armL||!r.armR||!r.legL||!r.legR)return;
  if(u.hitAt!=null&&a.simTime-u.hitAt<.045&&u.lastHit>=25||u.heavyAt!=null&&a.simTime-u.heavyAt<.045)return;
  const nodes=[r.pelvis,r.torso,r.head,r.armL,r.armR,r.legL,r.legR,r.weapon,r.shield,r.mount,r.cape].filter(Boolean);
  const before=nodes.map(n=>n.quaternion.clone());

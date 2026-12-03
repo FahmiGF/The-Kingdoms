@@ -11,18 +11,17 @@ export function generateVeins(s){
  // Give every home island access to each metal. Additional deposits favor the central contested region.
  const anchors=[...halls,{x:s.size/2,z:s.size/2}];
  for(const [index,anchor] of anchors.entries())for(const [k,metal] of Object.keys(minerals).entries()){
-  let best=null,score=Infinity;
+  let best=null,score=Infinity;const angle=(index+k)*2.4,offset=4+k,ax=anchor.x+offset*Math.cos(angle),az=anchor.z+offset*Math.sin(angle);
   for(const p of sites){
    if(occupied.has(p.key))continue;
-   const angle=(index+k)*2.4,offset=4+k;
-   const d=Math.hypot(p.x-anchor.x-offset*Math.cos(angle),p.z-anchor.z-offset*Math.sin(angle));
+   const d=Math.hypot(p.x-ax,p.z-az);
    const ridge=p.t==='stone'||p.t==='iron';
    const preferred=metal==='I'?p.t==='iron':metal==='Al'?ridge:metal==='Cu'?ridge||p.coastal:metal==='Bz'?p.coastal:false;
    const terrainBias=(preferred?-3:0)+(metal==='G'?.22*Math.hypot(p.x-s.size/2,p.z-s.size/2):0);
    const rank=d+terrainBias+Math.abs(Math.sin(p.x*17+p.z*3+s.seed));
    if(rank<score){best=p;score=rank;}
   }
-  if(best){occupied.add(best.key);deposits.push({x:best.x,z:best.z,metal});}
+  if(best){occupied.add(best.key);deposits.push({x:best.x,z:best.z,metal,remaining:1500,capacity:1500});}
  }
  return deposits;
 }

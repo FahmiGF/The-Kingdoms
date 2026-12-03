@@ -7,7 +7,7 @@ import {airTick,airVisible,airlift,flyTo,recruitAir} from '../src/sim/AirNavLaye
 import {decode} from '../src/kingdoms/saves.js';
 import {clearSegment} from '../src/sim/NavGrid.ts';
 
-const game=(extra={})=>newGame({mode:'Sandbox',era:5,opponents:0,faction:'Humans',free:true,...extra});
+const game=(extra={})=>newGame({mode:'Sandbox',neutralDensity:'Off',era:5,opponents:0,faction:'Humans',free:true,...extra});
 const build=(s,n,x,z)=>{assert.match(place(s,n,x,z),/placed/,n);return s.buildings.at(-1);};
 function launch(s,name,base){assert.match(recruitAir(s,name,base),/launched/);return s.air.at(-1);}
 function step(s,n){for(let i=0;i<n;i++){s.time+=.05;airTick(s,.05,hostile,()=>{});}}

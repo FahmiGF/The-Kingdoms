@@ -6,15 +6,16 @@ import {formations} from '../data/formations.ts';
 export {formations};
 const available=u=>!catalog[u.name].summoned&&!u.scholar&&!u.garrison&&!u.site&&!u.young;
 const mounted=u=>/Knight|Rider|Mounted|Mars|Horse Archer|Lancer|Noyan|Guan Yu/.test(u.name);
-export function formSquad(s,leader,name){
+export function formSquad(s,leader,name,selection){
+ if(selection&&!selection.includes(leader?.id))return 'Select the formation leader';
  const mode=formations[name];
  if(!leader||leader.owner!==s.faction||!available(leader))return 'Select an available friendly unit';
  if(!mode || mode.tech&&!s.tech.includes(mode.tech)&&!(name==='Square'&&s.tech.includes('Phalanx Drill')))return 'Requires '+mode?.tech;
  const current=s.squads.find(q=>q.members.includes(leader.id));
- const members=current?s.units.filter(u=>current.members.includes(u.id)&&available(u)):
+ const members=selection?s.units.filter(u=>selection.includes(u.id)&&u.owner===s.faction&&available(u)):current?s.units.filter(u=>current.members.includes(u.id)&&available(u)):
   [leader,...s.units.filter(u=>u!==leader&&u.owner===leader.owner&&available(u)&&distance(u,leader)<=4&&!s.squads.some(q=>q.members.includes(u.id)))];
- if(current)s.squads.splice(s.squads.indexOf(current),1);
- for(const u of members){u.route=[];u.goal=null;u.breach=null;u.charge=0;u.still=0;u.formation=name;}
+ if(selection){for(const q of s.squads)q.members=q.members.filter(id=>!members.some(u=>u.id===id));s.squads=s.squads.filter(q=>q.members.length);}else if(current)s.squads.splice(s.squads.indexOf(current),1);
+ for(const u of members){delete u.tactic;u.route=[];u.goal=null;u.breach=null;u.charge=0;u.still=0;u.formation=name;}
  s.squads.push({members:members.map(u=>u.id),formation:name,x:leader.x,z:leader.z,owner:leader.owner,route:[],goal:null,version:s.navVersion,dx:0,dz:1});
  return name+' · '+members.length+' units';
 }
