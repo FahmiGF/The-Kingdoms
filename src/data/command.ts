@@ -41,7 +41,7 @@ export function techGroup(t){
  return 'General';
 }
 export function techDomain(t){
- if(/Avian|Aerodynamics|Propeller|Jet Propulsion|SAM |Flak|Bauxite/.test(t.name))return 'Air';
+ if(/Avian|Falconry|Aerodynamics|Propeller|Jet Propulsion|SAM |Flak|Bauxite/.test(t.name))return 'Air';
  if(t.maritime||/Caravel|Ocean Freight|Merchant Logistics|Naval|Sea Fortress|Radar & Sonar/.test(t.name))return 'Sea';
  return t.branch>=4?'Special / Wonders':'Land';
 }

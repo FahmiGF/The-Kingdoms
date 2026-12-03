@@ -53,11 +53,19 @@ with sync_playwright() as pw:
       }
       const {AudioManager}=await import('/src/audio/AudioManager.ts');
       const a=new AudioManager();await a.unlock();
-      a.set('muted',false);a.set('master',.6);a.set('sfx',.3);
-      a.weapon('blade',3);await new Promise(r=>setTimeout(r,280));
-      const result=[a.master.gain.value,a.sfx.gain.value];clearInterval(a.timer);await a.ctx.close();return result;
+      const levels={master:.6,music:.4,sfx:.3,ambient:.2,ui:.5,voice:.7};
+      a.set('muted',false);
+      for(const [channel,value] of Object.entries(levels))a.set(channel,value);
+      const settle=()=>new Promise(r=>setTimeout(r,350));
+      a.weapon('blade',3);await settle();
+      const gains=Object.fromEntries(Object.keys(levels).map(k=>[k,a[k].gain.value]));
+      a.set('muted',true);await settle();const muted=a.master.gain.value;
+      a.set('muted',false);await settle();const restored=a.master.gain.value;
+      clearInterval(a.timer);await a.ctx.close();return {levels,gains,muted,restored};
     }""")
-    assert abs(checks[0]-.6)<.02 and abs(checks[1]-.3)<.02,checks
+    for channel, expected in checks['levels'].items():
+        assert abs(checks['gains'][channel]-expected)<.02,(channel,checks)
+    assert checks['muted']<.02 and abs(checks['restored']-.6)<.02,checks
     assert not errors,errors
     browser.close()
     print('Browser passed commander selection, research filters, locked diplomacy, gold preview, Web Audio gains and 25 GLB imports.')

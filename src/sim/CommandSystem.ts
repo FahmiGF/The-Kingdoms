@@ -40,7 +40,13 @@ export function generalCast(s,u,spawn){
  case 'Trần Hưng Đạo':{const spots=[];for(let z=Math.max(0,Math.round(u.z)-5);z<=Math.min(s.size-1,u.z+5);z++)for(let x=Math.max(0,Math.round(u.x)-5);x<=Math.min(s.size-1,u.x+5);x++)if(s.roads[x+','+z]?.tier||s.seaGrid?.[z*s.size+x]==='s')spots.push({x,z});
   spots.sort((a,b)=>distance(u,a)-distance(u,b));if(!spots.length)return 'Move near a road or shallow water';s.stakes={...spots[0],owner:u.owner,end:s.time+45};break;}
  case 'Zhuge Liang':s.windCallUntil=s.time+12;break;
- case 'Saladin':for(const v of near){v.hp=Math.min(v.maxHP||catalog[v.name].hp,v.hp+catalog[v.name].hp*.25);v.fireProof=s.time+8;}break;
+ case 'Saladin':
+  for(const v of near){
+   if(catalog[v.name].kind!=='unit'||v.hp<=0)continue;
+   const maxHP=catalog[v.name].hp+25*(v.hero?.allocated.VIT||0);
+   v.hp=Math.min(maxHP,v.hp+maxHP*.25);v.burn=0;v.fireProof=s.time+8;
+  }
+  break;
  case 'Shivaji Bhonsle':for(const v of near)if(['unit','ship'].includes(catalog[v.name].kind))v.hiddenUntil=s.time+8;break;
  }
  u.castAt=s.time;u.hero.readyAt=s.time+(d.name==='Takeda Shingen'?4:35);cue(s,'callout');return d.active;

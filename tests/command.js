@@ -44,7 +44,15 @@ for(const h of generals){
  assert.match(pact(s,foe.owner,'Neutral'),/Neutral/);assert.match(agreement(s,foe.owner).reason,/Requires/);assert.match(place(s,'Trading Outpost',10,10),/placed/);
  assert.match(pact(s,foe.owner,'Trade'),/Trade/);const deal=agreement(s,foe.owner),gold=s.stock.G;assert.ok(deal.total>=70);
  assert.ok(diplomacyModal(s,view)[1].includes('Expected Profit: +'+deal.total));diplomacyTick(s,60);assert.equal(s.stock.G-gold,deal.total);
+ diplomacyTick(s,125);assert.equal(s.stock.G-gold,3*deal.total);assert.equal(s.agreementTime[foe.owner],5);
  pact(s,foe.owner,'War');assert.equal(agreement(s,foe.owner).reason,'At War');
+}
+{
+ const s=game();chooseLeader(s,'Saladin',spawn,newHeroProgress);
+ const leader=s.units.find(u=>u.name==='Saladin'),base=catalog.Saladin.hp;
+ leader.hero.allocated.VIT=4;leader.hp=base+50;leader.burn=4;
+ const hall=s.buildings.find(b=>b.owner===s.faction&&b.name==='Town Hall');hall.hp=100;
+ activate(s,leader.id);assert.equal(leader.hp,base+100);assert.equal(leader.burn,0);assert.equal(hall.hp,100);
 }
 {
  const s=game(),u=spawn(s,'Militia',15,15,s.faction);u.hp=12;spawn(s,'Field Medic',15,16,s.faction);supportTick(s,.5);assert.equal(u.hp,19);assert.ok(u.fireProof>s.time);

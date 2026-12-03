@@ -64,5 +64,11 @@ export function diplomacyTick(s,dt){
  s.agreementTime??={};
  for(const f of s.contacts){if(s.treaties[f]!=='Trade'){delete s.agreementTime[f];continue;}
  s.agreementTime[f]=(s.agreementTime[f]||0)+dt;
- if(s.agreementTime[f]>=60){s.agreementTime[f]%=60;const deal=agreement(s,f);s.stock.G+=deal.total;if(deal.total)s.tradeCycles=(s.tradeCycles||0)+1;if(deal.total)s.news=f+' trade agreement delivered '+deal.total+' Gold';}}
+ const cycles=Math.floor(s.agreementTime[f]/60);
+ if(cycles){
+  s.agreementTime[f]%=60;
+  const gold=agreement(s,f).total*cycles;
+  if(gold){s.stock.G+=gold;s.tradeCycles=(s.tradeCycles||0)+cycles;s.news=f+' trade agreement delivered '+gold+' Gold';}
+ }
+ }
 }
