@@ -1,3 +1,5 @@
+import {commission} from '../sim/NavalSystem.ts';
+import {neighbors,navigable,seaCell,seaPath} from '../sim/SeaNavGrid.ts';
 import {newHeroProgress} from '../kingdoms/heroes.js';
 import {catalog} from '../data/buildings.ts';
 import {routeOrder,clearSegment,distance} from '../sim/Pathfinding.ts';
@@ -11,6 +13,12 @@ export function startSurvival(s,structure){
  if(s.mode!=='Wave Defense')return;
  s.wave={number:0,phase:'Prep',until:45,kills:0,mitigated:0};s.boons={};s.roads={};s.roadVersion=1;
  const mid=s.size>>1;
+ if(s.seaMap){
+  const coast=s.terrain.map((t,i)=>({x:i%s.size,z:Math.floor(i/s.size)})).filter(p=>seaCell(s,p.x,p.z)==='s'&&neighbors(p).some(n=>seaCell(s,n.x,n.z)==='l')).sort((a,b)=>distance(a,{x:mid,z:mid})-distance(b,{x:mid,z:mid}))[0];
+  structure(s,'Tribal Landing',coast.x,coast.z,s.faction);
+  const berth=neighbors(coast).find(p=>navigable(s,{name:'Wooden Tiny Boat'},p.x,p.z));if(berth)commission(s,'Wooden Tiny Boat',s.faction,berth);
+  s.stock={T:300,S:220,G:150,F:160,I:10,A:0};s.tech.push('Coastal Rafting');return;
+ }
  for(let i=2;i<s.size-2;i++)for(const [x,z] of [[mid,i],[i,mid]])if(x!==mid||z!==mid)s.roads[x+','+z]={tier:1};
  // Both rings have gates where the four approach roads enter.
  for(const radius of [3,6]){
@@ -43,6 +51,16 @@ export function chooseBoon(s,key){
 function assault(s,spawn,n,owner,bossName){
  const hall=s.buildings.find(b=>b.owner===s.faction&&b.name==='Town Hall');if(!hall)return;
  if(owner===s.faction)owner=s.faction==='Demons'?'Goblins':'Demons';s.treaties[owner]='War';
+ if(s.seaMap){
+  const dock=s.buildings.find(b=>b.owner===s.faction&&['Tribal Landing','Maritime Port'].includes(b.name))||hall;
+  const water=s.terrain.map((_,i)=>({x:i%s.size,z:Math.floor(i/s.size)})).filter(p=>navigable(s,{name:'Copper War Ship'},p.x,p.z));
+  const approaches=water.filter(p=>distance(p,dock)>12&&distance(p,dock)<18);
+  const coast=water.filter(p=>distance(p,dock)<5).sort((a,b)=>distance(a,dock)-distance(b,dock));
+  for(let i=0;i<Math.min(2+n,28)&&approaches.length;i++){
+   const u=commission(s,n%5===0&&i===0?'Battleship':n>6?'Iron Plated War Ship':'Wooden Plated Copper Boat',owner,approaches[(i*17+n)%approaches.length]);
+   if(u){u.waveUnit=true;u.hp*=1+n*.04;u.route=coast.length?seaPath(s,u,coast[0])||[]:[];}
+  }return;
+ }
  const mid=s.size>>1,gates=[[mid,2],[s.size-3,mid],[mid,s.size-3],[2,mid]];
  const types=Object.values(catalog).filter(d=>d.owner===owner&&d.kind==='unit'&&d.era<=Math.max(1,Math.ceil(n/4)));
  for(let i=0;i<Math.min((4+n*2)*(s.wave?.mutator==='Swarm Rush'?1.5:1),120);i++){
@@ -70,7 +88,7 @@ export function updateSurvival(s,spawn,xp){
   w.phase='Combat';w.number++;w.mutator=['Night Fog','Siege Focus','Swarm Rush'][(w.number-1)%3];
   const bosses=['Hercules','Mars','Anubis','Gatotkaca'];
   assault(s,spawn,w.number,['Goblins','Steppe Nomads','Demons','Undead Legion'][(w.number-1)%4],w.number%5===0?bosses[(w.number/5-1)%4]:null);
- }else if(w.phase==='Combat'&&!s.units.some(u=>u.waveUnit)){
+ }else if(w.phase==='Combat'&&!s.units.some(u=>u.waveUnit)&&!s.fleet?.some(u=>u.waveUnit)){
   w.phase='Boon';s.bossUntil=0;s.rp+=30+w.number*5;for(const u of s.units.filter(u=>u.hero&&u.owner===s.faction))xp(s,u,35);
  }
 }

@@ -50,6 +50,7 @@ export const techs = curriculum.flatMap((eras, branch) =>
     prerequisite: index ? eras[index - 1][0][0] : null
   })))
 );
+for(const [name,era,rp,prerequisite] of [['Coastal Rafting',1,20,null],['Maritime Navigation',2,55,'Coastal Rafting'],['Iron Hulls & Rigging',3,90,'Maritime Navigation'],['Naval Industrialization',5,160,'Iron Hulls & Rigging']])techs.push({name,era,rp,prerequisite,branch:0,keystone:false,maritime:true});
 export const previousNames = new Map([
   ['Stone Torsion Tech', 'Stone Torsion'],
   ['Organized Formations', 'Stirrups & Cavalry'],

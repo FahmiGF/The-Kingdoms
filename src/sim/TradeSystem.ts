@@ -74,7 +74,8 @@ export function updateTrade(s,dt){
   if(raid&&!guards.some(u=>distance(u,c)<3))c.loss=Math.min(1,(c.loss||0)+dt*.12);
   if(distance(c,goal)>.12)continue;
   if(c.outbound){c.outbound=false;c.route=[];continue;}
-  const gain=Math.round(10*prices[c.cargo]*2*1.3*(c.paved?1.15:1)*(s.units.some(h=>h.name==='Quetzalcoatl'&&h.owner===s.faction)?1.25:1)*(1+.1*(s.future?.['Global Trade Consortium']||0))*(1-(c.loss||0)));
+  const guildBonus=s.guildTrips>0?1.25:1;if(s.guildTrips>0)s.guildTrips--;
+  const gain=Math.round(guildBonus*10*prices[c.cargo]*2*1.3*(c.paved?1.15:1)*(s.units.some(h=>h.name==='Quetzalcoatl'&&h.owner===s.faction)?1.25:1)*(1+.1*(s.future?.['Global Trade Consortium']||0))*(1-(c.loss||0)));
   if(c.owner==='Dwarves'&&!c.loss&&!s.dwarfGrudge)s.relations.Dwarves=Math.min(100,s.relations.Dwarves+5);
   if(c.loss&&c.owner==='Dwarves')s.dwarfGrudge=true;
   s.stock.G+=gain;s.stock[profile(c.owner).surplus]+=Math.round(5*(1-(c.loss||0)));s.news=c.owner+' caravan returned · '+gain+' Gold';s.history.unshift(s.news);s.history.length=Math.min(12,s.history.length);

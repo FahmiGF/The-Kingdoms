@@ -3,7 +3,8 @@ export const eras = ['Tribal Age','Classical Age','Medieval Age','Renaissance Ag
 export {branches,techs} from './technologies.ts';
 export {factions} from './factions.ts';
 export const goods={T:'Timber',S:'Stone',F:'Food',G:'Gold',I:'Iron',A:'Aether'};
-export const catalog={};
+import {ships,harbors} from './ships.ts';
+export const catalog={...ships,...harbors};
 function building(name,kind,era,cost,hp,armor,tech='',seconds=10,attack=0,range=0,period=1){
  catalog[name]={name,kind,era,cost,hp,armor,tech,seconds,attack,range,period,category:kind==='wall'||kind==='gate'?'Fortifications':attack?'Siege':'Structures'};
 }

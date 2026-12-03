@@ -1,3 +1,6 @@
+import {ships} from '../data/ships.ts';
+import {seaMaps} from '../sim/SeaNavGrid.ts';
+import {stories} from '../sim/RandomEventSystem.ts';
 import {skillTrees} from './heroes.js';
 import {formations} from './formations.js';
 import {attributes} from './champions.js';
@@ -10,18 +13,26 @@ export function decode(raw){
  const fail=()=>{throw Error('Invalid or incompatible Kingdoms save');};
  if(typeof raw!=='string'||raw.length>5e6)fail();
  const s=JSON.parse(raw),finite=Number.isFinite;
- if(!s||!['kingdoms.4','kingdoms.5','kingdoms.7'].includes(s.format)||!Object.hasOwn(factions,s.faction)||!['Campaign','Sandbox','Endless','Wave Defense'].includes(s.mode)||!Number.isInteger(s.size)||s.size<18||s.size>(s.mode==='Endless'?180:64)||!Number.isInteger(s.era)||s.era<1||s.era>5)fail();
+ if(!s||!['kingdoms.4','kingdoms.5','kingdoms.7','kingdoms.8'].includes(s.format)||!Object.hasOwn(factions,s.faction)||!['Campaign','Sandbox','Endless','Wave Defense'].includes(s.mode)||!Number.isInteger(s.size)||s.size<18||s.size>(s.mode==='Endless'||s.seaMap?180:64)||!Number.isInteger(s.era)||s.era<1||s.era>5)fail();
  for(const k of ['buildings','units','trips','travelers','tech','seen','terrain','history','relics','caravans'])if(!Array.isArray(s[k])||s[k].length>(k==='terrain'?s.size**2:5000))fail();
  // v0.4 used display names as technology IDs. Preserve completed research and existing Libraries.
  const legacy = s.format === 'kingdoms.4';
- s.format='kingdoms.7';
+ s.format='kingdoms.8';
  s.tech = [...new Set(s.tech.map(n=>previousNames.get(n) || n))];
  if(legacy && s.buildings.some(b=>b?.name==='Library' && b.owner===s.faction) && !s.tech.includes('Writing & Scribing')) s.tech.push('Writing & Scribing');
  s.fallenHeroes ??= [];
  if(!Array.isArray(s.fallenHeroes)||s.fallenHeroes.length>3||s.fallenHeroes.some(r=>!r?.unit?.hero||!finite(r.remaining)||r.remaining<0||r.unit.owner!==s.faction))fail();
  s.heroQuests ??= [];
  if(!Array.isArray(s.heroQuests)||s.heroQuests.length>3||s.heroQuests.some(q=>!q?.unit?.hero||!finite(q.end)||q.unit.owner!==s.faction))fail();
- const units=[...s.units,...s.fallenHeroes.map(r=>r.unit),...s.heroQuests.map(q=>q.unit)];
+ if(s.seaMap&&(!Object.hasOwn(seaMaps,s.seaMap)||s.size!==seaMaps[s.seaMap].size||typeof s.seaGrid!=='string'||s.seaGrid.length!==s.size**2||/[^lsdr]/.test(s.seaGrid)))fail();
+ if(s.story&&(!Object.hasOwn(stories,s.story.id)||!finite(s.story.x)||!finite(s.story.z)))fail();
+ s.fleet??=[];
+ if(!Array.isArray(s.fleet)||s.fleet.length>5000||s.fleet.length&&!s.seaMap)fail();
+ const holds=[];
+ for(const u of s.fleet){
+  const d=ships[u?.name];if(!d||!Array.isArray(u.passengers)||u.passengers.length>(d.berths||0))fail();holds.push(...u.passengers);
+ }
+ const units=[...holds,...s.units,...s.fallenHeroes.map(r=>r.unit),...s.heroQuests.map(q=>q.unit)];
  s.projects ??= []; s.culture ??= 0; s.translations ??= [];
  if(!finite(s.culture)||s.culture<0||!Array.isArray(s.projects)||s.projects.length>2||!Array.isArray(s.translations)||s.translations.some(n=>!s.relics.includes(n)))fail();
  const pending=new Set(s.tech);
@@ -52,7 +63,14 @@ export function decode(raw){
   if(!point(q)||q.owner!==s.faction||!Object.hasOwn(formations,q.formation)||!Array.isArray(q.members)||q.members.length>5000||!Array.isArray(q.route)||!q.route.every(point)||(q.goal&&!point(q.goal))||![q.dx,q.dz].every(finite))fail();
   for(const id of q.members){if(assigned.has(id))fail();assigned.add(id);}
  }
- for(const o of [...s.buildings,...units,...s.travelers]){if(!o||!Number.isInteger(o.id)||o.id<1||o.id>=s.next||ids.has(o.id)||!finite(o.hp))fail();ids.add(o.id);}
+ const counts=new Map();
+ for(const u of s.fleet){
+  if(!point(u)||!Object.hasOwn(factions,u.owner)||!finite(u.cool)||!Array.isArray(u.route)||u.route.length>s.size**2||!u.route.every(point))fail();
+  const k=u.owner+u.name;counts.set(k,1+(counts.get(k)||0));if(counts.get(k)>(ships[u.name].cap||Infinity))fail();
+  if(u.trade&&(!ships[u.name].cargo||!finite(u.trade.amount)||u.trade.amount<0||u.trade.amount>ships[u.name].cargo))fail();
+ }
+ if(s.seaShots&&(!Array.isArray(s.seaShots)||s.seaShots.some(p=>!point(p)||!point({x:p.tx,z:p.tz})||!Object.hasOwn(catalog,p.name)||!finite(p.damage)||!finite(p.end)||!finite(p.start))))fail();
+ for(const o of [...s.fleet,...s.buildings,...units,...s.travelers]){if(!o||!Number.isInteger(o.id)||o.id<1||o.id>=s.next||ids.has(o.id)||!finite(o.hp))fail();ids.add(o.id);}
  for(const o of [...units,...s.buildings])if(!Object.hasOwn(catalog,o.name)||!Object.hasOwn(factions,o.owner)||!point(o)||!finite(o.cool))fail();
  for(const b of s.buildings){if(catalog[b.name].kind==='unit'||!Number.isInteger(b.x)||!Number.isInteger(b.z)||![b.ready,b.scholars,b.growth].every(finite))fail();for(const [x,z] of cells(b)){const k=key(x,z);if(occupied.has(k)||x>=s.size)fail();occupied.add(k);}}
  for(const u of units)if(catalog[u.name].kind!=='unit'||!Array.isArray(u.route)||u.route.length>s.size**2||!u.route.every(point)||(u.goal&&!point(u.goal))||!finite(u.slow))fail();

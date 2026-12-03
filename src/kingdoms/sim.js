@@ -1,3 +1,6 @@
+import {generateSea,seaMaps,neighbors,seaCell} from '../sim/SeaNavGrid.ts';
+import {coastalSite,commission,navyTick} from '../sim/NavalSystem.ts';
+import {eventTick} from '../sim/RandomEventSystem.ts';
 import {roadPlan,finishRoads,roadBonus} from '../sim/RoadSystem.ts';
 import {owned,updateTrade} from '../sim/TradeSystem.ts';
 import {startSurvival,updateSurvival} from '../modes/Survival.ts';
@@ -29,28 +32,44 @@ export function spawn(s,name,x,z,owner){
  const u={id:s.next++,name,x,z,owner,hp:catalog[name].hp,cool:0,route:[],version:s.navVersion,goal:null,breach:null,order:'Idle',slow:0};
  s.units.push(u);if(owner===s.faction)reveal(s,name);return u;
 }
-export function newGame({mode='Campaign',size=26,faction='Goblins',era=1,opponents=1,free=false}={}){
+export function newGame({mode='Campaign',size=26,faction='Goblins',era=1,opponents=1,free=false,seaMap=''}={}){
  if(mode==='Campaign'){era=1;faction='Goblins';free=false;opponents=1;}
  if(mode==='Endless'){size=180;opponents=4;free=false;}
  if(mode==='Wave Defense'){size=36;opponents=0;free=false;}
- const s={roads:{},roadVersion:0,format:'kingdoms.7',mode,size,era,faction,free,seed:mode==='Endless'?(Math.random()*4294967296)>>>0:28731,time:0,next:1,terrain:[],navgrid:{},navVersion:0,
+ const ocean=mode!=='Campaign'&&Object.hasOwn(seaMaps,seaMap)?generateSea(seaMap):null;
+ if(ocean)size=ocean.size;
+ const s={roads:{},roadVersion:0,format:'kingdoms.8',mode,size,era,faction,free,seed:mode==='Endless'?(Math.random()*4294967296)>>>0:28731,time:0,next:1,terrain:[],navgrid:{},navVersion:0,
  stock:{T:130,S:90,F:120,G:95,I:0,A:0},rp:0,culture:0,fallenHeroes:[],heroQuests:[],squads:[],projects:[],translations:[],tech:techs.filter(t=>t.era<era).map(t=>t.name),buildings:[],units:[],travelers:[],trips:[],relations:{},treaties:{},policies:{},seen:[faction],relics:[],history:[],news:'Open Technology to fund Writing & Scribing.',tax:'Normal',rations:'Normal',happiness:60,score:0,age:'Normal',ageLeft:0,pressure:0,victory:false,caravans:[],lastAuto:0};
  for(let z=0;z<size;z++)for(let x=0;x<size;x++){
   const h=rnd(s);s.terrain.push(x===0||z===0||x===size-1||z===size-1?'water':h<.15?'forest':h<.2?'stone':h<.22?'iron':'grass');
  }
  for(const f of Object.keys(factions)){s.relations[f]=f==='Demons'?-45:f==='Spirits'?20:0;s.treaties[f]='Neutral';}
- const hx=mode==='Wave Defense'?size>>1:6,hz=mode==='Wave Defense'?size>>1:7;
+ if(ocean){s.seaMap=seaMap;s.seaGrid=ocean.seaGrid;s.terrain=ocean.terrain;s.fleet=[];
+  s.seaSites=[];if(seaMap==='Archipelago of Broken Crowns')for(const offset of [-12,12]){const x=(size>>1)+offset,z=(size>>1)+(offset<0?-4:5);s.seaSites.push({x,z,claimed:false});}}
+ const hx=ocean?(mode==='Wave Defense'?size>>1:ocean.homes[0].x):mode==='Wave Defense'?size>>1:6;
+ const hz=ocean?(mode==='Wave Defense'?size>>1:ocean.homes[0].z):mode==='Wave Defense'?size>>1:7;
  structure(s,'Town Hall',hx,hz,faction);
  if(faction==='Goblins')structure(s,'Goblin Den',hx+2,hz,faction);
  const first=Object.values(catalog).find(d=>d.kind==='unit'&&d.owner===faction).name;
  spawn(s,first,hx,hz+1,faction);spawn(s,first,hx+1,hz+1,faction);
  const rivals=(mode==='Endless'?['Dwarves','Draconic Order','Steppe Nomads','Undead Legion','Elves','Humans']:Object.keys(factions)).filter(f=>f!==faction);
  for(let i=0;i<Math.min(5,opponents);i++){
-  const [x,z]=[[size-6,size-6],[size-6,5],[5,size-6],[size>>1,size-5],[size-5,size>>1]][i],f=rivals[i];
+  const [x,z]=ocean?[ocean.homes[i+1].x,ocean.homes[i+1].z]:[[size-6,size-6],[size-6,5],[5,size-6],[size>>1,size-5],[size-5,size>>1]][i],f=rivals[i];
   structure(s,'Town Hall',x,z,f);structure(s,'Market',x+1,z,f);spawn(s,Object.values(catalog).find(d=>d.kind==='unit'&&d.owner===f).name,x,z-1,f);
-  if(i===0)s.treaties[f]='War';
+  if(ocean){structure(s,'Maritime Port',ocean.ports[i+1].x,ocean.ports[i+1].z,f);
+   if(i===0&&opponents>1){const p=neighbors(ocean.ports[i+1]).find(p=>seaCell(s,p.x,p.z)==='s');if(p)commission(s,'Wooden Tiny Boat',f,p);}
+  }
+  if(i===0&&(!ocean||opponents>1))s.treaties[f]='War';
+ }
+ if(ocean&&mode!=='Wave Defense'&&seaMap==='The Abyssal Ring Sea'&&opponents){
+  structure(s,'Castle Keep',size>>1,size>>1,rivals[0]);
+  structure(s,'Arrow Tower',(size>>1)+2,size>>1,rivals[0]);
  }
  startSurvival(s,structure);
+ if(ocean&&s.landmarks){const islands=s.terrain.map((t,i)=>t==='grass'?i:-1).filter(i=>i>=0);
+  s.landmarks.filter(p=>p.name==='Ancient ruins').forEach((p,i)=>{const cell=islands[(i*199)%islands.length];p.x=cell%size;p.z=Math.floor(cell/size);});}
+
+ if(ocean&&mode!=='Wave Defense')s.news='Build a Tribal Landing on the shallow shelf beside your settlement.';
  for(const t of s.tech)reveal(s,t);
  return s;
 }
@@ -90,7 +109,7 @@ export function nextEra(s){
  else {s.era++;cue(s,'era');for(const u of s.units)if(u.hero)grantHeroXP(s,u,75);s.age=s.score>=12?'Golden':'Dark';s.ageLeft=90;s.charter=false;s.score=5;log(s,eras[s.era-1]+' · '+s.age+' Age');}
  return s.news;
 }
-export function available(s,d){return !d.summoned&&!d.hero&&(!d.owner||d.owner===s.faction||s.mode==='Sandbox')&&d.era<=s.era&&(!d.tech||s.tech.includes(d.tech)||d.name==='Trading Outpost'&&s.tech.includes('Primitive Barter')||s.free);}
+export function available(s,d){return d.kind!=='ship'&&(!d.naval||s.seaMap)&&!d.summoned&&!d.hero&&(!d.owner||d.owner===s.faction||s.mode==='Sandbox')&&d.era<=s.era&&(!d.tech||s.tech.includes(d.tech)||d.name==='Tribal Landing'&&s.tech.includes('Timbercraft')||d.name==='Trading Outpost'&&s.tech.includes('Primitive Barter')||s.free);}
 export function costFor(s,d){const cost={...d.cost};
  if(cost.S){
   if(s.policies.Economic==='Masonry Corvée'&&d.name==='Stone Wall')cost.S*=.8;
@@ -104,6 +123,11 @@ export function place(s,name,x,z){
  if(d.kind==='siege'&&d.era>=3&&!s.free&&!completed(s,'Iron Smeltery'))return 'Complete an Iron Smeltery';
  if(d.kind==='road')return roadPlan(s,name,[{x,z}],true).message;
  if(name==='Stone Quarry'&&s.terrain[z*s.size+x]!=='stone')return 'Choose a stone outcrop';
+ if(d.kind==='harbor'){
+  if(!coastalSite(s,d,x,z))return 'Choose a clear coast within your settlement';
+  if(!pay(s,d.cost,s.free))return 'Insufficient resources';
+  structure(s,name,x,z,s.faction,s.free?0:d.seconds);return name+' placed';
+ }
  const foot=d.kind==='unit'?[[x,z]]:cells({name,x,z});
  if(foot.some(([a,b])=>!Number.isInteger(a)||!Number.isInteger(b)||a<1||b<1||a>=s.size-1||b>=s.size-1||s.navgrid[key(a,b)]||s.terrain[b*s.size+a]==='water'||s.units.some(u=>Math.abs(u.x-a)<.74&&Math.abs(u.z-b)<.74)))return 'Choose an empty tile';
  let builder=null,workTile=null;
@@ -227,6 +251,7 @@ function hit(s,target,amount,source,magical=false){
  const unit=catalog[target.name].kind==='unit';
  const initialHP=target.hp;
  if(source.siegeFocus&&!unit)amount*=1.5;
+ if(target.smokeUntil>s.time&&catalog[source.name].range>2)amount*=.55;
  if(source.blindUntil>s.time && rnd(s)<.5)return;
  if(target.wingedUntil>s.time && rnd(s)<.25)return;
  if(unit&&target.owner==='Fairies'&&rnd(s)<.15)return;
@@ -303,7 +328,7 @@ export function tick(s,dt){
  if(s.victory||s.defeated||dt<=0)return;
  if(s.mode==='Campaign'){s.hallLost=own(s,'hall').length?0:(s.hallLost||0)+dt;if(s.hallLost>=60){s.defeated=true;log(s,'Town Hall lost · campaign defeated');return;}}
  const previousCulture=s.culture;
- s.time+=dt;finishRoads(s);updateTrade(s,dt);updateShots(s,hit);updateSurvival(s,spawn,grantHeroXP);
+ s.time+=dt;eventTick(s);navyTick(s,dt,hostile,hit,spawn);finishRoads(s);updateTrade(s,dt);updateShots(s,hit);updateSurvival(s,spawn,grantHeroXP);
  if(s.mode==='Campaign'){
   s.nextBoss??=240;
   if(s.time>=s.nextBoss){
@@ -399,7 +424,7 @@ export function tick(s,dt){
     if(p&&roster.length)spawn(s,roster.at(-1).name,p.x,p.z,f);
    }
   }
-  if(hall)for(const u of s.units.filter(v=>hostile(s,v.owner,s.faction)))routeOrder(s,u,{x:hall.x,z:hall.z+1},f=>hostile(s,u.owner,f));
+  if(hall&&!s.seaMap)for(const u of s.units.filter(v=>hostile(s,v.owner,s.faction)))routeOrder(s,u,{x:hall.x,z:hall.z+1},f=>hostile(s,u.owner,f));
  }
  s.score+=Math.floor(s.culture/100)-Math.floor(previousCulture/100);
  governance(s,dt);

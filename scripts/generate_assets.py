@@ -30,7 +30,8 @@ skin = material("Ochre", (.64,.38,.21))
 wood = material("Walnut", (.19,.095,.04))
 stone = material("Limestone", (.61,.54,.38))
 roof = material("Patinated bronze", (.12,.32,.31))
-manifest = {}
+manifest_file = OUT / "manifest.json"
+manifest = {k:v for k,v in json.loads(manifest_file.read_text()).items() if v.startswith("naval/")} if manifest_file.exists() else {}
 for entry in catalog:
     unit = entry["kind"] == "unit"
     if not unit and not (entry.get("culture") or entry.get("v7") or entry.get("kind")=="sanctum"):

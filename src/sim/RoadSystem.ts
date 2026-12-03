@@ -14,13 +14,14 @@ export function roadPlan(s,name,points,commit=false){
   const key=x+','+z,old=s.roads?.[key],id=s.navgrid[key];
   if(!Number.isInteger(x)||!Number.isInteger(z)||x<1||z<1||x>=s.size-1||z>=s.size-1||s.terrain[z*s.size+x]==='water'||id!=null&&!s.buildings.some(b=>b.id===id&&catalog[b.name].kind==='gate'&&b.owner===s.faction))return {message:'Road requires open land or a friendly gate'};
   if(old?.pending||old?.tier>=tier||tiles.includes(key))continue;
-  tiles.push(key);for(const [k,n] of Object.entries(old?.tier===1?{S:4}:d.cost))cost[k]=(cost[k]||0)+n;
+  tiles.push(key);if(tier===2&&tiles.length<=(s.freePaving||0))continue;for(const [k,n] of Object.entries(old?.tier===1?{S:4}:d.cost))cost[k]=(cost[k]||0)+n;
  }
  if(cost.S&&s.faction==='Dwarves')cost.S=Math.ceil(cost.S*.85);
  const price=Object.entries(cost).map(([k,n])=>n+k).join(' · ');
  if(commit){
   if(!s.free&&Object.entries(cost).some(([k,n])=>s.stock[k]<n))return {message:'Insufficient resources · '+price};
   if(!s.free)for(const [k,n] of Object.entries(cost))s.stock[k]-=n;
+  if(tier===2&&s.freePaving)s.freePaving=Math.max(0,s.freePaving-tiles.length);
   s.roads??={};for(const key of tiles)s.roads[key]={hp:(tier===2?200:100)*(s.faction==='Dwarves'&&tier===2?1.25:1),tier:s.roads[key]?.tier||0,pending:tier,end:s.time+d.seconds};
  }
  return {tiles,cost,message:tiles.length+' tiles · '+(price||'Existing road')};

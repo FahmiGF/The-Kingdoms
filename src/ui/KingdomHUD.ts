@@ -2,6 +2,7 @@ import {catalog,goods} from '../data/buildings.ts';
 import {owned,trading} from '../sim/TradeSystem.ts';
 export const categories=['All','Roads','Fortifications','Trade','Economy','Cultural & Tech','Military','Faction'];
 export function category(d){
+ if(d.naval)return 'Maritime';
  if(d.kind==='road')return 'Roads';
  if(['wall','gate','tower','trap','siege'].includes(d.kind))return 'Fortifications';
  if(['trade','market','guild'].includes(d.kind))return 'Trade';

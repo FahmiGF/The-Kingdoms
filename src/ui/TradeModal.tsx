@@ -1,9 +1,12 @@
+import {maritimeTrade} from './Maritime.ts';
 import {roadAt} from '../sim/RoadSystem.ts';
 import {goods} from '../data/buildings.ts';
 import {prices,quote,partners,profile,broker,cycle,fee,trading} from '../sim/TradeSystem.ts';
 export function tradeModal(s,tab,btn,esc){
  const tabs=['Spot Exchange','Faction Routes','Escort Ledger','Relic Broker'];
+ if(s.seaMap)tabs.push('Maritime Port Trade');
  const bar='<nav class="trade-tabs">'+tabs.map((t,i)=>btn('trade-tab',t,i,false,tab===i?'on':'')).join('')+'</nav>';
+ if(s.seaMap&&tab===4)return ['Maritime Port Trade',bar+'<section id="trade-page">'+maritimeTrade(s,btn)+'</section>'];
  if(!trading(s))return ['Trade',bar+'<section id="trade-page"><p>Trading paused. Rebuild a Trading Outpost to resume.</p></section>'];
  let html='';
  if(tab===0){

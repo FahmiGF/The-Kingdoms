@@ -1,6 +1,6 @@
 # The Kingdoms
 
-The Kingdoms is a browser RTS with a five-era campaign, ten factions, mythological heroes and squad formations. The v0.7 hub runs at **http://127.0.0.1:5173/**. Starting a campaign, opening the collection, and returning to intermission keep the same URL and canvas.
+The Kingdoms is a browser RTS with a five-era campaign, ten factions, mythological heroes and squad formations. The v0.8 hub runs at **http://127.0.0.1:5173/**. Starting a campaign, opening the collection, and returning to intermission keep the same URL and canvas.
 
 ## Run locally
 
@@ -12,6 +12,16 @@ npm start
 ```
 
 Press **Esc** for the menu, **K** for commander skills, **O** for settings, **G** for trade, **E** for expeditions, **Q** for quests and **M** to mute. The Build drawer contains the searchable palette. Select a friendly unit to enable eligible commands in Armies. Hero and research panels also open with **H** and **T**. The multiplayer lobby shares presence and readiness between same-origin browser tabs. Networked matches are outside this build.
+
+## The Sea Update
+
+Choose **Start Game → World map** and select one of the three sea maps. Launch Sandbox for a skirmish or Endless for long-term progression. Naval Wave Defense takes place on The Abyssal Ring Sea.
+
+Open **Build → Maritime** and place a Tribal Landing on shallow water beside your settlement. Press Esc to leave placement, select the finished dock, and open its shipyard. Select a launched vessel and right-click water to plot a course. Sail a transport next to a friendly unit to embark it, then bring it alongside an empty beach to land.
+
+In the Classical Age, research Maritime Navigation and complete a Maritime Port. Launch a Trading Boat, stock Timber, then open **Trade → Maritime Port Trade** to choose a non-hostile destination. A Medieval Shipyard builds up to three Galleons per faction. A Modern Naval Base builds submarines and sonar-equipped Destroyers.
+
+Press **O** to change advisor hints, narrative event frequency, water rendering, or audio. Closing a narrative event keeps it on the left rail for a later decision. The [Sea Update PRD](docs/PRD-v0.8.md) lists the vessel and harbor specifications.
 
 ## Roads, trade and survival
 
@@ -31,10 +41,12 @@ The scenarios cover campaign completion, legacy saves, hero progression, researc
 
 ## Models and music
 
-The Blender source library is in `assets/source/Kingdoms.blend`. Rebuild the 99 compressed models and their manifest from the project root with the following command.
+The land and naval source libraries are in `assets/source/Kingdoms.blend` and `assets/source/Naval.blend`. The following commands reproduce the models, their shared manifest, and the three advisor portraits.
 
 ```sh
 blender --background --python scripts/generate_assets.py
+blender --background --python scripts/generate_naval.py
+blender --background --python scripts/render_advisors.py
 ```
 
 The browser uses local Three.js and Draco decoders. Each rig has named joints shared with the procedural fallback. Blender units correspond to map tiles and GLB exports are Y-up.
