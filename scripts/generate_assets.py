@@ -33,7 +33,7 @@ roof = material("Patinated bronze", (.12,.32,.31))
 manifest = {}
 for entry in catalog:
     unit = entry["kind"] == "unit"
-    if not unit and not entry.get("culture"):
+    if not unit and not (entry.get("culture") or entry.get("v7") or entry.get("kind")=="sanctum"):
         continue
     name = entry["name"]
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
@@ -58,7 +58,7 @@ for entry in catalog:
         return obj
     root = node("root")
     if unit:
-        mounted = any(k in name for k in ["Knight","Rider","Mars"])
+        mounted = any(k in name for k in ["Knight","Rider","Mars","Guan Yu","Horse Archer","Steppe Lancer","Noyan"])
         z = .45 if mounted else 0
         if mounted:
             mount = node("mount",root)
@@ -111,6 +111,24 @@ for entry in catalog:
             node("column"+str(i),root,(-.32+i*.21,-.37,.35),(.075,.09,.55),stone)
         if name in ["Library","Observatory","Modern Research Institute"]:
             node("astrolabe",root,(0,0,.88),(.36,.16,.36),gold,True)
+        if name=="Windmill & Granary":
+            rotor=node("sails",root,(0,-.41,.8))
+            for i in range(4):
+                pitch=node("hub"+str(i),rotor)
+                pitch.rotation_euler.y=i*math.pi/2
+                node("sail"+str(i),pitch,(.09,0,.24),(.15,.035,.5),wood)
+        if name in ["Fortress","Arrow Tower"]:
+            for i in range(4 if name=="Fortress" else 1):
+                x,y=[(-.3,-.3),(.3,-.3),(.3,.3),(-.3,.3)][i] if name=="Fortress" else (0,0)
+                node("turret"+str(i),root,(x,y,.72),(.29,.29,.68),stone)
+                archer=node("archer"+str(i),root,(x,y,1.14))
+                node("guard"+str(i),archer,(0,0,0),(.14,.13,.22),cloth)
+                node("helmet"+str(i),archer,(0,0,.16),(.12,.12,.13),iron,True)
+                node("bow"+str(i),archer,(0,-.10,.04),(.25,.035,.04),wood)
+        if name=="Trading Outpost":
+            node("mast",root,(.35,0,.75),(.045,.045,.7),wood)
+            node("pennant",root,(.49,0,1.02),(.29,.025,.14),gold)
+            node("wagon",root,(-.43,-.21,.18),(.3,.44,.2),wood)
         if name=="Amphitheater":
             for i in range(9):
                 angle=i*math.pi/8

@@ -17,7 +17,7 @@ const curriculum = [
   ],
   [ // Science & Culture
     [["Oral Tradition", 15], ["Writing & Scribing", 30]],
-    [["Civic Drama", 60], ["Astronomy & Optics", 70]],
+    [["Civic Drama", 60], ["Medicine", 65], ["Astronomy & Optics", 70]],
     [["Scholasticism", 115], ["Heraldry & Lore", 105]],
     [["Movable Type", 170], ["Scientific Method", 200], ["Fine Arts Patronage", 185]],
     [["Applied Physics", 280], ["Global Broadcast", 310]],

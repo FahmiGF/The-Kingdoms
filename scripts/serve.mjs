@@ -14,6 +14,7 @@ if (hostArg >= 0 && (!host || host.startsWith('--'))) {
 
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
+  '.tsx':'text/javascript; charset=utf-8',
   '.ts': 'text/javascript; charset=utf-8',
   '.wasm':'application/wasm',
   '.glb':'model/gltf-binary',

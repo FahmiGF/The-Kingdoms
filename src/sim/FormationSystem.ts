@@ -1,10 +1,11 @@
+import {roadBonus} from './RoadSystem.ts';
 import {path,advance,clearSegment,distance} from './Pathfinding.ts';
 import {catalog} from '../data/buildings.ts';
 
 import {formations} from '../data/formations.ts';
 export {formations};
 const available=u=>!catalog[u.name].summoned&&!u.scholar&&!u.garrison&&!u.site&&!u.young;
-const mounted=u=>/Knight|Rider|Mounted|Mars/.test(u.name);
+const mounted=u=>/Knight|Rider|Mounted|Mars|Horse Archer|Lancer|Noyan|Guan Yu/.test(u.name);
 export function formSquad(s,leader,name){
  const mode=formations[name];
  if(!leader||leader.owner!==s.faction||!available(leader))return 'Select an available friendly unit';
@@ -38,7 +39,7 @@ export function projectSquads(s,dt){
   if(q.goal&&q.version!==s.navVersion){q.route=path(s,q.owner,q,q.goal)||[];q.version=s.navVersion;}
   const old={x:q.x,z:q.z};
   q.trail??=[old];
-  if(units.every(u=>distance(u,q)<Math.max(5,Math.sqrt(units.length)*2)))advance(s,q,dt,Math.min(...units.map(u=>catalog[u.name].speed))*formations[q.formation].speed);
+  if(units.every(u=>distance(u,q)<Math.max(5,Math.sqrt(units.length)*2)))advance(s,q,dt,Math.min(...units.map(u=>catalog[u.name].speed+roadBonus(s,u)))*formations[q.formation].speed);
   if(distance(q.trail.at(-1),q)>=.25){q.trail.push({x:q.x,z:q.z});if(q.trail.length>160)q.trail.shift();}
   const moved=distance(old,q);
   if(moved>.00001){q.dx=(q.x-old.x)/moved;q.dz=(q.z-old.z)/moved;}
@@ -70,7 +71,7 @@ export function trackCharge(u,old,dt,speed){
  if(u.charge && dx*(u.chargeX||0)+dz*(u.chargeZ||0)<.8)u.charge=0;
  u.chargeX=dx;u.chargeZ=dz;
  const forward=(u.x-old.x)*u.facingX+(u.z-old.z)*u.facingZ;
- u.charge=travel>.8*dt*speed && forward>travel*.8 ? Math.min(4,(u.charge||0)+travel):0;
+ u.charge=travel>.8*dt*speed && forward>travel*.8 ? Math.min(4,(u.charge||0)+travel*(u.owner==='Steppe Nomads'?1.3:1)):0;
 }
 export function formationImpact(s,target,source,damage,reflect=(u,amount)=>{u.hp-=amount;}){
  const d=distance(target,source)||1;
@@ -80,10 +81,12 @@ export function formationImpact(s,target,source,damage,reflect=(u,amount)=>{u.hp
   if(target.formation==='Square'||(target.formation==='Shielded'||target.aegisUntil>s.time)&&frontal&&target.still>=1.5){
    reflect(source,.6*damage);
   }else{
+   if(target.name==='Gatotkaca')damage*=.75;
+   if(s.units.some(u=>u.name==='Guan Yu'&&u.owner===source.owner&&distance(u,source)<=6))damage*=1.3;
    damage*=source.imperialUntil>s.time?2.92:2.2;
    if(catalog[target.name].kind==='unit'){
     const push={x:target.x+1.5*(target.x-source.x)/d,z:target.z+1.5*(target.z-source.z)/d};
-    if(clearSegment(s,target.owner,target,push))Object.assign(target,push);
+    if(!(target.radianceUntil>s.time)&&clearSegment(s,target.owner,target,push))Object.assign(target,push);
     target.disruptedUntil=s.time+4;
    }
   }

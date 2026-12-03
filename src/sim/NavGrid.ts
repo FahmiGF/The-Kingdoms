@@ -15,6 +15,7 @@ export function solid(s,owner,x,z,ignore){
  const id=s.navgrid[key(x,z)];
  if(id==null||ignore?.includes(id))return false;
  const b=s.buildings.find(v=>v.id===id);
+ if(b?.name==='Spike Moat')return false;
  return !(b&&catalog[b.name].kind==='gate'&&b.ready<=0&&(b.owner===owner||s.treaties[b.owner]==='Alliance'&&owner===s.faction||s.treaties[owner]==='Alliance'&&b.owner===s.faction));
 }
 // Sweep a disk conservatively against expanded tile bounds. Tangent motion is allowed.

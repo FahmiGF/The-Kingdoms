@@ -1,9 +1,14 @@
+import {launch} from '../sim/ProjectileSystem.ts';
 import {cue} from '../sim/events.ts';
 import {attributes,champions} from './champions.js';
 import {catalog} from './catalog.js';
 import {clearSegment,distance} from './navigation.js';
 
 export const heroCap = s => s.tech.includes('Immortal Vanguard') ? 3 : s.tech.includes('Pantheon Hall') ? 2 : s.tech.includes('Shrine of Legends') ? 1 : 0;
+
+export function newHeroProgress(){
+ return {level:1,xp:0,points:0,skills:0,allocated:Object.fromEntries(attributes.map(k=>[k,0]))};
+}
 
 export function summonHero(s,name,spawn) {
  const hero=champions.find(h=>h.name===name);
@@ -16,7 +21,7 @@ export function summonHero(s,name,spawn) {
   .find(p=>clearSegment(s,s.faction,p,p) && s.units.every(u=>distance(u,p)>.5));
  if (!spot) return 'Clear space around the shrine';
  const u=spawn(s,name,spot.x,spot.z,s.faction);
- u.hero={level:1,xp:0,points:0,skills:0,allocated:Object.fromEntries(attributes.map(k=>[k,0]))};
+ u.hero=newHeroProgress();
  return name+' summoned';
 }
 
@@ -64,6 +69,8 @@ export function reviveHeroes(s,dt) {
  s.fallenHeroes=s.fallenHeroes.filter(record=>!s.units.includes(record.unit));
 }
 export const abilities={
+ Odin:'Gungnir Volley',Hercules:'Twelve Labors Slam','King Arthur':"Excalibur's Radiance",Amaterasu:'Solar Dawn',
+ Gatotkaca:'Brajamusti Impact',Quetzalcoatl:'Feathered Tempest',Gilgamesh:'Gate of Babylon','Guan Yu':'Green Dragon Sweep',
  Thor:"Mjölnir's Call", Hermes:'Winged Caduceus', Athena:'Aegis Formation', Mars:'Imperial Wedge',
  Sinbad:'Scimitar Tempest','Al-Hakim':'Sandstorm Veil','Paul Bunyan':'Timber Cleave',
  Thunderbird:'Tempest Dive','Sun Wukong':'72 Transformations',Anubis:'Weighing of the Heart'
@@ -75,11 +82,25 @@ export function cast(s,u,{hostile,hit,spawn}){
  const allies=s.units.filter(v=>v.owner===u.owner && distance(u,v)<=6);
  const enemies=[...s.units,...s.buildings].filter(v=>hostile(s,u.owner,v.owner)&&distance(u,v)<=6&&clearSegment(s,u.owner,u,v,[v.id]))
   .sort((a,b)=>distance(a,u)-distance(b,u));
- const support=['Hermes','Athena','Mars','Sun Wukong'].includes(u.name);
+ const support=['Hermes','Athena','Mars','Sun Wukong','King Arthur','Amaterasu','Quetzalcoatl'].includes(u.name);
  if(!support&&!enemies.length)return 'Move within six tiles of an enemy';
+ const radiusLimit=({Hercules:3,Gatotkaca:4,'Guan Yu':3})[u.name];
+ if(radiusLimit&&!enemies.some(v=>distance(u,v)<=radiusLimit))return 'Close to melee range first';
  const stats=champions.find(h=>h.name===u.name).stats;
  const power=3.5*(stats[2]+u.hero.allocated.INT)*(1+.15*(u.hero.learned?.['Vanguard Strike']||0));
  switch(u.name){
+ case 'Odin':{
+  const first=enemies[0],length=distance(u,first)||1;
+  for(const v of enemies)if(Math.abs((v.x-u.x)*(first.z-u.z)-(v.z-u.z)*(first.x-u.x))/length<1){launch(s,u,v,power,u.name);v.markUntil=s.time+8;}
+  break;
+ }
+ case 'Gatotkaca':for(const v of enemies.filter(v=>distance(u,v)<=4)){hit(s,v,power,u);v.stunnedUntil=s.time+3;}break;
+ case 'Hercules':for(const v of enemies.filter(v=>distance(u,v)<=3)){hit(s,v,(v.boss||catalog[v.name].kind==='gate'?2:1)*100,u);const len=distance(u,v)||1,p={x:v.x+(v.x-u.x)/len,z:v.z+(v.z-u.z)/len};if(catalog[v.name].kind==='unit'&&clearSegment(s,v.owner,v,p))Object.assign(v,p);}break;
+ case 'Gilgamesh':for(const v of enemies.slice(0,5)){launch(s,u,v,power,u.name);v.disruptedUntil=s.time+5;}break;
+ case 'Guan Yu':for(const v of enemies.filter(v=>distance(u,v)<3)){hit(s,v,95,u);if(v.hp<=0)u.charge=4;}break;
+ case 'King Arthur':for(const v of allies.filter(v=>v.formation==='Shielded'))v.radianceUntil=s.time+10;s.happiness=Math.min(100,s.happiness+5);break;
+ case 'Quetzalcoatl':for(const v of allies)v.windUntil=s.time+10;break;
+ case 'Amaterasu':for(const v of allies)v.hp=Math.min(catalog[v.name].hp+25*(v.hero?.allocated.VIT||0),v.hp+180);for(const v of enemies.filter(v=>['Undead Legion','Demons'].includes(v.owner)))hit(s,v,power,u,true);break;
  case 'Hermes':for(const v of allies)v.wingedUntil=s.time+10;break;
  case 'Athena':for(const v of allies){v.aegisUntil=s.time+10;v.shield=300*(1+.025*u.hero.allocated.WIS);}break;
  case 'Mars':for(const v of allies)v.imperialUntil=s.time+10;break;

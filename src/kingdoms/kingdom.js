@@ -2,13 +2,13 @@ import {catalog} from './catalog.js';
 import {path,advance,distance,clearSegment} from './navigation.js';
 export function climate(s){
  const phase=s.time%120;
- return {light:phase<15?'Dawn':phase<65?'Day':phase<85?'Dusk':'Night',weather:['Clear','Mist','Rain','Clear'][Math.floor(s.time/75)%4]};
+ return {light:s.crisis==='Undead Eclipse'&&s.crisisUntil>s.time?'Night':phase<15?'Dawn':phase<65?'Day':phase<85?'Dusk':'Night',weather:s.wave?.phase==='Combat'&&s.wave.mutator==='Night Fog'?'Mist':['Clear','Mist','Rain','Clear'][Math.floor(s.time/75)%4]};
 }
 export function vision(s){
  const cells=new Uint8Array(s.size*s.size);
  for(const o of [...s.buildings,...s.units]){
   if(o.owner!==s.faction||o.ready>0)continue;
-  const kind=catalog[o.name].kind,range=o.name==='Observatory'?16:o.name==='Spirit Obelisk'?14:kind==='tower'?11:kind==='hall'?8:5+4*(o.hero?.learned?.["Scout's Eye"]||0);
+  const kind=catalog[o.name].kind,range=o.name==='Odin'?18:o.name==='Observatory'?16:o.name==='Spirit Obelisk'?14:kind==='tower'?11:kind==='hall'?8:5+4*(o.hero?.learned?.["Scout's Eye"]||0);
   for(let z=Math.max(0,Math.floor(o.z-range));z<=Math.min(s.size-1,Math.ceil(o.z+range));z++)
   for(let x=Math.max(0,Math.floor(o.x-range));x<=Math.min(s.size-1,Math.ceil(o.x+range));x++)
    if(Math.hypot(x-o.x,z-o.z)<=range)cells[z*s.size+x]=1;
@@ -16,17 +16,19 @@ export function vision(s){
 }
 export function claims(s){
  const centers=s.buildings.filter(b=>b.ready<=0&&(['hall','tower'].includes(catalog[b.name].kind)||b.name==="Storyteller's Hearth"));
+ const mills=s.buildings.filter(b=>b.owner===s.faction&&!b.ready&&b.name==='Sawmill'),quarries=s.buildings.filter(b=>b.owner===s.faction&&!b.ready&&b.name==='Stone Quarry');
  const resources={stone:0,iron:0,forest:0};let friction=new Set();
  for(let z=1;z<s.size-1;z++)for(let x=1;x<s.size-1;x++){
   const t=s.terrain[z*s.size+x];let owner=null,best=Infinity,inside=false,others=[];
   for(const b of centers){const d=Math.hypot(b.x-x,b.z-z);if(d>(b.name==="Storyteller's Hearth"?7:5))continue;if(b.owner===s.faction)inside=true;else others.push(b.owner);if(d<best){best=d;owner=b.owner;}}
   if(inside)for(const f of others)friction.add(f);
-  if(owner===s.faction&&Object.hasOwn(resources,t))resources[t]++;
+  if(owner===s.faction&&Object.hasOwn(resources,t))resources[t]+=t==='forest'&&mills.some(b=>Math.hypot(b.x-x,b.z-z)<=8)?1.3:t==='stone'&&quarries.some(b=>Math.hypot(b.x-x,b.z-z)<=8)?1.35:1;
  }
  return {resources,friction:[...friction]};
 }
 export function tradeRoutes(s,dt){
  for(const c of s.caravans){
+  if(c.cargo||!s.buildings.some(b=>b.name==='Trading Outpost'&&b.owner===s.faction&&!b.ready))continue;
   if(s.treaties[c.owner]!=='Trade')continue;
   const source=s.buildings.find(b=>b.owner===s.faction&&catalog[b.name].kind==='market'&&!b.ready);
   const dest=s.buildings.find(b=>b.owner===c.owner&&catalog[b.name].kind==='market'&&!b.ready);

@@ -10,11 +10,11 @@ export function decode(raw){
  const fail=()=>{throw Error('Invalid or incompatible Kingdoms save');};
  if(typeof raw!=='string'||raw.length>5e6)fail();
  const s=JSON.parse(raw),finite=Number.isFinite;
- if(!s||!['kingdoms.4','kingdoms.5'].includes(s.format)||!Object.hasOwn(factions,s.faction)||!['Campaign','Sandbox'].includes(s.mode)||!Number.isInteger(s.size)||s.size<18||s.size>64||!Number.isInteger(s.era)||s.era<1||s.era>5)fail();
- for(const k of ['buildings','units','trips','travelers','tech','seen','terrain','history','relics','caravans'])if(!Array.isArray(s[k])||s[k].length>5000)fail();
+ if(!s||!['kingdoms.4','kingdoms.5','kingdoms.7'].includes(s.format)||!Object.hasOwn(factions,s.faction)||!['Campaign','Sandbox','Endless','Wave Defense'].includes(s.mode)||!Number.isInteger(s.size)||s.size<18||s.size>(s.mode==='Endless'?180:64)||!Number.isInteger(s.era)||s.era<1||s.era>5)fail();
+ for(const k of ['buildings','units','trips','travelers','tech','seen','terrain','history','relics','caravans'])if(!Array.isArray(s[k])||s[k].length>(k==='terrain'?s.size**2:5000))fail();
  // v0.4 used display names as technology IDs. Preserve completed research and existing Libraries.
  const legacy = s.format === 'kingdoms.4';
- s.format='kingdoms.5';
+ s.format='kingdoms.7';
  s.tech = [...new Set(s.tech.map(n=>previousNames.get(n) || n))];
  if(legacy && s.buildings.some(b=>b?.name==='Library' && b.owner===s.faction) && !s.tech.includes('Writing & Scribing')) s.tech.push('Writing & Scribing');
  s.fallenHeroes ??= [];
@@ -30,8 +30,20 @@ export function decode(raw){
  for(const k of ['next','navVersion','time','rp','score','seed','ageLeft','happiness','pressure'])if(!finite(s[k])||s[k]<0)fail();
  if(s.terrain.length!==s.size**2||s.terrain.some(t=>!['forest','iron','stone','water','grass'].includes(t))||Object.keys(goods).some(k=>!finite(s.stock?.[k])||s.stock[k]<0))fail();
  if(!s.policies||!s.treaties||!s.relations||!['None','Low','Normal','Heavy'].includes(s.tax)||!['Half','Normal','Double'].includes(s.rations)||!['Golden','Dark','Normal'].includes(s.age))fail();
+ for(const f of ['Dwarves','Undead Legion','Steppe Nomads','Draconic Order']){s.relations[f]??=0;s.treaties[f]??='Neutral';}
  for(const f of Object.keys(factions))if(!finite(s.relations[f])||!['War','Neutral','Trade','Alliance','Pact'].includes(s.treaties[f]))fail();
  const ids=new Set(),occupied=new Set(),point=p=>p&&finite(p.x)&&finite(p.z)&&p.x>=0&&p.z>=0&&p.x<s.size&&p.z<s.size;
+ s.roads??={};s.roadVersion??=0;
+ if(!s.roads||Array.isArray(s.roads)||typeof s.roads!=='object'||Object.keys(s.roads).length>s.size*s.size||!Number.isInteger(s.roadVersion)||s.roadVersion<0)fail();
+ for(const [key,r] of Object.entries(s.roads)){
+  const [x,z]=key.split(',').map(Number);if(key!==x+','+z||!Number.isInteger(x)||!Number.isInteger(z)||!point({x,z})||!r||![0,1,2].includes(r.tier)||r.pending!=null&&(![1,2].includes(r.pending)||!finite(r.end)))fail();
+ }
+ if(s.market&&Object.entries(s.market).some(([k,v])=>!['F','T','S','I','A'].includes(k)||!finite(v)||v<-.65))fail();
+ if(s.tradeQuantity!=null&&(!Number.isInteger(s.tradeQuantity)||s.tradeQuantity<1||s.tradeQuantity>100))fail();
+ if(s.shots&&(!Array.isArray(s.shots)||s.shots.some(p=>!point(p)||!point({x:p.tx,z:p.tz})||!Object.hasOwn(catalog,p.kind)||!Object.hasOwn(factions,p.owner)||![p.damage,p.height,p.start,p.end].every(finite)||p.end<=p.start)))fail();
+ if(s.mode==='Wave Defense'&&(!s.wave||!['Prep','Combat','Boon'].includes(s.wave.phase)||![s.wave.number,s.wave.until,s.wave.kills,s.wave.mitigated].every(n=>finite(n)&&n>=0)||!s.boons||Object.values(s.boons).some(n=>!Number.isInteger(n)||n<0)))fail();
+ if(s.mode==='Endless'&&(!finite(s.nextCrisis)||!Number.isInteger(s.crisisCount)||!s.future||Object.values(s.future).some(n=>!Number.isInteger(n)||n<0)||!Array.isArray(s.landmarks)||s.landmarks.some(p=>!point(p)||!['Ancient ruins','Eastern trade gate'].includes(p.name))))fail();
+ for(const c of s.caravans)if(c.cargo&&(!['F','T','S','I','A'].includes(c.cargo)||!point(c.home)||!point(c.to)||!Array.isArray(c.escorts)||c.escorts.length>4||!finite(c.length)))fail();
  s.squads ??= [];
  if(!Array.isArray(s.squads)||s.squads.length>5000)fail();
  const assigned=new Set();
@@ -45,7 +57,7 @@ export function decode(raw){
  for(const b of s.buildings){if(catalog[b.name].kind==='unit'||!Number.isInteger(b.x)||!Number.isInteger(b.z)||![b.ready,b.scholars,b.growth].every(finite))fail();for(const [x,z] of cells(b)){const k=key(x,z);if(occupied.has(k)||x>=s.size)fail();occupied.add(k);}}
  for(const u of units)if(catalog[u.name].kind!=='unit'||!Array.isArray(u.route)||u.route.length>s.size**2||!u.route.every(point)||(u.goal&&!point(u.goal))||!finite(u.slow))fail();
  for(const u of units){
-  if(!!u.hero!==!!catalog[u.name].hero)fail();
+  if(!u.waveUnit&&!!u.hero!==!!catalog[u.name].hero)fail();
   if(!u.hero)continue;
   const h=u.hero;
   if(!Number.isInteger(h.level)||h.level<1||h.level>20||!finite(h.xp)||h.xp<0||!Number.isInteger(h.points)||h.points<0||!Number.isInteger(h.skills)||h.skills<0)fail();

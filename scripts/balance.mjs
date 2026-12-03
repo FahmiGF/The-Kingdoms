@@ -51,5 +51,5 @@ for(const owner of owners)for(const name of Object.keys(formations)){
  for(let i=0;i<300;i++){tick(s,.1);for(const v of s.units)if(!clearSegment(s,v.owner,v,v))violations++;}
  if(s.squads.length===1 && s.squads[0].members.every(id=>s.units.find(v=>v.id===id)?.x>11))crossings++;else console.error('Stalled:',owner,name);
 }
-console.log('Wall passages completed:',crossings,'/ 30. Total blocked-cell observations:',violations);
-if(violations||crossings!==30)process.exitCode=1;
+console.log('Wall passages completed:',crossings,'/ '+(owners.length*Object.keys(formations).length)+'. Total blocked-cell observations:',violations);
+if(violations||crossings!==owners.length*Object.keys(formations).length)process.exitCode=1;

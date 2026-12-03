@@ -13,7 +13,7 @@ const cues={
 export function musicFor(s,playing){
  if(!playing)return 'MENU';
  if(s.bossUntil>s.time||s.units.some(u=>u.hero&&u.owner!==s.faction))return 'BOSS_WAVE';
- if(s.time-(s.lastDamageTime??-Infinity)<6)return 'COMBAT';
+ if(s.wave?.phase==='Combat'||s.time-(s.lastDamageTime??-Infinity)<6)return 'COMBAT';
  return s.era<3?'IDLE_EARLY':'IDLE_LATE';
 }
 export class AudioManager {

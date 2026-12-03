@@ -10,4 +10,12 @@ export const champions = [
  {"name": "Thunderbird", "origin": "American (Native / US Myth)", "role": "Sky-Spirit Striker / Weather Shaper", "stats": [11, 16, 15, 10, 9, 16]},
  {"name": "Sun Wukong", "origin": "Chinese", "role": "Trickster Duelist / Flanker", "stats": [15, 17, 11, 12, 10, 11]},
  {"name": "Anubis", "origin": "Egyptian", "role": "Anti-Demon / Spirit Warden", "stats": [12, 11, 15, 13, 10, 16]},
+ {"name": "Odin", "origin": "Norse", "role": "Strategist", "stats": [11, 10, 18, 12, 16, 19]},
+ {"name": "Hercules", "origin": "Greek", "role": "Boss slayer", "stats": [20, 10, 6, 19, 11, 6]},
+ {"name": "King Arthur", "origin": "Arthurian", "role": "Shield commander", "stats": [14, 11, 10, 16, 19, 13]},
+ {"name": "Amaterasu", "origin": "Japanese", "role": "Solar healer", "stats": [8, 12, 17, 11, 17, 18]},
+ {"name": "Gatotkaca", "origin": "Javanese Wayang", "role": "Shock tank", "stats": [18, 14, 8, 19, 13, 9]},
+ {"name": "Quetzalcoatl", "origin": "Aztec", "role": "Wind and commerce", "stats": [10, 17, 16, 11, 15, 16]},
+ {"name": "Gilgamesh", "origin": "Mesopotamian", "role": "Builder and duelist", "stats": [17, 13, 11, 16, 16, 10]},
+ {"name": "Guan Yu", "origin": "Chinese", "role": "Cavalry general", "stats": [18, 13, 10, 15, 17, 11]},
 ];

@@ -1,3 +1,7 @@
+import {roadPlan,finishRoads,roadBonus} from '../sim/RoadSystem.ts';
+import {owned,updateTrade} from '../sim/TradeSystem.ts';
+import {startSurvival,updateSurvival} from '../modes/Survival.ts';
+import {launch,updateShots} from '../sim/ProjectileSystem.ts';
 import {cue} from '../sim/events.ts';
 import {march,projectSquads,trackCharge,formations,formationImpact} from './formations.js';
 import {grantHeroXP,reviveHeroes,cast,rank} from './heroes.js';
@@ -15,6 +19,10 @@ function log(s,text){s.news=text;s.history.unshift(text);s.history.length=Math.m
 function pay(s,cost,free=false){if(free)return true;if(Object.entries(cost).some(([k,n])=>s.stock[k]<n))return false;for(const [k,n] of Object.entries(cost))s.stock[k]-=n;return true;}
 function structure(s,name,x,z,owner,ready=0){
  const b={id:s.next++,name,x,z,owner,ready,hp:catalog[name].hp,cool:0,scholars:0,growth:0};
+ if(owner==='Dwarves'&&['Stone Wall','Fortress'].includes(name))b.hp*=1.25;
+ if(catalog[name].kind==='wall')b.hp*=1+.1*(s.future?.['Hyper-Masonry']||0);
+ b.maxHP=b.hp;
+ if(name==='Trading Outpost'&&owner===s.faction&&!ready)s.tradeUnlocked=true;
  s.buildings.push(b);for(const [a,c] of cells(b)){if(s.terrain[c*s.size+a]==='forest'&&owner!=='Elves'){s.terrain[c*s.size+a]='grass';s.terrainVersion=(s.terrainVersion||0)+1;}}refreshGrid(s);if(owner===s.faction)reveal(s,name);return b;
 }
 export function spawn(s,name,x,z,owner){
@@ -23,22 +31,26 @@ export function spawn(s,name,x,z,owner){
 }
 export function newGame({mode='Campaign',size=26,faction='Goblins',era=1,opponents=1,free=false}={}){
  if(mode==='Campaign'){era=1;faction='Goblins';free=false;opponents=1;}
- const s={format:'kingdoms.5',mode,size,era,faction,free,seed:28731,time:0,next:1,terrain:[],navgrid:{},navVersion:0,
+ if(mode==='Endless'){size=180;opponents=4;free=false;}
+ if(mode==='Wave Defense'){size=36;opponents=0;free=false;}
+ const s={roads:{},roadVersion:0,format:'kingdoms.7',mode,size,era,faction,free,seed:mode==='Endless'?(Math.random()*4294967296)>>>0:28731,time:0,next:1,terrain:[],navgrid:{},navVersion:0,
  stock:{T:130,S:90,F:120,G:95,I:0,A:0},rp:0,culture:0,fallenHeroes:[],heroQuests:[],squads:[],projects:[],translations:[],tech:techs.filter(t=>t.era<era).map(t=>t.name),buildings:[],units:[],travelers:[],trips:[],relations:{},treaties:{},policies:{},seen:[faction],relics:[],history:[],news:'Open Technology to fund Writing & Scribing.',tax:'Normal',rations:'Normal',happiness:60,score:0,age:'Normal',ageLeft:0,pressure:0,victory:false,caravans:[],lastAuto:0};
  for(let z=0;z<size;z++)for(let x=0;x<size;x++){
   const h=rnd(s);s.terrain.push(x===0||z===0||x===size-1||z===size-1?'water':h<.15?'forest':h<.2?'stone':h<.22?'iron':'grass');
  }
  for(const f of Object.keys(factions)){s.relations[f]=f==='Demons'?-45:f==='Spirits'?20:0;s.treaties[f]='Neutral';}
- structure(s,'Town Hall',6,7,faction);
- if(faction==='Goblins')structure(s,'Goblin Den',8,7,faction);
+ const hx=mode==='Wave Defense'?size>>1:6,hz=mode==='Wave Defense'?size>>1:7;
+ structure(s,'Town Hall',hx,hz,faction);
+ if(faction==='Goblins')structure(s,'Goblin Den',hx+2,hz,faction);
  const first=Object.values(catalog).find(d=>d.kind==='unit'&&d.owner===faction).name;
- spawn(s,first,6,8,faction);spawn(s,first,7,8,faction);
- const rivals=Object.keys(factions).filter(f=>f!==faction);
+ spawn(s,first,hx,hz+1,faction);spawn(s,first,hx+1,hz+1,faction);
+ const rivals=(mode==='Endless'?['Dwarves','Draconic Order','Steppe Nomads','Undead Legion','Elves','Humans']:Object.keys(factions)).filter(f=>f!==faction);
  for(let i=0;i<Math.min(5,opponents);i++){
   const [x,z]=[[size-6,size-6],[size-6,5],[5,size-6],[size>>1,size-5],[size-5,size>>1]][i],f=rivals[i];
   structure(s,'Town Hall',x,z,f);structure(s,'Market',x+1,z,f);spawn(s,Object.values(catalog).find(d=>d.kind==='unit'&&d.owner===f).name,x,z-1,f);
   if(i===0)s.treaties[f]='War';
  }
+ startSurvival(s,structure);
  for(const t of s.tech)reveal(s,t);
  return s;
 }
@@ -46,6 +58,7 @@ export function hostile(s,a,b){return a!==b&&(a===s.faction||b===s.faction)&&s.t
 export function techCost(s,t){return Math.ceil(t.rp*(s.faction==='Elves'&&t.branch===4?.85:1)*(s.discount?.8:1));}
 export function research(s,name){
  const t=techs.find(v=>v.name===name);if(!t||t.era>s.era||s.tech.includes(name))return 'Research unavailable';
+ if((name==='Plate Armor'||t.era>=4)&&!s.free&&!completed(s,'Iron Smeltery'))return 'Complete an Iron Smeltery';
  if(s.projects.some(p=>p.name===name))return 'Research already funded';
  const blocked=researchBlock(s,t);if(blocked)return blocked;
  if(s.projects.length>=(completed(s,'National University')?2:1))return 'Research slots occupied';
@@ -69,15 +82,28 @@ export function nextEra(s){
  if(s.mode==='Campaign'&&!chapters[s.era-1][2](s))return chapters[s.era-1][1];
  if(!own(s,'hall').length||keystones(s)<3)return 'Complete three era keystones and maintain a Town Hall';
  if(s.era===5&&!own(s,'wonder').some(b=>b.name==='Aether Citadel'))return 'Complete the Aether Citadel';
+ if(s.era>=3&&s.era<5&&!completed(s,'Iron Smeltery'))return 'Complete an Iron Smeltery';
  if(s.victory)return 'Campaign complete';
+ if(s.era===5&&s.mode==='Endless'){s.futureOpen=true;return 'Future research unlocked';}
+ if(s.era===5&&s.mode==='Wave Defense')return 'Defend the Keep';
  if(s.era===5){s.victory=true;cue(s,'victory');log(s,'Aether Citadel complete · civilization victory');}
  else {s.era++;cue(s,'era');for(const u of s.units)if(u.hero)grantHeroXP(s,u,75);s.age=s.score>=12?'Golden':'Dark';s.ageLeft=90;s.charter=false;s.score=5;log(s,eras[s.era-1]+' · '+s.age+' Age');}
  return s.news;
 }
-export function available(s,d){return !d.summoned&&!d.hero&&(!d.owner||d.owner===s.faction||s.mode==='Sandbox')&&d.era<=s.era&&(!d.tech||s.tech.includes(d.tech)||s.free);}
-export function costFor(s,d){return s.policies.Economic==='Masonry Corvée'&&d.name==='Stone Wall'?{S:Math.ceil(d.cost.S*.8)}:d.cost;}
+export function available(s,d){return !d.summoned&&!d.hero&&(!d.owner||d.owner===s.faction||s.mode==='Sandbox')&&d.era<=s.era&&(!d.tech||s.tech.includes(d.tech)||d.name==='Trading Outpost'&&s.tech.includes('Primitive Barter')||s.free);}
+export function costFor(s,d){const cost={...d.cost};
+ if(cost.S){
+  if(s.policies.Economic==='Masonry Corvée'&&d.name==='Stone Wall')cost.S*=.8;
+  if(s.faction==='Dwarves'&&['Stone Wall','Fortress','Stone Road'].includes(d.name))cost.S*=.85;
+  if(['gate','wall','wonder'].includes(d.kind)&&s.units.some(u=>u.name==='Gilgamesh'&&u.owner===s.faction))cost.S*=.85;
+  cost.S=Math.ceil(cost.S);
+ }return cost;}
+
 export function place(s,name,x,z){
  const d=catalog[name];if(!d||!available(s,d))return 'Era or technology required';
+ if(d.kind==='siege'&&d.era>=3&&!s.free&&!completed(s,'Iron Smeltery'))return 'Complete an Iron Smeltery';
+ if(d.kind==='road')return roadPlan(s,name,[{x,z}],true).message;
+ if(name==='Stone Quarry'&&s.terrain[z*s.size+x]!=='stone')return 'Choose a stone outcrop';
  const foot=d.kind==='unit'?[[x,z]]:cells({name,x,z});
  if(foot.some(([a,b])=>!Number.isInteger(a)||!Number.isInteger(b)||a<1||b<1||a>=s.size-1||b>=s.size-1||s.navgrid[key(a,b)]||s.terrain[b*s.size+a]==='water'||s.units.some(u=>Math.abs(u.x-a)<.74&&Math.abs(u.z-b)<.74)))return 'Choose an empty tile';
  let builder=null,workTile=null;
@@ -97,20 +123,35 @@ export function order(s,u,x,z){
  const squad=s.squads.find(q=>q.members.includes(u.id));if(squad)return march(s,squad,x,z);
  routeOrder(s,u,{x,z},f=>hostile(s,u.owner,f));u.order=u.breach?'Approach breach':u.route.length?'Moving':'Holding';return u.order;
 }
+export function mobileCamp(s,b){
+ return b?.owner==='Steppe Nomads'&&b.owner===s.faction&&!b.ready&&
+  (['farm','hut','economy'].includes(catalog[b.name].kind)||b.name==="Khan's Yurt Pavilion");
+}
+export function relocateCamp(s,id,x,z){
+ const b=s.buildings.find(v=>v.id===id);
+ if(!mobileCamp(s,b))return 'Select a completed Nomad economy camp';
+ if(!Number.isInteger(x)||!Number.isInteger(z)||x<1||z<1||x>=s.size-1||z>=s.size-1||
+    !clearSegment(s,b.owner,{x,z},{x,z})||s.navgrid[key(x,z)]||s.units.some(u=>distance(u,{x,z})<.74))return 'Choose an empty tile';
+ if(b.name==='Stone Quarry'&&s.terrain[z*s.size+x]!=='stone')return 'Choose a stone outcrop';
+ Object.assign(b,{x,z});refreshGrid(s);return b.name+' relocated';
+}
 export function serviceBuilding(s,id,action){
  const b=s.buildings.find(o=>o.id===id&&o.owner===s.faction&&!o.ready);
  if(!b)return 'Select a completed friendly building';
  if(action==='Curate'&&['House of Wisdom','Grand Opera & Museum'].includes(b.name))return curate(s,b);
  if(action==='Repair'){
-  const missing=catalog[b.name].hp-b.hp;if(missing<=0)return 'Already at full integrity';
+  const missing=(b.maxHP||catalog[b.name].hp)-b.hp;if(missing<=0)return 'Already at full integrity';
   const stone=b.name.startsWith('Stone'),rate=stone&&own(s,'workshop').length?.7:1;
   if(!pay(s,{[stone?'S':'T']:Math.ceil(missing*.05*rate)},s.free))return 'Insufficient repair materials';
-  b.hp=catalog[b.name].hp;return 'Repairs complete';
+  b.hp=b.maxHP||catalog[b.name].hp;return 'Repairs complete';
  }
- if(b.name!=='Stone Bastion Tower')return 'Select a Stone Bastion Tower';
+ if(action==='Upgrade'&&!b.upgradeLeft&&b.name==='Arrow Tower'&&s.era>(b.tier||1)&&(b.tier||1)<3){
+  if(!pay(s,{S:55,T:15},s.free))return 'Insufficient materials';b.upgradeLeft=12;return 'Tower upgrade started';
+ }
+ if(b.name!=='Stone Bastion Tower'&&b.name!=='Fortress')return 'Select a Stone Bastion Tower';
  if(action==='Release'){for(const u of s.units)if(u.garrison===b.id){u.garrison=null;u.order='Idle';}return 'Garrison released';}
  const crew=s.units.filter(u=>u.garrison===id);
- if(crew.length>=4)return 'Four garrison slots occupied';
+ if(crew.length>=(b.name==='Fortress'?10:4))return 'All garrison slots occupied';
  const u=s.units.filter(u=>u.owner===s.faction&&catalog[u.name].range>2&&!u.scholar&&!u.garrison&&!u.young).sort((a,c)=>distance(a,b)-distance(c,b))[0];
  if(!u)return 'Train a ranged unit first';
  const spots=[[0,1],[1,0],[-1,0],[0,-1]].map(([x,z])=>({x:b.x+x,z:b.z+z}));const p=spots.find(p=>path(s,u.owner,u,p));
@@ -134,7 +175,7 @@ export function dispatch(s,i){
  if(i>0&&!s.tech.includes(i===1?'Compass & Astrolabe':'Outer-Map Charts'))return 'Research the expedition route first';
  if(!pay(s,t.cost))return 'Insufficient dispatch supplies';
  const duration=t.duration*Math.max(.5,1-.1*s.units.reduce((n,u)=>n+rank(u,'Trailblazer'),0))*(s.units.some(u=>u.hero&&u.name==='Hermes')?.75:1)*(completed(s,'Observatory')?.85:1)*(own(s,'sanctum').some(b=>b.name==='Moonbloom Conservatory')?.9:1)*(s.faction==='Fairies'?.85:1)*(u.xp>=2?.85:1);
- cue(s,'expedition');s.trips.push({traveler:u.id,i,end:s.time+duration});reveal(s,t.name);return 'Expedition dispatched';
+ cue(s,'expedition');s.trips.push({traveler:u.id,i,end:s.time+duration,map:!!s.expeditionMap});s.expeditionMap=false;reveal(s,t.name);return 'Expedition dispatched';
 }
 export function resolveAmbush(s,id,choice){
  const trip=s.trips.find(v=>v.traveler===id&&v.ambush);if(!trip)return;
@@ -146,7 +187,7 @@ export function resolveAmbush(s,id,choice){
 function returns(s){
  for(const trip of [...s.trips]){
   if(trip.end>s.time||trip.ambush)continue;
-  const t=trips[trip.i],u=s.travelers.find(v=>v.id===trip.traveler),success=rnd(s)<Math.min(.9,t.success+s.units.filter(h=>h.hero&&own(s,'guild').some(g=>distance(g,h)<=6)).reduce((sum,u)=>sum+.015*u.hero.allocated.WIS,0)+(s.tech.includes('Compass & Astrolabe')?.1:0));
+  const t=trips[trip.i],u=s.travelers.find(v=>v.id===trip.traveler),success=rnd(s)<Math.min(.99,t.success+(trip.map?.2:0)+s.units.filter(h=>h.hero&&own(s,'guild').some(g=>distance(g,h)<=6)).reduce((sum,u)=>sum+.015*u.hero.allocated.WIS,0)+(s.tech.includes('Compass & Astrolabe')?.1:0));
   if(!success&&trip.i===2){trip.ambush=true;log(s,'Expedition ambushed · open Expeditions');continue;}
   const rp=Math.floor(roll(s,t.rp)*(u.xp>=4?1.25:1)*(success?1:trip.i===0?.5:.35));
   s.rp+=rp;
@@ -159,6 +200,7 @@ function returns(s){
    if(trip.i===1)s.discount=true;
   }
   for(const hero of s.units.filter(v=>v.hero&&v.owner===s.faction))grantHeroXP(s,hero,15*(trip.i+1));
+  if(s.innQuest){s.stock.G+=30;s.innQuest=false;}
   u.xp++;if(u.xp>=6)s.relations.Spirits=Math.min(100,s.relations.Spirits+10);
   if(!success){u.ready=s.time+15;if(trip.i===1)u.hp=50;}
   log(s,t.name+' · Traveler returned with '+rp+' RP');s.trips=s.trips.filter(v=>v!==trip);
@@ -166,11 +208,14 @@ function returns(s){
 }
 export function pact(s,f,type){
  if(f===s.faction)return;
+ if((s.faction==='Undead Legion'||f==='Undead Legion')&&!['War','Neutral'].includes(type)&&!(['Demons','Spirits'].includes(s.faction==='Undead Legion'?f:s.faction)&&type==='Pact'))return 'The Legion accepts only dark pacts or spirit truces';
+ if(f==='Dwarves'&&s.dwarfGrudge&&type!=='War')return 'Ironclad clans remember the broken treaty';
+ if(f==='Dwarves'&&type==='War'&&['Pact','Trade','Alliance'].includes(s.treaties[f]))s.dwarfGrudge=true;
  if(f==='Elves'&&s.forestFeud&&type!=='War')return 'The Sylvan Concord remembers the razed forest';
  if(type==='Alliance'&&(s.era<4||s.relations[f]<30))return 'Requires Renaissance and +30 relations';
  if(type==='Trade'&&(!own(s,'market').length||!s.buildings.some(b=>b.owner===f&&b.name==='Market'&&!b.ready)))return 'Requires a Market and neighboring kingdom';
  if(type==='Pact'&&s.relations[f]<-25)return 'Relations too low';
- s.treaties[f]=type;s.relations[f]=type==='War'?-60:Math.min(100,s.relations[f]+15);refreshGrid(s);
+ log(s,f+' · '+type);s.treaties[f]=type;s.relations[f]=type==='War'?-60:Math.min(100,s.relations[f]+15);refreshGrid(s);
  if(type==='Trade'&&!s.caravans.some(c=>c.owner===f))s.caravans.push({id:s.next++,owner:f,progress:0});
  reveal(s,f);return type+' · '+f;
 }
@@ -180,14 +225,18 @@ export function activate(s,id){
 function hit(s,target,amount,source,magical=false){
  if(target.hp<=0 && !s.buildings.includes(target))return;
  const unit=catalog[target.name].kind==='unit';
+ const initialHP=target.hp;
+ if(source.siegeFocus&&!unit)amount*=1.5;
  if(source.blindUntil>s.time && rnd(s)<.5)return;
  if(target.wingedUntil>s.time && rnd(s)<.25)return;
  if(unit&&target.owner==='Fairies'&&rnd(s)<.15)return;
  if(source.avatarUntil>s.time)amount*=1.4;
  if(source.hero && (catalog[target.name].kind==='gate'||catalog[target.name].kind==='siege'))amount*=1+.35*rank(source,'Breaker of Gates');
  if(source.hero && rank(source,'Ambush Mastery') && source.cool<=0 && s.terrain[Math.round(source.z)*s.size+Math.round(source.x)]==='forest' && !(source.ambushUntil>s.time)){amount*=2;source.ambushUntil=s.time+12;}
+ if(source.owner==='Dwarves'&&s.buildings.some(b=>b.owner===source.owner&&b.name==='Runic Forge'&&!b.ready)&&catalog[source.name].kind==='siege')amount*=1.2;
  if(source.hero && source.name==='Thor' && (target.owner==='Demons'||target.name==='Stone Wall'||catalog[target.name].kind==='siege'))amount*=1.5;
- if(source.owner===s.faction && s.units.some(u=>u.name==='Mars' && distance(u,source)<=6))amount*=1.12;
+ if(s.units.some(u=>u.owner===source.owner && u.name==='Mars' && distance(u,source)<=6))amount*=1.12;
+ if(target.hero&&s.relics.includes('Caravan Seal')&&target.owner===s.faction)amount*=.95;
  if(target.hero && magical)amount*=Math.max(.2,1-.02*target.hero.allocated.WIS);
  if(target.hero && rnd(s)<Math.min(.65,.01*target.hero.allocated.AGI))return;
  amount=formationImpact(s,target,source,amount,(attacker,reflection)=>{
@@ -196,13 +245,22 @@ function hit(s,target,amount,source,magical=false){
  });
  if(target.aegisUntil>s.time && target.shield>0){const absorbed=Math.min(amount,target.shield);target.shield-=absorbed;amount-=absorbed;if(amount<=0)return;}
  const front=((source.x-target.x)*(target.facingX||0)+(source.z-target.z)*(target.facingZ||0))>=.5*distance(source,target);
+ if(target.markUntil>s.time)amount*=1.25;
+ if(target.name==='Hercules'&&catalog[source.name].range>2)amount*=.7;
+ if(target.windUntil>s.time&&catalog[source.name].range>2)return;
+ if(target.owner==='Undead Legion'&&(source.owner==='Spirits'||source.owner==='Demons'||source.name==='Amaterasu'))amount*=1.25;
+ if(source.owner==='Draconic Order')amount*=1+Math.min(.25,Math.floor((source.owner===s.faction?s.stock.G:250)/250)*.01);
+ if(target.owner==='Draconic Order'&&magical)amount*=.8;
+ if(s.buildings.some(b=>b.owner===target.owner&&b.name==='Fortress'&&!b.ready&&distance(b,target)<=7))amount/=1.15;
  const stance=target.formation==='Square'?1.3:front&&target.formation==='Shielded'?1.5:front&&target.formation==='Wedge'?1.1:1;
  const plate=target.owner===s.faction&&s.tech.includes('Plate Armor')&&/Knight|Captain|Sentinel/.test(target.name)?4:0;
- const armor=(catalog[target.name].armor+plate+(target.hero?.allocated.VIT||0)*.4)*stance*(target.disruptedUntil>s.time?.8:1);
+ const armor=(target.radianceUntil>s.time?1.35:1)*(catalog[target.name].armor+(target.name==='Gatotkaca'?8:0)+(target.owner==='Dwarves'&&catalog[target.name].range<2&&owned(s,'Runic Forge').length?3:0)+(target.name==='Arrow Tower'&&target.tier>1?6:0)+plate+(target.hero?.allocated.VIT||0)*.4)*stance*(target.disruptedUntil>s.time?.8:1);
  s.lastDamageTime=s.time;s.combatAlert=target.name+' under attack';
+ target.hitAt=s.time;target.lastHit=amount;if(amount>=25)source.heavyAt=s.time;source.strikeAt=s.time;source.strikeX=target.x;source.strikeZ=target.z;
  target.hp-=Math.max(1,amount*(unit&&target.owner==='Spirits'&&!magical?.75:1)-armor);
  if(source.owner==='Fairies'&&unit){target.slow=2;if(rnd(s)<.15)target.charmed=1.5;}
  if(source.owner==='Demons'&&target.name.startsWith('Wooden'))target.burn=4;
+ target.lastHit=Math.max(0,initialHP-target.hp);if(s.wave&&['wall','gate'].includes(catalog[target.name].kind))s.wave.mitigated+=Math.min(amount,armor);
  if(target.hp<=0)defeat(s,target,source);
 }
 function defeat(s,target,source){
@@ -211,12 +269,15 @@ function defeat(s,target,source){
   const judge=s.units.find(u=>u.id===target.judge);
   if(judge){s.rp+=25;for(const ally of s.units.filter(v=>v.owner===judge.owner&&distance(v,target)<=6)){const max=catalog[ally.name].hp+25*(ally.hero?.allocated.VIT||0);ally.hp=Math.min(max,ally.hp+max*.25);}}
  }
- if(target.hero){const delay=60*Math.max(.2,1-.03*target.hero.allocated.VIT)*(s.tech.includes('Immortal Vanguard')?.6:1);s.fallenHeroes.push({unit:target,remaining:delay});}
+ if(unit&&source.owner==='Undead Legion'&&target.owner!=='Undead Legion'&&s.units.some(v=>v.name==='Necromancer'&&v.owner===source.owner&&distance(v,target)<=6)&&rnd(s)<.25)spawn(s,'Skeleton Spearman',target.x,target.z,source.owner).expires=s.time+45;
+ if(s.wave&&target.waveUnit)s.wave.kills++;
+ if(target.hero&&target.owner===s.faction){const delay=60*(owned(s,'Tavern').length?.8:1)*Math.max(.2,1-.03*target.hero.allocated.VIT)*(s.tech.includes('Immortal Vanguard')?.6:1);s.fallenHeroes.push({unit:target,remaining:delay});}
  if(source.hero){grantHeroXP(s,source,unit?35:50);if(rank(source,'Relentless Momentum') && source.hero.readyAt>s.time)source.hero.readyAt=s.time+(source.hero.readyAt-s.time)*.75;}
  if(unit){if(target.scholar){const library=s.buildings.find(b=>b.id===target.scholar);if(library)library.scholars=Math.max(0,library.scholars-1);}s.units=s.units.filter(u=>u!==target);if(source.owner==='Demons'&&source.owner===s.faction){s.stock.G+=5;s.rp+=3;}}
  else{s.buildings=s.buildings.filter(b=>b!==target);for(const u of s.units){if(u.site===target.id)u.site=null;if(u.garrison===target.id)u.garrison=null;}for(const u of s.units)if(u.scholar===target.id){u.scholar=null;u.order='Idle';}refreshGrid(s);}
 }
 function updateUnit(s,u,dt){
+ const trapped=s.buildings.some(b=>b.name==='Spike Moat'&&b.owner!==u.owner&&!b.ready&&distance(b,u)<.9);if(trapped)u.charge=0;
  const d=catalog[u.name],maxHP=d.hp+(u.hero?.allocated.VIT||0)*25;u.cool-=dt;u.slow=Math.max(0,u.slow-dt);
  if(u.owner==='Elves'&&[-1,0,1].some(dx=>[-1,0,1].some(dz=>s.terrain[(Math.round(u.z)+dz)*s.size+Math.round(u.x)+dx]==='forest')))u.hp=Math.min(maxHP,u.hp+2*dt);
  resolveOverlap(s,u);
@@ -233,16 +294,16 @@ function updateUnit(s,u,dt){
  if(target&&(!b||target!==b||cells(b).some(([x,z])=>distance(u,{x,z})<=1.25))){
   u.order=target.ready===undefined?'Engage':'ATTACK_STRUCTURE';
   if(u.cool<=0){const phase=s.time%120;const mod=u.owner==='Demons'&&s.buildings.some(v=>v.owner===target.owner&&distance(v,u)<6)?1.2:((u.owner==='Humans'||u.owner==='Elves')&&phase<60||u.owner==='Fairies'&&phase>=70)?1.12:1;
-   hit(s,target,(d.attack+3*(u.hero?.allocated.STR||0))*mod,u,/Mage|Weaver|Warlock|Enchanter/.test(u.name));u.cool=d.period/(1+.025*(u.hero?.allocated.AGI||0));}return;
+   hit(s,target,(d.attack+3*(u.hero?.allocated.STR||0))*mod,u,/Mage|Weaver|Warlock|Enchanter/.test(u.name));u.cool=d.period/(1+.025*(u.hero?.allocated.AGI||0));}if(!(u.name==='Horse Archer'&&u.formation==='Loose'&&u.route.length))return;
  }
- if(u.route.length){u.order='Moving';advance(s,u,dt,(u.owner===s.faction&&s.commander?.includes('Trailcraft')?1.1:1)*(d.speed+.08*(u.hero?.allocated.AGI||0))*(u.slow?.7:1)*(u.wingedUntil>s.time?1.45:1)*(formations[u.formation]?.speed||1)*(u.owner===s.faction&&s.tech.includes('Mechanized Logistics')?1.2:1));}
+ if(u.route.length){u.order='Moving';advance(s,u,dt,(u.owner===s.faction&&s.commander?.includes('Trailcraft')?1.1:1)*(d.speed+roadBonus(s,u)+(/Knight|Horse Archer|Lancer|Rider|Noyan|Guan Yu|Mars/.test(u.name)&&s.units.some(h=>h.name==='Guan Yu'&&h.owner===u.owner&&distance(h,u)<=6)?1.5:0)+(u.windUntil>s.time?3:0)+.08*(u.hero?.allocated.AGI||0))*(u.owner===s.faction&&owned(s,'Caravan Stables').length&&/Knight|Horse Archer|Lancer|Rider|Noyan|Guan Yu|Mars/.test(u.name)?1.15:1)*(trapped?.55:1)*(u.slow?.7:1)*(u.wingedUntil>s.time?1.45:1)*(formations[u.formation]?.speed||1)*(u.owner===s.faction&&s.tech.includes('Mechanized Logistics')?1.2:1));}
  else if(u.goal&&!b){u.order=u.site?'Building':'Holding';}
 }
 export function tick(s,dt){
  if(s.victory||s.defeated||dt<=0)return;
  if(s.mode==='Campaign'){s.hallLost=own(s,'hall').length?0:(s.hallLost||0)+dt;if(s.hallLost>=60){s.defeated=true;log(s,'Town Hall lost · campaign defeated');return;}}
  const previousCulture=s.culture;
- s.time+=dt;
+ s.time+=dt;finishRoads(s);updateTrade(s,dt);updateShots(s,hit);updateSurvival(s,spawn,grantHeroXP);
  if(s.mode==='Campaign'){
   s.nextBoss??=240;
   if(s.time>=s.nextBoss){
@@ -259,10 +320,11 @@ export function tick(s,dt){
  s.ageLeft=Math.max(0,s.ageLeft-dt);if(!s.ageLeft)s.age='Normal';
  const exhibits=s.buildings.filter(b=>b.owner===s.faction&&b.ready<=0).reduce((sum,b)=>sum+(b.exhibits?.length||0),0);
  const charisma=s.units.reduce((sum,u)=>sum+(u.hero?.allocated.CHA||0),0);
- const target=Math.min(100,60+charisma+(completed(s,'Amphitheater')?12:0)+4*exhibits+({None:20,Low:10,Normal:0,Heavy:-36}[s.tax])+({Half:-15,Normal:0,Double:15}[s.rations])+(s.age==='Golden'?15:0));
+ const target=Math.min(100,60+charisma+(owned(s,'Tavern').length?10:0)+(s.units.some(h=>h.owner===s.faction&&h.name==='Amaterasu')?15:0)+(completed(s,'Amphitheater')?12:0)+4*exhibits+({None:20,Low:10,Normal:0,Heavy:-36}[s.tax])+({Half:-15,Normal:0,Double:15}[s.rations])+(s.age==='Golden'?15:0));
  s.happiness+=clamp(target-s.happiness,-dt,dt);
- const morale=s.happiness>75?1.2:s.happiness<30?.7:1,bonus=s.age==='Golden'?1.25:1;
+ const morale=s.faction==='Undead Legion'?1:s.happiness>75?1.2:s.happiness<30?.7:1,bonus=s.age==='Golden'?1.25:1;
  for(const b of [...s.buildings]){
+  if(b.upgradeLeft>0){b.upgradeLeft=Math.max(0,b.upgradeLeft-dt);if(!b.upgradeLeft){b.tier=(b.tier||1)+1;b.hp+=430;b.maxHP=(b.maxHP||catalog[b.name].hp)+430;}continue;}
   if(b.burn>0){b.burn-=dt;b.hp-=3*dt;if(b.hp<=0){hit(s,b,1,b,true);continue;}}
   if(b.ready>0){
    if(s.mode==='Campaign'&&b.owner===s.faction){
@@ -270,30 +332,49 @@ export function tick(s,dt){
     if(!worker){worker=s.units.find(u=>u.owner===s.faction&&!u.hero&&!u.site&&!u.scholar&&!u.garrison&&!u.young);if(worker){const p=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dz])=>({x:b.x+dx,z:b.z+dz})).find(p=>path(s,worker.owner,worker,p));if(p){worker.site=b.id;order(s,worker,p.x,p.z);}}}
     if(!worker||!cells(b).some(([x,z])=>distance(worker,{x,z})<=1.3))continue;
    }
-   b.ready=Math.max(0,b.ready-dt/(b.owner===s.faction&&s.tech.includes('Feudal Guilds')?.85:1));if(b.ready===0){for(const u of s.units)if(u.site===b.id)u.site=null;refreshGrid(s);}if(b.ready===0&&b.owner===s.faction&&catalog[b.name].kind==='wonder'){s.score+=10;log(s,b.name+' completed');}continue;}
+   b.ready=Math.max(0,b.ready-dt*(s.units.some(h=>h.owner===b.owner&&h.name==='Gilgamesh')&&['gate','wall','wonder'].includes(catalog[b.name].kind)?1/.7:1)/(b.owner===s.faction&&s.tech.includes('Feudal Guilds')?.85:1));if(b.ready===0){if(b.name==='Trading Outpost'&&b.owner===s.faction)s.tradeUnlocked=true;for(const u of s.units)if(u.site===b.id)u.site=null;refreshGrid(s);}if(b.ready===0&&b.owner===s.faction&&catalog[b.name].kind==='wonder'){s.score+=10;log(s,b.name+' completed');}continue;}
   const d=catalog[b.name],mine=b.owner===s.faction;
   if(mine){
    if(d.kind==='hall'){s.stock.T+=dt*.9*morale*(s.tech.includes('Foraging & Axes')?1.25:1);s.stock.S+=dt*.6*morale*(own(s,'workshop').length?1.25:1);s.stock.G+=dt*({None:0,Low:.35,Normal:.7,Heavy:1.3}[s.tax])*bonus;}
-   if(d.kind==='farm')s.stock.F+=dt*.2*(s.commander?.includes('Stewardship')?1.1:1)*(s.tech.includes('Crop Rotation')?1.3:1)*(s.tech.includes('Foraging & Axes')?1.25:1)*(s.faction==='Demons'?.75:1)*morale;
+   if(b.name==='Grand Bazaar')s.stock.G+=4*dt;
+   if(b.name==='Stone Quarry')s.stock.S+=3.5*dt;
+   if(b.name==='Iron Smeltery')s.stock.I+=2.5*dt;
+   if(b.name==='Tavern'&&s.time>=(b.nextQuest??180)){b.nextQuest=s.time+180;s.innQuest=true;s.news='Royal Inn · return a Traveler to earn 30 Gold';}
+   if(b.name==='Boneyard Crypt'){b.growth+=dt;if(b.growth>=60){b.growth=0;spawn(s,'Skeleton Spearman',b.x,b.z+1,b.owner).expires=s.time+90;}}
+   if(b.name==='Hoard Vault')s.stock.G+=dt*s.stock.G*.0002;
+   if(b.name==='Apothecary')for(const u of s.units.filter(u=>u.owner===b.owner&&distance(u,b)<=8&&!(u.hitAt+6>s.time)))u.hp=Math.min(catalog[u.name].hp+25*(u.hero?.allocated.VIT||0),u.hp+8*dt);
+   if(d.kind==='farm')s.stock.F+=(owned(s,'Windmill & Granary').some(m=>distance(m,b)<=7)?1.35:1)*(s.crisis==='The Great Blight'&&s.crisisUntil>s.time?.5:1)*dt*.2*(s.commander?.includes('Stewardship')?1.1:1)*(s.tech.includes('Crop Rotation')?1.3:1)*(s.tech.includes('Foraging & Axes')?1.25:1)*(s.faction==='Demons'?.75:1)*morale;
    s.culture+=dt*(d.culture||0)*(s.tech.includes('Global Broadcast')?1.35:1);
    s.rp+=dt*researchOutput(s,b)*(s.commander?.includes('Scholarship')?1.1:1)*morale*bonus*(s.policies.Civic==='Scholarly Patronage'?1.3:1)*(s.relics.includes('Aether Crown')?1.1:1);
    if(d.kind==='den'&&own(s,'hall').length&&s.units.some(u=>u.owner===s.faction&&!u.young)){
     b.growth+=dt*morale;const pop=s.units.filter(u=>u.owner===s.faction).length;
-    if(b.growth>=30&&pop<own(s,'hall').length*6+own(s,'den').length*4+own(s,'hut').length*3+(s.tech.includes('Mechanized Logistics')?30:0)&&pay(s,{F:10})){
+    if(b.growth>=30&&pop<own(s,'hall').length*6+own(s,'den').length*4+own(s,'hut').length*3+owned(s,'Windmill & Granary').length*12+(s.tech.includes('Mechanized Logistics')?30:0)&&pay(s,{F:10})){
      const pos=[[0,1],[0,-1],[1,0],[-1,0]].map(([x,z])=>({x:b.x+x,z:b.z+z})).find(p=>clearSegment(s,s.faction,p,p));
      if(pos){spawn(s,'Goblin Raider',pos.x,pos.z,s.faction).young=s.time+45;b.growth=0;}else s.stock.F+=10;
     }
    }
   }
   if(d.attack){b.cool-=dt;if(b.cool>0)continue;
-   const reach=d.range*(mine&&s.policies.Military==='Border Vigilance'?1.2:1);
+   const reach=(b.name==='Arrow Tower'&&b.tier>1?10:d.range)*(mine&&s.policies.Military==='Border Vigilance'?1.2:1);
    const candidates=b.name==='Stone Catapult'?[...s.buildings,...s.units]:s.units;
    const enemy=candidates.find(u=>hostile(s,b.owner,u.owner)&&distance(u,b)<=reach&&clearSegment(s,b.owner,b,u,[b.id,u.id])&&(b.name!=='Stone Catapult'||distance(u,b)>=3.5));
    if(enemy){const victims=b.name==='Stone Catapult'?candidates.filter(u=>hostile(s,b.owner,u.owner)&&distance(u,enemy)<=2.6):[enemy];
     const crew=s.units.filter(u=>u.garrison===b.id&&distance(u,b)<1.6).length;
-    for(const v of victims)hit(s,v,(d.attack+crew*4)*(b.name==='Stone Catapult'&&catalog[v.name].kind!=='unit'?2.5:b.name==='Stone Ballista'&&(v.owner==='Demons'||catalog[v.name].era>=4)?2:1),b);
+    if(['Fortress','Arrow Tower','Stone Ballista','Stone Catapult'].includes(b.name)){
+     const targets=candidates.filter(u=>(b.name!=='Stone Catapult'||distance(u,b)>=3.5)&&hostile(s,b.owner,u.owner)&&distance(u,b)<=reach&&clearSegment(s,b.owner,b,u,[b.id,u.id])).sort((a,c)=>distance(a,b)-distance(c,b));
+     const count=b.name==='Fortress'?4:b.name==='Arrow Tower'?1+(s.boons?.arrows||0):1;
+     b.archerTargets=[];
+     const damage=(b.name==='Arrow Tower'&&b.tier>1?(b.tier===3?32:26):d.attack)+crew*4;
+     for(let i=0;i<count;i++){
+      const target=targets[i%targets.length];
+      b.archerTargets.push(target.id);
+      launch(s,b,target,damage,b.name,i);
+     }
+     b.firedAt=s.time;
+     b.aimX=enemy.x;b.aimZ=enemy.z;
+    }else for(const v of victims)hit(s,v,d.attack+crew*4,b);
     if(d.kind==='siege'){cue(s,b.name.includes('Catapult')?'catapult':'ballista');if(b.name.includes('Catapult'))cue(s,'impact');}
-    b.cool=d.period;}
+    b.cool=d.period*(s.units.some(u=>u.name==='King Arthur'&&u.owner===b.owner&&distance(u,b)<=10)?.8:1);}
   }
  }
  s.units=s.units.filter(u=>!u.expires || u.expires>s.time);
@@ -305,11 +386,14 @@ export function tick(s,dt){
    const f=base.owner,near=s.units.filter(u=>u.owner===f),player=s.units.filter(u=>u.owner===s.faction).length;
    if(f==='Elves'&&s.forestFeud)s.treaties[f]='War';
    if(s.treaties[f]==='Neutral'){
+    if(f==='Steppe Nomads'&&s.caravans.some(c=>c.cargo&&!c.escorts.length)&&s.stock.G<100)s.treaties[f]='War';
+    if(f==='Draconic Order'){if(s.stock.G>=250||own(s,'wonder').length||s.units.some(u=>u.hero))s.relations[f]=Math.min(100,s.relations[f]+5);else if(!s.tribute){s.tribute=true;log(s,'Scaled Dominion demands 25 Gold tribute');}}
+    if(f==='Dwarves'&&!s.dwarfGrudge&&own(s,'wall').length)s.relations[f]=Math.min(100,s.relations[f]+3);
     if(f==='Demons'&&near.length>=player)s.treaties[f]='War';
     if(f==='Fairies'&&s.tax==='Heavy')s.relations[f]-=8;
     if(f==='Spirits'&&own(s,'library').length)s.relations[f]=Math.min(100,s.relations[f]+4);
    }
-   if(s.treaties[f]==='War'&&near.length<Math.min(s.era+1,5)){
+   if(!s.wave&&s.treaties[f]==='War'&&near.length<Math.min(s.era+1,5)){
     const roster=Object.values(catalog).filter(d=>d.owner===f&&d.kind==='unit'&&d.era<=s.era&&d.name!=='Gatherer');
     const p=[[0,-1],[1,0],[-1,0],[0,1]].map(([x,z])=>({x:base.x+x,z:base.z+z})).find(p=>clearSegment(s,f,p,p)&&!s.units.some(u=>distance(u,p)<.7));
     if(p&&roster.length)spawn(s,roster.at(-1).name,p.x,p.z,f);

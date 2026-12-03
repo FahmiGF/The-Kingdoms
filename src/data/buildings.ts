@@ -39,9 +39,31 @@ for(const [name,kind,era,tech] of [
  ['Market','market',2,'Currency & Markets'],['Castle Keep','tower',3,'Heavy Masonry'],['Blacksmith','industry',3,'Feudal Guilds'],['Siege Foundry','industry',3,'Counterweight Siege'],['Star-Fort Bastion Wall','wall',4,'Star-Fort Geometry'],['Bombard Tower','tower',4,'Reinforced Bastions'],['Grand Foundry','industry',4,'Mercantilism & Banking'],['Arcane Conduit','industry',4,'High Arcana'],['Reinforced Concrete Wall','wall',5,'Reinforced Concrete'],['Blast Gate','gate',5,'Reinforced Concrete'],['Modern Artillery Battery','siege',5,'Rifled Ordnance'],['Radar Watchpost','tower',5,'Mechanized Logistics'],
  ['Great Library','wonder',2,'Currency & Markets'],['Grand Cathedral','wonder',3,'Feudal Guilds'],['Corvinus Royal Library','wonder',4,'Mercantilism & Banking'],['Aether Citadel','wonder',5,'Aether-Tech Synthesis']
 ]) building(name,kind,era,{T:era*20,S:era*25,G:era*10},era*230,era*2,tech,era*6,['tower','siege'].includes(kind)?era*15:0,era*3,2);
-const unique={Elves:'Arcane Sanctum',Demons:'Infernal Forge',Spirits:'Spirit Obelisk',Fairies:'Moonbloom Conservatory'};
+for(const [name,kind,era,tech,cost,hp,armor,attack=0,range=0,period=1] of [
+ ['Trading Outpost','trade',1,'Cartography',{T:50,S:30,G:25},460,4],
+ ['Grand Bazaar','trade',2,'Currency & Markets',{T:65,S:55,G:45},580,5],
+ ['Caravan Stables','trade',2,'Stirrups & Cavalry',{T:55,S:35,G:40},490,4],
+ ['Fortress','tower',3,'Heavy Masonry',{S:140,T:80,G:100},2200,14,18,11,1.8],
+ ['Arrow Tower','tower',1,'',{T:35},420,4,14,8,.95],
+ ['Spike Moat','trap',2,'Stone Masonry',{T:15,S:15},300,4],
+ ['Sawmill','economy',1,'Timbercraft',{T:40,S:15},380,3],
+ ['Stone Quarry','economy',1,'Stone Quarrying',{T:45,F:20},480,6],
+ ['Iron Smeltery','economy',3,'Deep Mining',{S:70,T:50,G:45},620,7],
+ ['Windmill & Granary','economy',2,'Crop Rotation',{T:50,S:30},440,4],
+ ['Apothecary','civic',2,'Medicine',{T:45,S:40,G:35},460,4],
+ ['Tavern','civic',2,'Civic Drama',{T:55,S:35,G:30},480,4]
+]){
+ building(name,kind,era,cost,hp,armor,tech,12,attack,range,period);catalog[name].v7=true;
+}
+building('Wooden Road','road',1,{T:3},100,0,'Timbercraft',1.5);
+building('Stone Road','road',2,{S:5,T:1},200,0,'Stone Masonry',2.5);
+const unique={Dwarves:'Runic Forge','Undead Legion':'Boneyard Crypt','Steppe Nomads':"Khan's Yurt Pavilion",'Draconic Order':'Hoard Vault',Elves:'Arcane Sanctum',Demons:'Infernal Forge',Spirits:'Spirit Obelisk',Fairies:'Moonbloom Conservatory'};
 for(const [owner,name] of Object.entries(unique)){building(name,'sanctum',2,{T:35,S:25,G:20},420,4);catalog[name].owner=owner;}
 const rosters={
+ Dwarves:['Rune-Shield Guard','Axethrower','Steam-Cannonier','Ironclad Thane'],
+ 'Undead Legion':['Skeleton Spearman','Bone Archer','Necromancer','Death Knight'],
+ 'Steppe Nomads':['Horse Archer','Steppe Lancer','Shaman Rider','Noyan Warlord'],
+ 'Draconic Order':['Kobold Slinger','Drake-Scale Halberdier','Pyromancer Acolyte','Wyvern Knight'],
  Humans:['Militia','Spearman','Heavy Knight','Black Army Arquebusier','Rifle Squad'],
  Goblins:['Goblin Raider','Spear Goblin','Goblin Sapper','Cave Wolf Rider','Arcane-Tech Commando'],
  Elves:['Dagger Warrior','Elven Mage','Elven Druid','Elven Captain','Nightblade','High Archmage','Elder Archdruid','Grand Sylvan Warden'],
@@ -51,8 +73,8 @@ const rosters={
 };
 for(const [owner,names] of Object.entries(rosters)) names.forEach((name,i)=>{
  const era=owner==='Elves'?[1,2,2,3,3,4,4,4][i]:Math.min(i+1,5);
- const ranged=/Mage|Archmage|Druid|Archer|Warlock|Arquebusier|Rifle|Weaver|Enchanter/.test(name);
- catalog[name]={name,owner,era,kind:'unit',category:owner,hp:(owner==='Fairies'?30:owner==='Elves'?38:55)+era*14,armor:era,attack:7+era*4,range:ranged?5.5:1.2,period:1.2,speed:owner==='Fairies'?2.7:owner==='Elves'?2.2:1.65,seconds:0,cost:{F:10+era*3,G:era*4},tech:''};
+ const ranged=/Axethrower|Cannonier|Slinger|Pyromancer|Necromancer|Mage|Archmage|Druid|Archer|Warlock|Arquebusier|Rifle|Weaver|Enchanter/.test(name);
+ catalog[name]={name,owner,era,kind:'unit',category:owner,hp:(owner==='Fairies'?30:owner==='Elves'?38:55)+era*14,armor:era,attack:7+era*4,range:ranged?5.5:1.2,period:1.2,speed:owner==='Steppe Nomads'?2.65:owner==='Fairies'?2.7:owner==='Elves'?2.2:1.65,seconds:0,cost:{F:10+era*3,G:era*4},tech:''};
 });
 for(const [name,owner,era,tech] of [
  ['Gatherer','Humans',1,''],['Crossbowman','Humans',3,'Feudal Guilds'],['Cannoneer','Humans',4,'Black Powder Chemistry'],

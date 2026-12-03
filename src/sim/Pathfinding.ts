@@ -2,6 +2,7 @@ import {catalog} from '../data/buildings.ts';
 import {solid,dirs,clearSegment,key,distance,radius} from './NavGrid.ts';
 export * from './NavGrid.ts';
 export function path(s,owner,start,target){
+ const cheapest=s.roadVersion?0.55:1;
  const tx=Math.round(target.x),tz=Math.round(target.z),sx=Math.round(start.x),sz=Math.round(start.z);
  if(solid(s,owner,tx,tz))return null;
  const startKey=key(sx,sz),goal=key(tx,tz),open=[],prev=new Map(),cost=new Map([[startKey,0]]);
@@ -12,11 +13,11 @@ export function path(s,owner,start,target){
   if(n.k===goal){const route=[];let p=n;while(p.k!==startKey){route.unshift({x:p.x,z:p.z});p=prev.get(p.k);}
    if(!route.length&&distance(start,{x:tx,z:tz})>.02)route.push({x:tx,z:tz});return route;}
   for(const [dx,dz] of dirs){
-   const x=n.x+dx,z=n.z+dz,k=key(x,z),g=n.g+Math.hypot(dx,dz);
+   const x=n.x+dx,z=n.z+dz,k=key(x,z),g=n.g+Math.hypot(dx,dz)*([1,.72,.55][s.roads?.[k]?.tier||0]);
    if(g>=(cost.get(k)??Infinity)||solid(s,owner,x,z))continue;
    if(dx&&dz&&(solid(s,owner,n.x+dx,n.z)||solid(s,owner,n.x,n.z+dz)))continue;
    if(!clearSegment(s,owner,n.k===startKey?start:n,{x,z}))continue;
-   cost.set(k,g);prev.set(k,n);open.push({x,z,k,g,f:g+Math.hypot(tx-x,tz-z)});
+   cost.set(k,g);prev.set(k,n);open.push({x,z,k,g,f:g+cheapest*Math.hypot(tx-x,tz-z)});
   }
  }return null;
 }

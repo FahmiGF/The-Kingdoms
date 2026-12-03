@@ -39,7 +39,7 @@ for(const f of Object.keys(factions)){
 }
 {
  const s=game('Fairies');for(let era=1;era<=5;era++){
-  s.rp=3000;if(era===4){research(s,'Scientific Method');place(s,'National University',17,14);}
+  s.rp=3000;if(era===3)place(s,'Iron Smeltery',17,10);if(era===4){research(s,'Scientific Method');place(s,'National University',17,14);}
   for(const t of techs.filter(t=>t.era===era))research(s,t.name);
   if(era===5)place(s,'Aether Citadel',9,10);
   nextEra(s);assert.equal(s.era,Math.min(5,era+1));
@@ -56,7 +56,7 @@ for(const f of Object.keys(factions)){
  }
  research(s,'Writing & Scribing');until(()=>s.tech.includes('Writing & Scribing'),'Town Hall research');
  build('Library',6,9);build('Farm',8,9);build('Farm',10,9);
- const needs=[[],[['Stone Gate',11,9],['Stone Ballista',13,9]],[['Stone Catapult',14,10]],[['Corvinus Royal Library',14,12]],[['Aether Citadel',15,13]]];
+ const needs=[[],[['Stone Gate',11,9],['Stone Ballista',13,9]],[['Iron Smeltery',17,10],['Stone Catapult',14,10]],[['Corvinus Royal Library',14,12]],[['Aether Citadel',15,13]]];
  for(let era=1;era<=5;era++){
   if(era===4){research(s,'Scientific Method');until(()=>s.tech.includes('Scientific Method'),'Scientific Method');build('National University',17,14);}
   for(const t of techs.filter(t=>t.era===era)){until(()=>s.rp>=t.rp,'Library RP');research(s,t.name);}

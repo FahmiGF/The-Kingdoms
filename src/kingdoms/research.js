@@ -14,7 +14,7 @@ export function researchOutput(s, b) {
   const radius = completed(s, 'Scriptorium & Printing Press') ? 10 : 6;
   const neighbors = s.buildings.filter(n => n !== b && n.owner === b.owner && n.ready <= 0 &&
    catalog[n.name].culture && Math.hypot(n.x-b.x, n.z-b.z) <= radius);
-  multiplier += 0.15 * Math.min(3, neighbors.length);
+  multiplier += (s.units.some(u=>u.name==='Amaterasu'&&u.owner===b.owner)?.3:.15) * Math.min(3, neighbors.length);
   if (d.kind === 'library' && neighbors.some(n => n.name === 'Amphitheater' && Math.hypot(n.x-b.x,n.z-b.z)<=6)) multiplier += 0.15;
  }
  const heroes=s.units.filter(u=>u.hero && u.owner===b.owner);
@@ -25,7 +25,8 @@ export function researchOutput(s, b) {
  if(d.kind==='library' && heroes.some(u=>u.name==='Athena' && s.buildings.some(h=>h.name==='Town Hall' && h.owner===u.owner && !h.ready && Math.hypot(h.x-u.x,h.z-u.z)<=6)))multiplier*=1.15;
  if (b.name === 'Grand Opera & Museum') base += 3 * (b.exhibits?.length || 0);
  if (s.faction === 'Spirits' && d.kind === 'library') multiplier *= 1.25;
- return base * multiplier * (1 + .05*s.translations.length);
+ if(d.culture&&heroes.some(u=>u.name==='Odin'))multiplier*=1.2;
+ return base * (1+.1*(s.future?.['Aether Mastery']||0)) * multiplier * (1 + .05*s.translations.length);
 }
 
 export function researchBlock(s,t) {
