@@ -4,7 +4,7 @@ export const radius=.23;
 export const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 export const key=(x,z)=>x+','+z;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export function cells(b){return catalog[b.name].kind==='gate'?[[b.x,b.z],[b.x+1,b.z]]:[[b.x,b.z]];}
+export function cells(b){return catalog[b.name].kind==='gate'?[[b.x,b.z],b.rotation%2?[b.x,b.z+1]:[b.x+1,b.z]]:[[b.x,b.z]];}
 export function refreshGrid(s){
  s.navgrid={};
  for(const b of s.buildings) for(const [x,z] of cells(b)) s.navgrid[key(x,z)]=b.id;

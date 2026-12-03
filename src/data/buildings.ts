@@ -93,6 +93,7 @@ for(const {name,stats} of champions){
   hp:100+25*vit,armor:vit*.4,attack:3*str,range:int>=15?4:1.3,period:1.5/(1+.025*agi),speed:1.5+.08*agi};
 }
 for(const name of ['Rifle Squad','Anti-Armor Squad','Arcane-Tech Commando','Anti-Air Gunner'])catalog[name].airliftInfantry=true;
+catalog['Trade Caravan']={...catalog.Gatherer,name:'Trade Caravan',hp:350,attack:0,speed:1.25,summoned:true};
 catalog['Wukong Illusion']={...catalog['Sun Wukong'],name:'Wukong Illusion',hero:false,summoned:true,hp:35,attack:8};
 export {trips,relics} from './expeditions.ts';
 export const icons={hall:'♜',den:'⌂',hut:'⌂',farm:'♧',library:'▤',guild:'⚑',tower:'♖',wall:'▥',gate:'Π',siege:'⚙',unit:'♞',wonder:'✦',market:'⚖',workshop:'⚒',industry:'⚒',sanctum:'✧'};

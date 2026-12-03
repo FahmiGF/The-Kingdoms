@@ -1,6 +1,7 @@
 import {clearSegment} from './NavGrid.ts';
 import {attackSound} from '../audio/CombatSound.ts';
 export function launch(s,source,target,damage,kind,slot=0){
+ if(!target||target.hp<=0)return;
  attackSound(s,source);
  const corners=[[-.3,.3],[.3,.3],[.3,-.3],[-.3,-.3]];
  const [dx,dz]=kind==='Fortress'?corners[slot]:[0,0];

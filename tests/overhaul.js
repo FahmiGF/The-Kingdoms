@@ -24,6 +24,6 @@ for(const [wall,gate] of [['Wooden Wall','Wooden Gate'],['Stone Wall','Stone Gat
 }
 assert.equal(musicFor(null,false),'MENU');const s=game('Humans');
 assert.equal(musicFor(s,true),'IDLE_LATE');s.era=1;assert.equal(musicFor(s,true),'IDLE_EARLY');
-s.lastDamageTime=0;s.time=5.99;assert.equal(musicFor(s,true),'COMBAT');s.time=6;assert.equal(musicFor(s,true),'IDLE_EARLY');
+s.lastDamageTime=0;s.time=8.99;assert.equal(musicFor(s,true),'COMBAT');s.time=9;assert.equal(musicFor(s,true),'IDLE_EARLY');
 s.bossUntil=20;assert.equal(musicFor(s,true),'BOSS_WAVE');
 console.log(cases+' material/unit combinations passed sealed box, diagonal sweep and gate funnel checks; adaptive score states passed');

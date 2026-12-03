@@ -1,0 +1,12 @@
+{
+  "defeat": "defeat.ogg",
+  "hold": "hold.ogg",
+  "move": "move.ogg",
+  "siege": "siege.ogg",
+  "brief": "brief.ogg",
+  "gather": "gather.ogg",
+  "attack": "attack.ogg",
+  "victory": "victory.ogg",
+  "boss": "boss.ogg",
+  "caravan": "caravan.ogg"
+}

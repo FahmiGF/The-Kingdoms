@@ -1,8 +1,8 @@
 const themes = {
  MENU:       {notes:[146.83,220,261.63,329.63,349.23], beat:.46, lead:'triangle',pad:'sine'},
- IDLE_EARLY: {notes:[196,220,261.63,329.63,392], beat:.40,lead:'sine',pad:'triangle'},
- IDLE_LATE:  {notes:[164.81,246.94,293.66,369.99,392],beat:.32,lead:'triangle',pad:'sawtooth'},
- COMBAT:     {notes:[110,130.81,146.83,164.81],beat:.145,lead:'sawtooth',pad:'triangle'},
+ IDLE_EARLY: {notes:[196,220,261.63,329.63,392], beat:60/76/2,lead:'sine',pad:'triangle'},
+ IDLE_LATE:  {notes:[164.81,246.94,293.66,369.99,392],beat:60/76/2,lead:'triangle',pad:'sawtooth'},
+ COMBAT:     {notes:[110,130.81,146.83,164.81],beat:60/132/4,lead:'sawtooth',pad:'triangle'},
  BOSS_WAVE:  {notes:[73.42,87.31,98,110,130.81],beat:.135,lead:'square',pad:'sawtooth'}
 };
 const cues={
@@ -13,7 +13,7 @@ const cues={
 export function musicFor(s,playing){
  if(!playing)return 'MENU';
  if(s.bossUntil>s.time||s.units.some(u=>u.hero&&u.owner!==s.faction))return 'BOSS_WAVE';
- if(s.wave?.phase==='Combat'||s.time-(s.lastDamageTime??-Infinity)<6)return 'COMBAT';
+ if(s.wave?.phase==='Combat'||s.time-(s.lastDamageTime??-Infinity)<9)return 'COMBAT';
  return s.era<3?'IDLE_EARLY':'IDLE_LATE';
 }
 export class AudioManager {
@@ -50,9 +50,9 @@ export class AudioManager {
  }
  async setMusicState(state,force=false){
   if(!themes[state]||(!force&&state===this.state))return;this.state=state;if(!this.ctx)return;
-  const c=this.ctx,now=c.currentTime,old=this.current;
-  if(old){const gain=old.bus.gain;gain.cancelAndHoldAtTime(now);gain.linearRampToValueAtTime(0,now+2);old.end=now+2;}
-  const bus=c.createGain();bus.gain.setValueAtTime(0,now);bus.gain.linearRampToValueAtTime(1,now+2);bus.connect(this.music);
+  const c=this.ctx,now=c.currentTime,old=this.current,fade=['COMBAT','BOSS_WAVE'].includes(state)?1.2:2.5;
+  if(old){const gain=old.bus.gain;gain.cancelAndHoldAtTime(now);gain.linearRampToValueAtTime(0,now+fade);old.end=now+fade;}
+  const bus=c.createGain();bus.gain.setValueAtTime(0,now);bus.gain.linearRampToValueAtTime(1,now+fade);bus.connect(this.music);
   const layer={state,bus,step:0,next:now+.02,end:Infinity};this.layers.add(layer);this.current=layer;
   const file=(await this.files)[state];
   if(file)try{const buffer=await c.decodeAudioData(await (await fetch('/public/assets/audio/'+encodeURIComponent(file))).arrayBuffer());

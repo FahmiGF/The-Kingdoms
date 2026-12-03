@@ -176,8 +176,10 @@
   "Oda Nobunaga": "heroes/oda-nobunaga.glb",
   "Takeda Shingen": "heroes/takeda-shingen.glb",
   "Genghis Khan": "heroes/genghis-khan.glb",
-  "Tr\u1ea7n H\u01b0ng \u0110\u1ea1o": "heroes/tr-n-h-ng-o.glb",
+  "Trần Hưng Đạo": "heroes/tr-n-h-ng-o.glb",
   "Zhuge Liang": "heroes/zhuge-liang.glb",
   "Saladin": "heroes/saladin.glb",
-  "Shivaji Bhonsle": "heroes/shivaji-bhonsle.glb"
+  "Shivaji Bhonsle": "heroes/shivaji-bhonsle.glb",
+  "Town Hall": "buildings/first-castle.glb",
+  "Trade Caravan": "units/trade-caravan.glb"
 }

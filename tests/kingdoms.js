@@ -47,7 +47,8 @@ for(const f of Object.keys(factions)){
  const d=decode(JSON.stringify(s));assert.equal(d.victory,true);assert.ok(catalog['Aether Citadel']);
 }
 {
- const s=newGame(),scout=s.units.find(u=>u.owner===s.faction),home={x:scout.x,z:scout.z};
+ const s=newGame();delete s.mission; // Exercise campaigns imported from the original five-chapter release.
+ const scout=s.units.find(u=>u.owner===s.faction),home={x:scout.x,z:scout.z};
  const neighbor=s.buildings.find(b=>b.owner==='Humans'&&b.name==='Town Hall');
  order(s,scout,neighbor.x-2,neighbor.z);for(let i=0;i<300&&!s.contacts.includes('Humans');i++)tick(s,.1);
  assert.match(pact(s,'Humans','Pact'),/Pact/);order(s,scout,home.x,home.z);

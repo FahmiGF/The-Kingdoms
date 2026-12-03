@@ -28,10 +28,10 @@ export class Valley{
   this.selection=new T.Mesh(new T.RingGeometry(.37,.45,28),new T.MeshBasicMaterial({color:0xffdf83,side:T.DoubleSide}));this.selection.rotation.x=-Math.PI/2;this.scene.add(this.selection);
   const el=this.r.domElement;let down=null;
   const tile=e=>{const rect=el.getBoundingClientRect();this.ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),this.cam);const p=new T.Vector3();this.ray.ray.intersectPlane(this.plane,p);return {x:Math.round(p.x),z:Math.round(p.z)};};
-  el.onpointercancel=()=>{down=null;this.previewRoad([]);};
-  el.onpointerdown=e=>{this.panTarget=null;down={x:e.clientX,y:e.clientY,focus:{...this.focus}};if(!this.menu&&e.button===0&&this.isRoad?.()){down.road=tile(e);this.paint?.(down.road,down.road,false);}el.setPointerCapture(e.pointerId);};
-  el.onpointermove=e=>{if(!down||this.menu)return;if(down.road){this.paint?.(down.road,tile(e),false);return;}const dx=(e.clientX-down.x)*this.zoom/500,dy=(e.clientY-down.y)*this.zoom/500;this.focus.x=down.focus.x-dx*.8-dy;this.focus.z=down.focus.z+dx*.65-dy;};
-  el.onpointerup=e=>{if(down?.road){this.paint?.(down.road,tile(e),true);down=null;return;}if(down&&!this.menu&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5){const rect=el.getBoundingClientRect();this.ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),this.cam);const p=new T.Vector3();this.ray.ray.intersectPlane(this.plane,p);const aircraft=this.state?.air?.map(u=>({u,g:this.models.get(u.id)})).filter(({g})=>g?.visible&&this.ray.ray.distanceToPoint(g.position)<.7).sort((a,b)=>this.cam.position.distanceTo(a.g.position)-this.cam.position.distanceTo(b.g.position))[0];click(p.x,p.z,e.button,aircraft?.u.id);}down=null;};
+  el.onpointercancel=()=>{document.getElementById('box-select').hidden=true;down=null;this.previewRoad([]);};
+  el.onpointerdown=e=>{this.panTarget=null;down={button:e.button,x:e.clientX,y:e.clientY,focus:{...this.focus}};if(!this.menu&&e.button===0&&this.isRoad?.()){down.road=tile(e);this.paint?.(down.road,down.road,false);}el.setPointerCapture(e.pointerId);};
+  el.onpointermove=e=>{if(this.menu)return;this.hoverTile?.(tile(e));if(!down)return;if(down.road){this.paint?.(down.road,tile(e),false);return;}if(down.button===0){if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>6){down.marquee=true;this.marquee?.(down,e,false);}return;}const dx=(e.clientX-down.x)*this.zoom/500,dy=(e.clientY-down.y)*this.zoom/500;this.focus.x=down.focus.x-dx*.8-dy;this.focus.z=down.focus.z+dx*.65-dy;};
+  el.onpointerup=e=>{if(down?.marquee){this.marquee?.(down,e,true);down=null;return;}if(down?.road){this.paint?.(down.road,tile(e),true);down=null;return;}if(down&&!this.menu&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5){const rect=el.getBoundingClientRect();this.ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),this.cam);const p=new T.Vector3();this.ray.ray.intersectPlane(this.plane,p);const aircraft=this.state?.air?.map(u=>({u,g:this.models.get(u.id)})).filter(({g})=>g?.visible&&this.ray.ray.distanceToPoint(g.position)<.7).sort((a,b)=>this.cam.position.distanceTo(a.g.position)-this.cam.position.distanceTo(b.g.position))[0];click(p.x,p.z,e.button,aircraft?.u.id,e);}down=null;};
   el.oncontextmenu=e=>e.preventDefault();el.onwheel=e=>{e.preventDefault();this.zoom=Math.max(5,Math.min(30,this.zoom+Math.sign(e.deltaY)));};
   window.addEventListener('resize',()=>this.resize());this.resize();
  }
@@ -70,7 +70,7 @@ export class Valley{
   if(this.fogTiles){this.fogTiles.geometry.dispose();this.fogTiles.material.dispose();}this.fogStamp='';this.fogTiles=null;
   this.roadsVersion=-1;this.wind={value:0};this.dust=[];this.projectiles=new Map();
   this.layer.traverse(o=>{if(o.isInstancedMesh)o.dispose?.();if(o.userData.slash){o.userData.slash.geometry.dispose();o.userData.slash.material.dispose();}o.userData.hitMaterial?.dispose();});
-  this.scene.remove(this.layer);this.layer=new T.Group();this.scene.add(this.layer);this.models.clear();this.oreGroups=[];this.airEffects=new Map();
+  this.scene.remove(this.layer);this.layer=new T.Group();this.scene.add(this.layer);this.models.clear();this.dust=[];this.oreGroups=[];this.airEffects=new Map();
   for(const vein of s.veins||[]){const g=new T.Group(),m=minerals[vein.metal];g.position.set(vein.x,0,vein.z);this.layer.add(g);g.userData.fallback=this.mesh(g,this.rock,m.color,0,.18,0,.4,.24,.45);this.oreGroups.push(g);this.assets.attach(m.name+' Vein',g);}
   this.waterMeshes=[];
   const draws=new Map(),tile=(geo,c,x,y,z,w,h,d)=>{const id=geo.uuid+c;if(!draws.has(id))draws.set(id,{geo,c,rows:[]});draws.get(id).rows.push([x,y,z,w,h,d]);};
@@ -164,10 +164,10 @@ export class Valley{
    if(tall){part(this.box,0x6f624a,.36,h+.58,.27,.045,.8,.045);part(this.box,color,.51,h+.82,.27,.34,.25,.04);}
    if(['hall','tower','wonder'].includes(k)){const ring=new T.Mesh(new T.RingGeometry(4.95,5,64),new T.MeshBasicMaterial({color,transparent:true,opacity:.48,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.011;g.add(ring);g.userData.border=ring;}
   }
-  if(['air','airfield','mine'].includes(k)||d.v10||d.naval||d.culture||d.v7||k==='sanctum'){const base=new T.Group();for(const child of [...g.children])base.add(child);g.add(base);g.userData.fallback=base;}
-  this.layer.add(g);if(['air','airfield','mine'].includes(k)||d.v10||d.naval||d.hero||k==='unit'||d.culture||d.v7||k==='sanctum')this.assets.attach(o.name,g);return g;
+  if(o.name==='Town Hall'||['air','airfield','mine'].includes(k)||d.v10||d.naval||d.culture||d.v7||k==='sanctum'){const base=new T.Group();for(const child of [...g.children])base.add(child);g.add(base);g.userData.fallback=base;}
+  this.layer.add(g);if(o.name==='Town Hall'||['air','airfield','mine'].includes(k)||d.v10||d.naval||d.hero||k==='unit'||d.culture||d.v7||k==='sanctum')this.assets.attach(o.name,g);return g;
  }
- render(s,menu,now,selected){if(s!==this.state){this.state=s;this.panTarget=null;this.focus=s.seaMap?{x:s.buildings[0].x,z:s.buildings[0].z}:s.wave?{x:s.size>>1,z:s.size>>1}:{x:7,z:7};this.terrain(s);}
+ render(s,menu,now,selected){if(s!==this.state){this.state=s;this.panTarget=null;this.focus=s.seaMap?{x:s.buildings[0].x,z:s.buildings[0].z}:s.wave?{x:s.size>>1,z:s.size>>1}:{x:7,z:7};this.terrain(s);if(s.camera&&Number.isFinite(s.camera.x)&&Number.isFinite(s.camera.z)){this.focus={x:s.camera.x,z:s.camera.z};this.zoom=Math.min(30,Math.max(5,s.camera.zoom||15));}}
   const dt=Math.min(.05,(now-(this.lastNow||now))*.001);this.lastNow=now;
   if(this.panTarget){const t=1-Math.exp(-5*dt);this.focus.x+=(this.panTarget.x-this.focus.x)*t;this.focus.z+=(this.panTarget.z-this.focus.z)*t;if(distance(this.focus,this.panTarget)<.05)this.panTarget=null;}
   if(this.roadsVersion!==s.navVersion){this.roadsVersion=s.navVersion;if(this.roads?.parent)this.roads.parent.remove(this.roads);this.roads=new T.Group();this.layer.add(this.roads);
@@ -250,8 +250,8 @@ export class Valley{
     }
     if(!g.userData.wake){const wake=new T.Group();g.add(wake);for(const side of [-1,1])this.mesh(wake,this.box,0xa7d9d9,side*.28,.015,-.75,.038,.02,.83).rotation.y=-side*.45;g.userData.wake=wake;}
     g.userData.wake.visible=this.prefs?.effects!=='Low'&&waves&&active&&!o.submerged;
-   }if(o.young)g.scale.multiplyScalar(.65);else if(o.hero)g.scale.multiplyScalar(o.avatarUntil>s.time?1.65:1.24);
-  }for(const [id,g] of this.models)if(!ids.has(id)){if(g.userData.rig?.torso){g.userData.death??=now;const t=Math.min(1,(now-g.userData.death)/450);g.rotation.z=t*1.55;g.position.y=-t*.2;if(t<1)continue;}this.layer.remove(g);this.models.delete(id);}
+   }if(o.rotation)g.rotation.y=o.rotation*Math.PI/2;if(o.young)g.scale.multiplyScalar(.65);else if(o.hero)g.scale.multiplyScalar(o.avatarUntil>s.time?1.65:1.24);
+  }for(const [id,g] of this.models)if(!ids.has(id)){if(g.userData.rig?.torso||g.userData.rig?.turret){g.userData.death??=now;const t=Math.min(1,(now-g.userData.death)/450);g.rotation.z=t*1.55;g.position.y=-t*.2;if(t<1)continue;}this.layer.remove(g);this.models.delete(id);}
   for(const g of this.oreGroups){
    const ore=g.userData.rig?.crystal0;
    if(!g.userData.discovered&&(!this.visibleCells||this.visibleCells[Math.round(g.position.z)*s.size+Math.round(g.position.x)]))g.userData.discovered=true;g.visible=!!g.userData.discovered;
