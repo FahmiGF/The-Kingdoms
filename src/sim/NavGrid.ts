@@ -20,8 +20,8 @@ export function solid(s,owner,x,z,ignore=undefined){
  return !(b&&catalog[b.name].kind==='gate'&&b.ready<=0&&(b.owner===owner||s.treaties[b.owner]==='Alliance'&&owner===s.faction||s.treaties[owner]==='Alliance'&&b.owner===s.faction));
 }
 // Sweep a disk conservatively against expanded tile bounds. Tangent motion is allowed.
-export function clearSegment(s,owner,a,b,ignore=undefined){
- const dx=b.x-a.x,dz=b.z-a.z,h=.5+radius-1e-7;
+export function clearSegment(s,owner,a,b,ignore=undefined,clearance=radius){
+ const dx=b.x-a.x,dz=b.z-a.z,h=.5+clearance-1e-7;
  for(let z=Math.floor(Math.min(a.z,b.z)-h);z<=Math.ceil(Math.max(a.z,b.z)+h);z++)
  for(let x=Math.floor(Math.min(a.x,b.x)-h);x<=Math.ceil(Math.max(a.x,b.x)+h);x++){
   if(!solid(s,owner,x,z,ignore))continue;

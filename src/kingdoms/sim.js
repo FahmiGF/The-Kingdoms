@@ -1,3 +1,4 @@
+import {counterDamage,combatAward,callIn} from '../sim/CombatSystem.ts';
 import {spellTick,spellMove,spellHaste,rageDamage} from '../sim/SpellSystem.ts';
 import {rangedBonus} from '../data/units.ts';
 import {accrue,productionTick} from '../sim/ProductionSystem.ts';
@@ -294,6 +295,7 @@ export function pact(s,f,type){
 export function activate(s,id){
  return cast(s,s.units.find(u=>u.id===id),{hostile,hit,spawn});
 }
+export function deployCallIn(s,kind,point){return callIn(s,kind,point,spawn,hit);}
 function hit(s,target,amount,source,magical=false){
  if(target.hp<=0 && !s.buildings.includes(target))return;
  if(/Arrow|Archer|Ballista|Bomber|Crossbow/.test(source.name)&&protectedByShield(s,target))amount*=.6;
@@ -303,7 +305,7 @@ function hit(s,target,amount,source,magical=false){
  if(target.name==='Bronze Automaton'&&/Archer|Arrow Tower|Town Hall/.test(source.name))return;
  if(catalog[target.name].domain==='air'&&catalog[source.name].range<3&&!magical)return;
  const unit=catalog[target.name].kind==='unit';
- amount=gearDamage(s,target,source,amount);
+ amount=gearDamage(s,target,source,amount)*counterDamage(source,target)*(1+.06*(source.veterancy||0));
  const initialHP=target.hp;attackSound(s,source,true);
  if(source.name==='Sapper'&&/Stone Wall|Concrete Wall|Spike Moat/.test(target.name))amount*=2.2;
  if(source.name==='Naval Marine'&&/Port|Battery|Sea Fortress/.test(target.name))amount*=1.4;
@@ -355,7 +357,7 @@ function hit(s,target,amount,source,magical=false){
  if(target.hp<=0)defeat(s,target,source);
 }
 function defeat(s,target,source){
- onGearKill(s,source);
+ combatAward(s,source,target);onGearKill(s,source);
  if(target.campId){const camp=s.camps?.find(c=>c.id===target.campId);if(camp)camp.lastAttacker=source.owner;}
  if(target.id===s.primaryHall)s.defeated=true;
  if(source.owner===s.faction&&target.owner!==s.faction)s.enemiesDefeated=(s.enemiesDefeated||0)+1;

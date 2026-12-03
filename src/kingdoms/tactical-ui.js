@@ -10,7 +10,7 @@ export function installTactics({valley,get,select,setTool,hud,notify,action,plac
  let ids=[],groups={},pending='',gather=false,pin=null,hover=null,angle=0,signature='',ghost;
  const army=s=>[...s.units,...s.air,...(s.fleet||[])];
  const units=()=>army(get().s).filter(u=>ids.includes(u.id)&&u.owner===get().s.faction&&u.hp>0).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id))||[];
- const selectAll=list=>{ids=[...new Set(list)].slice(0,24);select(ids[0]??null);pending='';gather=false;hud();};
+ const selectAll=list=>{ids=[...new Set(list)];select(ids[0]??null);pending='';gather=false;hud();};
  const build=()=>{const d=catalog[get().tool];return d&&!['road','unit'].includes(d.kind);};
  function pos(x,z,y=.45){const p=new THREE.Vector3(x,y,z).project(valley.cam);return {x:(p.x+1)*innerWidth/2,y:(1-p.y)*innerHeight/2,visible:p.z>=-1&&p.z<=1};}
  function draw(){
@@ -48,7 +48,10 @@ export function installTactics({valley,get,select,setTool,hud,notify,action,plac
   const {s,tool}=get(),p={x:Math.round(x),z:Math.round(z)};
   if(build()){if(button===2)plan('cancel');else{pin=preview(p);bar();}return true;}
   if(tool)return false;
-  if(ids.length&&(button===2||pending)){const cmd=pending||'Move';const list=units(),squads=s.squads.filter(q=>q.members.length&&q.members.every(id=>ids.includes(id)));for(const q of squads)march(s,q,p.x,p.z);for(const u of list){const squad=squads.find(q=>q.members.includes(u.id));if(squad&&cmd==='Move'){u.tactic={kind:'Formation Move'};}else issue(s,u,cmd,p);}pending='';hud();return true;}
+  if(ids.length&&(button===2||pending)){const cmd=pending||'Move';const list=units();
+   const land=list.filter(u=>catalog[u.name].kind==='unit');
+   if(cmd==='Move'&&land.length>=15&&!s.squads.some(q=>land.every(u=>q.members.includes(u.id))))formSquad(s,land[0],'Column',land.map(u=>u.id));
+   const squads=s.squads.filter(q=>q.members.length&&q.members.every(id=>ids.includes(id)));for(const q of squads)march(s,q,p.x,p.z);for(const u of list){const squad=squads.find(q=>q.members.includes(u.id));if(squad&&cmd==='Move'){u.tactic={kind:'Formation Move'};}else issue(s,u,cmd,p);}pending='';hud();return true;}
   const u=s.air.find(u=>u.id===airId&&u.owner===s.faction)||[...s.units,...(s.fleet||[])].find(u=>u.owner===s.faction&&Math.hypot(u.x-x,u.z-z)<.8);
   if(u){const same=e?.timeStamp-(click.at??-1000)<350&&click.id===u.id;click.id=u.id;click.at=e?.timeStamp;
    if(same)selectAll(army(s).filter(v=>{const p=pos(v.x,v.z,v.y??.45);return v.owner===s.faction&&v.name===u.name&&p.visible&&p.x>=0&&p.y>=0&&p.x<=innerWidth&&p.y<=innerHeight;}).map(v=>v.id));

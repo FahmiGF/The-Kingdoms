@@ -1,3 +1,5 @@
+import {steerCrowd} from './CrowdControl.ts';
+import {navigation} from '../data/navigation.ts';
 import {roadBonus} from './RoadSystem.ts';
 import {path,advance,clearSegment,distance} from './Pathfinding.ts';
 import {catalog} from '../data/buildings.ts';
@@ -23,13 +25,13 @@ export function formSquad(s,leader,name,selection){
 export function march(s,q,x,z){
  const route=path(s,q.owner,q,{x,z});
  if(!route)return 'No walkable squad route';
- Object.assign(q,{route,goal:{x,z},version:s.navVersion});
+ Object.assign(q,{route,goal:{x,z},flowFacing:null,version:s.navVersion});
  return q.formation+' marching';
 }
 function offset(name,index,count){
  if(!index)return [0,0];
  if(name==='Wedge'){const rank=Math.ceil(index/2);return [rank*(index%2?-.7:.7),-rank*.75];}
- if(name==='Column')return [index%2*.68,-Math.floor(index/2)*.8];
+ if(name==='Column'){const width=count>=navigation.flowThreshold?Math.ceil(Math.sqrt(count)/2):2;return [(index%width-(width-1)/2)*.68,-Math.floor(index/width)*.8];}
  const width=Math.ceil(Math.sqrt(count)),spacing=name==='Loose'?1.6:name==='Shielded'?.75:1;
  return [((index%width)-Math.floor(width/2))*spacing,-(1+Math.floor(index/width))*spacing];
 }
@@ -38,6 +40,7 @@ export function projectSquads(s,dt){
   const units=q.members.map(id=>s.units.find(u=>u.id===id)).filter(u=>u&&available(u));
   q.members=units.map(u=>u.id);
   if(!units.length)continue;
+  if(q.goal&&units.length>=navigation.flowThreshold){steerCrowd(s,q,units,dt,offset);continue;}
   if(q.goal&&q.version!==s.navVersion){q.route=path(s,q.owner,q,q.goal)||[];q.version=s.navVersion;}
   const old={x:q.x,z:q.z};
   q.trail??=[old];

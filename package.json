@@ -6,7 +6,7 @@
   "description": "The Kingdoms RTS and Goblin Den sandbox",
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "test": "node tests/scenarios.js && node tests/kingdoms.js && node tests/expansion.js && node tests/overhaul.js && node tests/logistics.js && node tests/sea.js && node tests/air.js && node tests/command.js && node tests/rts.js && node tests/frontier.js && node tests/spells.js && node tests/economy.js && node tests/equipment.js",
+    "test": "node tests/scenarios.js && node tests/kingdoms.js && node tests/expansion.js && node tests/overhaul.js && node tests/logistics.js && node tests/sea.js && node tests/air.js && node tests/command.js && node tests/rts.js && node tests/frontier.js && node tests/spells.js && node tests/economy.js && node tests/equipment.js && node tests/phase2.js",
     "sim:balance": "node scripts/balance.mjs",
     "build": "npm run typecheck && node scripts/build.mjs",
     "typecheck": "tsc --noEmit"

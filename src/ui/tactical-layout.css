@@ -47,3 +47,4 @@ body.playing header {display:none}
 .building-tactics button {line-height:1;padding:1px 3px}
 #play:has(.building-selected) #mission {display:none}
 #play:has(#deck:not(:empty)) #realm:has(details){display:block;left:38%;bottom:34px;max-height:calc(var(--hud-height) - 34px)}
+#call-ins{position:relative;align-self:center;white-space:nowrap;padding:2px 4px;background:var(--surface)}#call-ins summary{cursor:pointer;color:#FFD166}#call-ins[open]{align-self:start;display:grid}

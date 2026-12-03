@@ -1,3 +1,5 @@
+import {navigationGrid} from './NavigationGrid.ts';
+import {navigation,unitRadius} from '../data/navigation.ts';
 import {catalog} from '../data/buildings.ts';
 import {solid,dirs,clearSegment,key,distance,radius} from './NavGrid.ts';
 export * from './NavGrid.ts';
@@ -5,6 +7,11 @@ export function path(s,owner,start,target){
  const cheapest=s.roadVersion?0.55:1;
  const tx=Math.round(target.x),tz=Math.round(target.z),sx=Math.round(start.x),sz=Math.round(start.z);
  if(solid(s,owner,tx,tz))return null;
+ const clearance=unitRadius(start.name);
+ if(distance(start,target)>navigation.clusterSize*1.5||clearance>=.5){
+  const route=navigationGrid(s,owner,clearance).route(start,target);
+  if(!route||!route.length||clearSegment(s,owner,start,route[0],undefined,clearance))return route;
+ }
  const startKey=key(sx,sz),goal=key(tx,tz),open=[],prev=new Map(),cost=new Map([[startKey,0]]);
  open.push({x:sx,z:sz,k:startKey,g:0,f:0});
  while(open.length){
@@ -78,7 +85,7 @@ export function advance(s,u,dt,speed){
  while(budget>0&&u.route.length){
   const p=u.route[0],d=distance(u,p),f=d?Math.min(1,budget/d):1;
   const next={x:u.x+(p.x-u.x)*f,z:u.z+(p.z-u.z)*f};
-  if(!clearSegment(s,u.owner,u,next)){u.route=[];u.version=-1;return;}
+  if(!clearSegment(s,u.owner,u,next,undefined,unitRadius(u.name))){u.route=[];u.version=-1;return;}
   Object.assign(u,next);budget-=d;if(f===1)u.route.shift();else break;
  }
 }
