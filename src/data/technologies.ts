@@ -1,3 +1,4 @@
+import {commandResearch} from './commandResearch.ts';
 export const branches = ["Stone & Fortification", "Military & Formations", "Science & Culture", "Economy & Logistics", "Exploration & Arcana", "Heroism & Myth"];
 
 const curriculum = [
@@ -56,6 +57,18 @@ for(const [name,era,rp,prerequisite] of [
  ['Propeller Engineering',4,110,'Early Aerodynamics'],['Flak',4,100,'Deep Mining'],['Bauxite Refining',5,130,'Deep Mining'],
  ['Jet Propulsion',5,175,'Propeller Engineering'],['SAM Guidance',5,155,'Flak']
 ])techs.push({name,era,rp,prerequisite,branch:1,keystone:false});
+for(const [name,era,rp,prerequisite,branch] of [
+ ['Hall of Generals',2,75,'Shrine of Legends',5],['Diplomatic Embassy',4,165,'Heraldry & Lore',2],
+ ['Customs Administration',3,115,'Currency & Markets',3],['Radar & Sonar',5,275,'Flak',0],
+ ['Phalanx Drill',3,110,'Basic Shieldcraft',1],['Coastal Sea Fortress',3,125,'Maritime Navigation',0]
+])techs.push({name,era,rp,prerequisite,branch,keystone:false});
+for(const [name,rp] of Object.entries({'Coastal Rafting':25,'Avian Taming':30,'Bronze Metallurgy':65,'Deep Mining':110,'Flak':185,'Jet Propulsion':320,'SAM Guidance':290,'Bauxite Refining':260,'Early Aerodynamics':135,'Propeller Engineering':195,'Naval Industrialization':310,'Iron Hulls & Rigging':140,'Global Broadcast':300}))techs.find(t=>t.name===name).rp=rp;
+for(const [name,title,era,column,rp] of commandResearch){
+ let t=techs.find(t=>t.name===name);
+ if(!t){const branch={Production:3,General:2,Defense:0,Offense:1}[column];const prerequisite=era>1?commandResearch.find(n=>n[2]===era-1&&n[3]===column)[0]:null;
+  t={name,era,branch,prerequisite,keystone:false};techs.push(t);}
+ Object.assign(t,{title,column,rp});
+}
 export const previousNames = new Map([
   ['Stone Torsion Tech', 'Stone Torsion'],
   ['Organized Formations', 'Stirrups & Cavalry'],

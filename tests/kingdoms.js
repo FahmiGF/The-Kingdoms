@@ -47,7 +47,10 @@ for(const f of Object.keys(factions)){
  const d=decode(JSON.stringify(s));assert.equal(d.victory,true);assert.ok(catalog['Aether Citadel']);
 }
 {
- const s=newGame();pact(s,'Humans','Pact');
+ const s=newGame(),scout=s.units.find(u=>u.owner===s.faction),home={x:scout.x,z:scout.z};
+ const neighbor=s.buildings.find(b=>b.owner==='Humans'&&b.name==='Town Hall');
+ order(s,scout,neighbor.x-2,neighbor.z);for(let i=0;i<300&&!s.contacts.includes('Humans');i++)tick(s,.1);
+ assert.match(pact(s,'Humans','Pact'),/Pact/);order(s,scout,home.x,home.z);
  const until=(predicate,label)=>{for(let i=0;i<30000;i++){if(predicate())return;tick(s,.1);}assert.fail(label);};
  function build(name,x,z){
   let result='';

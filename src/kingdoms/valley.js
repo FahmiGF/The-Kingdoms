@@ -1,3 +1,5 @@
+import {commandEffects} from '../render/CommandEffects.ts';
+import {animateBroadside,navalImpact} from '../render/NavalAnimSystem.ts';
 import {airVisible} from '../sim/AirNavLayer.ts';
 import {minerals} from '../data/resources.ts';
 import {animateAir,renderAirEffects} from '../render/AirAnimSystem.ts';
@@ -162,8 +164,8 @@ export class Valley{
    if(tall){part(this.box,0x6f624a,.36,h+.58,.27,.045,.8,.045);part(this.box,color,.51,h+.82,.27,.34,.25,.04);}
    if(['hall','tower','wonder'].includes(k)){const ring=new T.Mesh(new T.RingGeometry(4.95,5,64),new T.MeshBasicMaterial({color,transparent:true,opacity:.48,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.011;g.add(ring);g.userData.border=ring;}
   }
-  if(['air','airfield','mine'].includes(k)||d.naval||d.culture||d.v7||k==='sanctum'){const base=new T.Group();for(const child of [...g.children])base.add(child);g.add(base);g.userData.fallback=base;}
-  this.layer.add(g);if(['air','airfield','mine'].includes(k)||d.naval||d.hero||k==='unit'||d.culture||d.v7||k==='sanctum')this.assets.attach(o.name,g);return g;
+  if(['air','airfield','mine'].includes(k)||d.v10||d.naval||d.culture||d.v7||k==='sanctum'){const base=new T.Group();for(const child of [...g.children])base.add(child);g.add(base);g.userData.fallback=base;}
+  this.layer.add(g);if(['air','airfield','mine'].includes(k)||d.v10||d.naval||d.hero||k==='unit'||d.culture||d.v7||k==='sanctum')this.assets.attach(o.name,g);return g;
  }
  render(s,menu,now,selected){if(s!==this.state){this.state=s;this.panTarget=null;this.focus=s.seaMap?{x:s.buildings[0].x,z:s.buildings[0].z}:s.wave?{x:s.size>>1,z:s.size>>1}:{x:7,z:7};this.terrain(s);}
   const dt=Math.min(.05,(now-(this.lastNow||now))*.001);this.lastNow=now;
@@ -174,12 +176,14 @@ export class Valley{
 
   }
   this.wind.value=now*.001;
-  for(const d of this.dust){d.life-=dt;d.m.position.y+=dt*.22;d.m.scale.multiplyScalar(d.ring?1+dt*6:.97);if(d.life<=0){this.layer.remove(d.m);if(d.ring){d.m.geometry.dispose();d.m.material.dispose();}}}this.dust=this.dust.filter(d=>d.life>0);
+  for(const d of this.dust){d.life-=dt;d.m.position.y+=dt*.22;d.m.scale.multiplyScalar(d.ring?1+dt*6:.97);if(d.life<=0){this.layer.remove(d.m);if(d.ring||d.dispose){d.m.geometry.dispose();d.m.material.dispose();}}}this.dust=this.dust.filter(d=>d.life>0);
   if(this.terrainVersion!==s.terrainVersion||s.size>80&&this.chunk!==Math.round(this.focus.x/16)*16+','+Math.round(this.focus.z/16)*16){this.terrainVersion=s.terrainVersion;this.terrain(s);}this.menu=menu;this.visibility(s,menu);const ids=new Set();const wagons=s.caravans.filter(c=>Number.isFinite(c.x)&&(c.cargo||s.treaties[c.owner]==='Trade')).map(c=>({...c,name:'Market',caravan:true}));for(const o of [...s.buildings,...s.units,...(s.air||[]),...(s.fleet||[]),...wagons]){
    ids.add(o.id);let g=this.models.get(o.id);if(g&&catalog[o.name].kind==='wall'&&g.userData.navVersion!==s.navVersion&&g.userData.mask!==wallMask(s,o.x,o.z)){this.layer.remove(g);g=null;}
    if(!g){g=this.model(o);g.userData.birth=now;this.models.set(o.id,g);}
    g.userData.navVersion=s.navVersion;g.visible=!this.visibleCells||o.owner===s.faction||!!this.visibleCells[Math.round(o.z)*s.size+Math.round(o.x)];
    if(catalog[o.name].kind==='air'&&!airVisible(s,o,s.faction))g.visible=false;
+   if(o.owner!==s.faction&&o.hiddenUntil>s.time)g.visible=false;
+   if(o.owner!==s.faction&&s.reconUntil>s.time)g.visible=true;
    if(o.submerged&&!visibleShip(s,o,s.faction))g.visible=false;
    const squad=s.squads.find(q=>q.members[0]===o.id);
    if(squad && !g.userData.banner){
@@ -191,12 +195,17 @@ export class Valley{
    if(o.formation)g.rotation.y=Math.atan2(o.facingX||0,o.facingZ??1);
    g.position.set(o.x,0,o.z);if(g.userData.lamp)g.userData.lamp.visible=climate(s).light==='Night';let sy=o.ready>0?.25+.75*(1-o.ready/catalog[o.name].seconds):1;
    if(g.userData.door){const open=s.units.some(u=>(u.owner===o.owner||u.owner===s.faction&&s.treaties[o.owner]==='Alliance'||o.owner===s.faction&&s.treaties[u.owner]==='Alliance')&&Math.min(distance(u,o),distance(u,{x:o.x+1,z:o.z}))<1.5);g.userData.door.position.y+=((open?.95:0)-g.userData.door.position.y)*Math.min(1,dt*8);}
+   if(g.visible&&this.prefs?.effects!=='Low'&&o.hitAt!=null&&s.time-o.hitAt<.2&&g.userData.sparkAt!==o.hitAt){
+    g.userData.sparkAt=o.hitAt;const armored=o.formation==='Shielded'||catalog[o.name].armor>=6;
+    for(let i=0;i<4;i++){const a=i*1.9+o.id;this.dust.push({m:this.mesh(this.layer,this.rock,armored?0xffcf62:0xc15441,o.x+.22*Math.sin(a),(o.y||.6)+i*.06,o.z+.22*Math.cos(a),.035,.11,.035),life:.18});}
+   }
    if(this.prefs?.overlay!==false&&o.hitAt!=null&&g.visible&&g.userData.numberAt!==o.hitAt&&s.time-o.hitAt<.2){
     g.userData.numberAt=o.hitAt;const label=document.createElement('span');label.className='hit-number';
     const p=new T.Vector3(o.x,1.45,o.z).project(this.cam);label.textContent='−'+Math.round(o.lastHit);
     label.style.left=(p.x+1)*50+'%';label.style.top=(1-p.y)*50+'%';document.body.append(label);label.addEventListener('animationend',()=>label.remove(),{once:true});
    }
    if(g.userData.border)g.userData.border.visible=!!this.borders;
+   commandEffects(this,g,o,s);
    const rig=g.userData.rig;
    if(rig?.pennant){rig.pennant.scale.x=Math.min(1,(now-g.userData.birth)/650);rig.pennant.rotation.y=.15*Math.sin(now*.006);}
    if(rig?.sails)rig.sails.rotation.z=now*.0018;
@@ -226,7 +235,7 @@ export class Valley{
     g.rotation.y=o.heading;g.rotation.x=waves?.045*Math.sin(t*2.1):0;g.rotation.z=waves?.06*Math.cos(t*1.7):0;
     g.position.y=(o.submerged?-.32:.02)+(waves?.05*Math.sin(t*2):0);
     const recoil=Math.max(0,1-(s.time-(o.firedAt??-100))/.4);
-    g.rotation.z+=recoil*.16;if(o.name==='Copper War Ship'&&active)g.rotation.x+=.09;
+    animateBroadside(g,o,s.time,dt);if(o.name==='Copper War Ship'&&active)g.rotation.x+=.09;
     for(const sail of [rig?.sail0,rig?.sail1])if(sail){sail.userData.openHeight??=sail.scale.y;sail.scale.y+=(sail.userData.openHeight*(active?1:.32)-sail.scale.y)*Math.min(1,dt*4);}
     if(o.aim!=null)for(let j=0;j<3;j++){
      const turret=rig?.['turret'+j],barrel=rig?.['barrel'+j];if(!turret||!barrel)continue;
@@ -245,12 +254,15 @@ export class Valley{
   }for(const [id,g] of this.models)if(!ids.has(id)){if(g.userData.rig?.torso){g.userData.death??=now;const t=Math.min(1,(now-g.userData.death)/450);g.rotation.z=t*1.55;g.position.y=-t*.2;if(t<1)continue;}this.layer.remove(g);this.models.delete(id);}
   for(const g of this.oreGroups){
    const ore=g.userData.rig?.crystal0;
+   if(!g.userData.discovered&&(!this.visibleCells||this.visibleCells[Math.round(g.position.z)*s.size+Math.round(g.position.x)]))g.userData.discovered=true;g.visible=!!g.userData.discovered;
    if(ore){ore.material.emissive.copy(ore.material.color);ore.material.emissiveIntensity=.14+.19*(1+Math.sin(now*.002+g.position.x));}
   }
   renderAirEffects(this,s);
+  for(const shot of s.seaShots||[])if(!shot.splashShown&&shot.end-s.time<.12&&this.prefs?.effects!=='Low'){navalImpact(this,shot,s);shot.splashShown=true;}
   const live=new Set();for(const shot of [...(s.shots||[]),...(s.seaShots||[]).filter(p=>p.start<=s.time).map(p=>({...p,kind:p.name,height:p.name==='Submarine'?.02:p.name==='Copper Bomber Ship'?3.5:.85}))]){
    live.add(shot.id);let g=this.projectiles.get(shot.id);
-   if(!g){g=new T.Group();const stone=['Stone Catapult','Copper Bomber Ship','Battleship'].includes(shot.kind);
+   if(!g){g=new T.Group();const spell=/Mage|Druid|Warlock|Thor|Thunderbird/.test(shot.kind);if(spell){this.mesh(g,this.rock,0x76cdff,0,0,0,.16,.16,.16);}
+    const stone=spell||['Armored Tank','Stone Catapult','Copper Bomber Ship','Battleship'].includes(shot.kind);
     this.mesh(g,stone?this.rock:this.box,shot.kind==='Copper Bomber Ship'?0xffa242:stone?0x685c4e:['Gilgamesh','Odin'].includes(shot.kind)?0xffc446:0xa87944,0,0,0,stone?.19:.035,stone?.19:.035,stone?.19:.44);
     if(!stone){this.mesh(g,this.cone,0xc0b595,0,0,.23,.056,.14,.056).rotation.x=Math.PI/2;this.mesh(g,this.box,0xe5ce9e,0,0,-.2,.09,.025,.12);}
     if(shot.kind==='Aircraft Carrier'){this.mesh(g,this.box,0x79989d,0,0,0,.8,.06,.16);this.mesh(g,this.box,0x536f75,0,.04,-.2,.3,.04,.12);}
@@ -259,13 +271,14 @@ export class Valley{
     this.layer.add(g);this.projectiles.set(shot.id,g);
    }
    const p=arc(shot,s.time);const y=shot.kind==='Submarine'?.04:shot.kind==='Aircraft Carrier'?p.y+1.5:p.y;g.position.set(p.x,y,p.z);g.lookAt(p.x+p.dx,y+(shot.kind==='Submarine'?0:p.dy),p.z+p.dz);g.userData.trail.visible=!shot.impact&&this.prefs?.effects!=='Low';
-   if(shot.impact&&!g.userData.landed){g.userData.landed=true;const dust=this.mesh(this.layer,this.rock,0xbfa47e,p.x,.14,p.z,.18,.12,.2);this.dust.push({m:dust,life:.24});if(shot.kind==='Stone Catapult'){this.shake=now+100;const ring=new T.Mesh(new T.RingGeometry(.3,.38,20),new T.MeshBasicMaterial({color:0xc9ae85,transparent:true,opacity:.6,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.05,p.z);this.layer.add(ring);this.dust.push({m:ring,life:.35,ring:true});}}
+   if(shot.impact&&!g.userData.landed){g.userData.landed=true;const dust=this.mesh(this.layer,this.rock,0xbfa47e,p.x,.14,p.z,.18,.12,.2);this.dust.push({m:dust,life:.24});if(/Catapult|Armored Tank|Mage|Druid|Thunderbird|Thor/.test(shot.kind)){this.shake=now+100;const ring=new T.Mesh(new T.RingGeometry(.3,.38,20),new T.MeshBasicMaterial({color:0xc9ae85,transparent:true,opacity:.6,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.05,p.z);this.layer.add(ring);this.dust.push({m:ring,life:.35,ring:true});}}
   }
   for(const [id,g] of this.projectiles)if(!live.has(id)){g.userData.trail.material.dispose();this.layer.remove(g);this.projectiles.delete(id);}
   const obj=[...(s.air||[]),...(s.fleet||[]),...s.units,...s.buildings].find(v=>v.id===selected);this.selection.visible=!!obj&&!menu;if(obj)this.selection.position.set(obj.x,.04,obj.z);
-  const x=menu?s.size*.48:this.focus.x,z=menu?s.size*.46:this.focus.z,a=menu?.48+Math.sin(now*.00008)*.3:.65,zoom=menu?10.7:this.zoom,aspect=innerWidth/innerHeight;
+  this.dipBlend=(this.dipBlend||0)+((this.diplomacy?1:0)-(this.dipBlend||0))*(1-Math.exp(-dt*7));
+  const x=menu?s.size*.48:this.focus.x,z=menu?s.size*.46:this.focus.z,a=menu?.48+Math.sin(now*.00008)*.3:.65,zoom=menu?10.7:this.zoom*(1+.35*this.dipBlend),aspect=innerWidth/innerHeight;
   if(s.seaMap){if(!this.sun.target.parent)this.scene.add(this.sun.target);this.sun.target.position.set(x,0,z);this.sun.position.set(x-14,32,z+12);}else{this.sun.target.position.set(0,0,0);this.sun.position.set(-14,32,12);}
-  this.cam.position.set(x+27*Math.sin(a),menu?17:25,z+27*Math.cos(a));this.cam.lookAt(x+(this.shake>now?.045*Math.sin(now):0),0,z);Object.assign(this.cam,{left:-zoom*aspect,right:zoom*aspect,top:zoom,bottom:-zoom});this.cam.updateProjectionMatrix();
+  this.cam.position.set(x+27*Math.sin(a),menu?17:25-6*this.dipBlend,z+27*Math.cos(a));this.cam.lookAt(x+(this.shake>now?.045*Math.sin(now):0),0,z);Object.assign(this.cam,{left:-zoom*aspect,right:zoom*aspect,top:zoom,bottom:-zoom});this.cam.updateProjectionMatrix();
   const night=!menu&&climate(s).light==='Night';this.scene.fog.density=!menu&&climate(s).weather==='Mist'?.015:.0035;this.sun.color.setHex(night?0x9ab8df:0xffe1ae);this.scene.background.setHex(night?0x536479:0x7896a0);
   this.sun.intensity=this.prefs?.lighting===false?1:menu?1.05:.85+.36*Math.cos(s.time*Math.PI/60);this.screenPixels.value.set(this.r.domElement.width,this.r.domElement.height);
   if(s.seaMap&&this.prefs.reflections!=='Off'&&now-this.reflectionTime>180){

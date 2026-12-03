@@ -47,6 +47,8 @@ export function fundResearch(s) {
   for (const project of active.filter(p=>p.remaining<=0.000001)) {
    s.projects.splice(s.projects.indexOf(project),1);
    s.tech.push(project.name);
+   if(project.name==='Surface Panning'){s.stock.Cu+=20;s.stock.G+=15;}
+   if(project.name==='Envoys & Treaties')for(const f of s.contacts||[])s.relations[f]=Math.min(100,s.relations[f]+10);
    if (!s.seen.includes(project.name)) s.seen.push(project.name);
    s.score += 2;
    s.news = project.name+' researched';

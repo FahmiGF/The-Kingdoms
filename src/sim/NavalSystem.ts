@@ -1,3 +1,5 @@
+import {attackSound} from '../audio/CombatSound.ts';
+import {shipCap,built,leads} from '../data/command.ts';
 import {catalog} from '../data/buildings.ts';
 import {grantHeroXP} from '../kingdoms/heroes.js';
 import {ships,dockNames} from '../data/ships.ts';
@@ -7,7 +9,7 @@ const completed=(b)=>!b.ready&&b.hp>0;
 export const ports=(s,owner)=>s.buildings.filter(b=>b.owner===owner&&completed(b)&&['Maritime Port','Modern Naval Base'].includes(b.name));
 export const seaTradeOpen=s=>s.era>=2&&ports(s,s.faction).some(b=>b.name==='Maritime Port');
 export function visibleShip(s,u,owner){
- return !u.submerged||u.owner===owner||[...s.fleet,...s.buildings].some(v=>v.owner===owner&&completed(v)&&['Destroyer','Modern Naval Base','Radar Watchpost'].includes(v.name)&&dist(u,v)<=14);
+ return !u.submerged||s.reconUntil>s.time&&owner===s.faction||s.buildings.some(b=>b.owner===owner&&completed(b)&&b.name==='Radar & Early-Warning Outpost'&&dist(b,u)<=18)||u.owner===owner||[...s.fleet,...s.buildings].some(v=>v.owner===owner&&completed(v)&&['Destroyer','Modern Naval Base','Radar Watchpost'].includes(v.name)&&dist(u,v)<=14);
 }
 export function coastalSite(s,d,x,z){
  if(!s.seaMap||x<1||z<1||x>=s.size-1||z>=s.size-1||s.navgrid[x+','+z]||[...s.fleet,...s.units].some(v=>Math.abs(x-v.x)<.73&&Math.abs(z-v.z)<.73))return false;
@@ -16,13 +18,13 @@ export function coastalSite(s,d,x,z){
  return (cell==='s'||cell==='d'&&d.name==='Modern Naval Base')&&near.some(p=>seaCell(s,p.x,p.z)==='l')&&s.buildings.some(b=>b.owner===s.faction&&completed(b)&&dist(b,{x,z})<=9);
 }
 export function commission(s,name,owner,p){
- const d=ships[name];if(!d||!navigable(s,d,p.x,p.z)||s.fleet.filter(u=>u.owner===owner&&u.name===name).length>=(d.cap||Infinity))return null;
- const u={id:s.next++,name,owner,x:p.x,z:p.z,hp:d.hp,cool:0,route:[],passengers:[],heading:0};s.fleet.push(u);return u;
+ const d=ships[name];if(!d||!navigable(s,d,p.x,p.z)||s.fleet.filter(u=>u.owner===owner&&u.name===name).length>=shipCap(s,d,owner))return null;
+ const u={id:s.next++,name,owner,x:p.x,z:p.z,hp:d.hp*(leads(s,'Admiral Yi Sun-sin',owner)?1.2:1),hull:leads(s,'Admiral Yi Sun-sin',owner)?1.2:1,plating:built(s,'Drydock & Naval Arsenal',owner)?1.15:1,cool:0,route:[],passengers:[],heading:0};s.fleet.push(u);return u;
 }
 export function launchShip(s,name,baseId){
  const d=ships[name],base=s.buildings.find(b=>b.id===baseId&&completed(b)&&b.owner===s.faction);
  if(!d||d.summoned||!base||base.name!==dockNames[d.era-1]||s.era<d.era)return 'Select the required completed shipyard';
- if(s.fleet.filter(u=>u.owner===s.faction&&u.name===name).length>=(d.cap||Infinity))return 'Faction ship cap reached';
+ if(s.fleet.filter(u=>u.owner===s.faction&&u.name===name).length>=shipCap(s,d,s.faction))return 'Faction ship cap reached';
  if(d.cargo&&s.fleet.filter(u=>u.owner===s.faction&&ships[u.name].cargo).length>=ports(s,s.faction).length*2)return 'Merchant berths occupied';
  const p=neighbors(base).find(p=>navigable(s,d,p.x,p.z)&&s.fleet.every(v=>dist(v,p)>.55));
  if(!p)return 'Clear the launching berth';
@@ -46,6 +48,10 @@ export function voyage(s,u,dest){
 export function shipCommand(s,u,action){
  if(!u||u.owner!==s.faction)return 'Select a friendly ship';
  const d=ships[u.name];
+ if(action==='refit'&&['Galleon Ship','Battleship'].includes(u.name)&&!u.refit&&s.buildings.some(b=>completed(b)&&b.owner===u.owner&&b.name==='Drydock & Naval Arsenal'&&dist(b,u)<=4)){
+  if(!s.free&&s.stock.I<40)return 'Requires 40 Iron';if(!s.free)s.stock.I-=40;u.refit=true;u.plating=(u.plating||1)*1.15;return 'Armor refit complete';}
+ if(action==='captain'&&d.cargo&&!u.captain){const unit=s.units.find(p=>p.name==='Escort Merchant Captain'&&p.owner===u.owner&&!p.escort&&dist(p,u)<3);if(!unit)return 'Bring an Escort Merchant Captain alongside';
+  u.captain=unit;s.units=s.units.filter(p=>p!==unit);return 'Merchant captain aboard';}
  if(action==='dive'&&u.name==='Submarine'){u.submerged=!u.submerged;return u.submerged?'Submerged':'Surfaced';}
  if(action==='explore'&&u.name==='Caravel Explorer'&&!u.expedition&&ports(s,s.faction).some(b=>dist(b,u)<4)){u.expedition=s.time+96;u.route=[];return 'Outer-sea expedition launched';}
  if(action==='embark'&&d.berths){
@@ -56,7 +62,7 @@ export function shipCommand(s,u,action){
  if(action==='land'&&u.passengers.length){
   const beach=neighbors({x:Math.round(u.x),z:Math.round(u.z)}).find(p=>seaCell(s,p.x,p.z)==='l'&&!s.navgrid[p.x+','+p.z]&&s.units.every(v=>dist(v,p)>.6));
   if(!beach)return 'Sail alongside a clear beach';
-  const unit=u.passengers.shift();if(u.name==='Amphibious Assault Craft')unit.smokeUntil=s.time+5;Object.assign(unit,beach,{route:[],goal:null,breach:null});s.units.push(unit);return unit.name+' landed';
+  const unit=u.passengers.shift();if(leads(s,'Gajah Mada',unit.owner))unit.shockUntil=s.time+8;if(u.name==='Amphibious Assault Craft')unit.smokeUntil=s.time+5;Object.assign(unit,beach,{route:[],goal:null,breach:null});s.units.push(unit);return unit.name+' landed';
  }
  return 'Command unavailable';
 }
@@ -69,7 +75,7 @@ function deliver(s,u){
  if(!c.returning){c.returning=true;u.route=berth(s,u,home)||[];return;}
  const light=s.buildings.some(b=>b.owner===u.owner&&completed(b)&&b.name==='Coastal Lighthouse'&&dist(b,home)<=12);
  const bonus=s.guildTrips>0?1.25:1;if(s.guildTrips>0)s.guildTrips--;
- const gold=Math.round(c.amount*1.2*1.35*(light?1.1:1)*(s.tailwind>s.time?1.4:1)*bonus);
+ const gold=Math.round(c.amount*(s.lead==='Gajah Mada'?1.25:1)*(u.captain?1.2:1)*1.2*1.35*(light?1.1:1)*(s.tailwind>s.time?1.4:1)*bonus);
  s.stock.G+=gold;s.stock.I+=Math.floor(c.amount*.05);delete u.trade;s.news='Sea merchant returned with '+gold+' Gold';
 }
 function fleetOrders(s,u){
@@ -96,7 +102,7 @@ export function navyTick(s,dt,hostile,hit,spawn){
  if(s.seaMap==='The Abyssal Ring Sea')s.squall=s.time%240>205;
  for(const b of s.buildings.filter(completed)){
   if(b.name==='Tribal Landing'&&b.owner===s.faction)s.stock.F+=2*dt;
-  if(b.name==='Maritime Port'||b.name==='Modern Naval Base')for(const u of s.fleet)if(u.owner===b.owner&&dist(u,b)<3)u.hp=Math.min(ships[u.name].hp,u.hp+15*dt*(s.shelter>s.time?1.25:1));
+  if(b.name==='Maritime Port'||b.name==='Modern Naval Base')for(const u of s.fleet)if(u.owner===b.owner&&dist(u,b)<3)u.hp=Math.min(ships[u.name].hp*(u.hull||1),u.hp+15*dt*(s.buildings.some(a=>completed(a)&&a.name==='Drydock & Naval Arsenal'&&a.owner===b.owner&&dist(a,b)<=4)?2:1)*(s.shelter>s.time?1.25:1));
  }
  s.seaShots??=[];
  const coastalFire=[...s.units,...s.buildings].filter(v=>completed(v)&&catalog[v.name]?.range>2&&catalog[v.name].attack>0&&v.cool<=0&&s.fleet.some(u=>hostile(s,v.owner,u.owner)&&visibleShip(s,u,v.owner)&&dist(u,v)<=catalog[v.name].range));
@@ -104,6 +110,8 @@ export function navyTick(s,dt,hostile,hit,spawn){
   const d=ships[u.name],battery=!d;
   if(u.expedition){if(u.expedition<=s.time){delete u.expedition;s.rp+=60;if(!s.relics.includes('Sunken Astrolabe'))s.relics.push('Sunken Astrolabe');}else continue;}
   if(d){
+   if(u.stunnedUntil>s.time)continue;
+   if(u.craneStation){const route=seaPath(s,u,{x:Math.round(u.craneStation.x),z:Math.round(u.craneStation.z)});if(route)u.route=route;delete u.craneStation;}
    if(hostile(s,u.owner,s.faction)&&!u.route.length&&s.time>=(u.nextOrders||0)){
     u.nextOrders=s.time+12;fleetOrders(s,u);
    }
@@ -111,7 +119,7 @@ export function navyTick(s,dt,hostile,hit,spawn){
    const moving=u.route.length>0;
    if(!u.trade||seaTradeOpen(s)){
     const light=s.buildings.some(b=>b.name==='Coastal Lighthouse'&&completed(b)&&b.owner===u.owner&&dist(b,u)<12);
-    sail(s,u,dt*(u.grossUntil>s.time?.85:1)*(s.squall&&!u.submerged?.82:1)*((u.submerged?3.6:d.speed)+(light?1:0))*(u.trade&&s.tailwind>s.time?1.4:1));
+    sail(s,u,dt*(u.owner===s.faction&&s.windCallUntil>s.time?1.35:1)*(u.grossUntil>s.time?.85:1)*(s.squall&&!u.submerged?.82:1)*((u.submerged?3.6:d.speed)+(light?1:0)+(u.oathUntil>s.time?2:0))*(u.trade&&s.tailwind>s.time?1.4:1));
     if(u.trade&&!u.route.length)deliver(s,u);
    }
    if(u.waveUnit&&!u.landed&&spawn&&!u.route.length){
@@ -123,33 +131,33 @@ export function navyTick(s,dt,hostile,hit,spawn){
    }
    if(u.name==='Raft'&&!moving&&u.owner===s.faction)s.stock.F+=dt*.4;
   }
-  if(d||u.name==='Sea Fortress')u.cool-=dt;if(u.cool>0||d&&!d.attack)continue;
+  if(d||u.name==='Sea Fortress')u.cool-=dt;if(u.cool>0||d&&!d.attack&&!u.captain)continue;
   const gun=battery&&u.name!=='Sea Fortress'?catalog[u.name]:null;
-  const enemies=[...s.fleet,...(battery?[]:[...s.buildings,...s.units])].filter(v=>hostile(s,u.owner,v.owner)&&(!v.submerged||visibleShip(s,v,u.owner))&&dist(u,v)<=(d?.range||gun?.range||13));
+  const enemies=[...s.fleet,...(battery?[]:[...s.buildings,...s.units])].filter(v=>!(v.hiddenUntil>s.time)&&hostile(s,u.owner,v.owner)&&(!v.submerged||visibleShip(s,v,u.owner))&&dist(u,v)<=(d?.range||gun?.range||(u.captain?4:13)));
   const target=enemies.sort((a,b)=>dist(u,a)-dist(u,b))[0];if(!target)continue;
   const aura=s.fleet.some(v=>v.owner===u.owner&&v.name==='Galleon Ship'&&dist(v,u)<=8);
-  let damage=(d?.attack||gun?.attack||44)*(aura?1.15:1);
+  let damage=((d?.attack||gun?.attack||0)+(u.captain?catalog['Escort Merchant Captain'].attack:0)||44)*(aura?1.15:1)*(u.craneUntil>s.time?1.35:1)*(u.hiddenUntil>s.time&&Math.sin(target.heading||0)*(u.x-target.x)+Math.cos(target.heading||0)*(u.z-target.z)<=0?1.4:1);
   if(u.name==='Sea Fortress'&&ships[target.name])damage*=1.75;
   if(u.name==='Destroyer'&&target.name==='Submarine')damage*=2.5;
   if(u.name==='Submarine'&&['Battleship','Galleon Ship','Modern Cargo Freighter'].includes(target.name))damage*=2;
   if(u.name==='Copper War Ship'&&dist(u,target)<2)damage*=1.9;
   if(u.name==='Copper Bomber Ship'&&(['Maritime Port','Sea Fortress'].includes(target.name)||enemies.filter(v=>dist(v,target)<2.8).length>=3))damage*=2.5;
-  if(u.grossUntil>s.time&&(Math.imul(s.next+Math.floor(s.time*10),2654435761)>>>0)%5===0){u.cool=d?.period||gun?.period||2.2;continue;}
+  if(u.grossUntil>s.time&&(Math.imul(s.next+Math.floor(s.time*10),2654435761)>>>0)%5===0){u.cool=(d?.period||gun?.period||2.2)/(u.oathUntil>s.time?1.3:1);continue;}
   for(let i=0;i<(d?.salvo||1);i++)s.seaShots.push({id:s.next++,owner:u.owner,name:u.name,x:u.x,z:u.z,tx:target.x,tz:target.z,target:target.id,damage,start:s.time+i*.07,end:s.time+.25+dist(u,target)/16+i*.07});
-  u.firedAt=s.time;u.aim=Math.atan2(target.x-u.x,target.z-u.z);u.cool=d?.period||gun?.period||2.2;
+  attackSound(s,u);u.firedAt=s.time;u.aim=Math.atan2(target.x-u.x,target.z-u.z);u.cool=(d?.period||gun?.period||2.2)/(u.oathUntil>s.time?1.3:1);
  }
  for(const shot of s.seaShots.filter(p=>p.end<=s.time)){
-  const splash=ships[shot.name]?.splash||0;
+  const splash=(ships[shot.name]?.splash||0)*(shot.name==='Copper Bomber Ship'&&built(s,'Munitions & Oil Workshop',shot.owner)?1.15:1);
   for(const v of [...s.fleet,...s.buildings,...s.units]){
    if(!hostile(s,shot.owner,v.owner)||!(v.id===shot.target||splash&&Math.hypot(v.x-shot.tx,v.z-shot.tz)<=splash))continue;
    if(!ships[v.name]){hit(s,v,shot.damage,shot);continue;}
    if(s.avoidSector&&dist(v,s.avoidSector)<10&&v.owner===s.faction&&(Math.imul(shot.id,2654435761)>>>0)%10===0)continue;
-   let damage=shot.damage;
+   let damage=shot.damage*(v.hull===1.2&&shot.name==='Copper Bomber Ship'?.8:1);
    if(v.name==='Iron Plated War Ship'&&['Sea Fortress','Medium Ship','Copper War Ship','Wooden Tiny Boat'].includes(shot.name))damage*=.7;
    if(v.name==='Wooden Plated Copper Boat'&&['Wooden Tiny Boat','Copper Bomber Ship'].includes(shot.name))damage*=.8;
    if(shot.name==='Aircraft Carrier'&&s.fleet.some(a=>a.name==='Cruiser'&&a.owner===v.owner&&dist(v,a)<=8))damage*=.6;
    const armor=s.fleet.some(a=>a.name==='Galleon Ship'&&a.owner===v.owner&&dist(v,a)<=8)?1.15:1;
-   v.hp-=Math.max(1,damage-(shot.name==='Submarine'?0:ships[v.name].armor*armor));
+   v.hp-=Math.max(1,damage-(shot.name==='Submarine'?0:ships[v.name].armor*armor*(v.plating||1)*(v.craneUntil>s.time?1.3:1)*(s.reconUntil>s.time&&v.owner!==s.faction?.75:1)));
    if(v.hp<=0)sinkShip(s,v);
   }
  }

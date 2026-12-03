@@ -71,11 +71,11 @@ export function updateTrade(s,dt){
   const guards=s.units.filter(u=>u.escort===c.id);c.escorts=guards.map(u=>u.id);
   if(Math.floor(s.time)!==Math.floor(s.time-dt))for(const u of guards)u.route=path(s,u.owner,u,c)||[];
   const raid=s.units.some(u=>s.treaties[u.owner]==='War'&&distance(u,c)<2);
-  if(raid&&!guards.some(u=>distance(u,c)<3))c.loss=Math.min(1,(c.loss||0)+dt*.12);
+  if(raid&&s.lead!=='Genghis Khan'&&!guards.some(u=>distance(u,c)<3))c.loss=Math.min(1,(c.loss||0)+dt*.12);
   if(distance(c,goal)>.12)continue;
   if(c.outbound){c.outbound=false;c.route=[];continue;}
   const guildBonus=s.guildTrips>0?1.25:1;if(s.guildTrips>0)s.guildTrips--;
-  const gain=Math.round(guildBonus*10*prices[c.cargo]*2*1.3*(c.paved?1.15:1)*(s.units.some(h=>h.name==='Quetzalcoatl'&&h.owner===s.faction)?1.25:1)*(1+.1*(s.future?.['Global Trade Consortium']||0))*(1-(c.loss||0)));
+  const gain=Math.round((s.lead==='Gajah Mada'?1.25:1)*(guards.some(u=>u.name==='Escort Merchant Captain')?1.2:1)*guildBonus*10*prices[c.cargo]*2*1.3*(c.paved?1.15:1)*(s.units.some(h=>h.name==='Quetzalcoatl'&&h.owner===s.faction)?1.25:1)*(1+.1*(s.future?.['Global Trade Consortium']||0))*(1-(c.loss||0)));
   if(c.owner==='Dwarves'&&!c.loss&&!s.dwarfGrudge)s.relations.Dwarves=Math.min(100,s.relations.Dwarves+5);
   if(c.loss&&c.owner==='Dwarves')s.dwarfGrudge=true;
   s.stock.G+=gain;s.stock[profile(c.owner).surplus]+=Math.round(5*(1-(c.loss||0)));s.news=c.owner+' caravan returned · '+gain+' Gold';s.history.unshift(s.news);s.history.length=Math.min(12,s.history.length);

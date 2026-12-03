@@ -3,6 +3,7 @@ import bpy
 import json
 import math
 import re
+import sys
 import subprocess
 from pathlib import Path
 
@@ -32,9 +33,12 @@ stone = material("Limestone", (.61,.54,.38))
 roof = material("Patinated bronze", (.12,.32,.31))
 manifest_file = OUT / "manifest.json"
 manifest = {k:v for k,v in json.loads(manifest_file.read_text()).items() if v.startswith(("naval/", "air/"))} if manifest_file.exists() else {}
+command_only="--command" in sys.argv
+if command_only: manifest=json.loads(manifest_file.read_text())
 for entry in catalog:
+    if command_only and not entry.get("v10"): continue
     unit = entry["kind"] == "unit"
-    if not unit and not (entry.get("culture") or entry.get("v7") or entry.get("kind")=="sanctum"):
+    if not unit and not (entry.get("culture") or entry.get("v7") or entry.get('v10') or entry.get("kind")=="sanctum"):
         continue
     name = entry["name"]
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
@@ -58,7 +62,12 @@ for entry in catalog:
         items.append(obj)
         return obj
     root = node("root")
-    if unit:
+    if name=="Armored Tank":
+        node("hull",root,(0,0,.31),(.72,1.16,.36),iron)
+        for side in [-1,1]: node("track"+str(side),root,(side*.38,0,.18),(.22,1.22,.28),cloth)
+        turret=node("turret",root,(0,-.08,.55),(.52,.52,.28),roof)
+        node("barrel",turret,(0,-.43,.05),(.07,.7,.07),iron)
+    elif unit:
         mounted = any(k in name for k in ["Knight","Rider","Mars","Guan Yu","Horse Archer","Steppe Lancer","Noyan"])
         z = .45 if mounted else 0
         if mounted:
@@ -146,6 +155,19 @@ for entry in catalog:
             node("chimney",root,(.26,0,.79),(.14,.16,.44),wood)
         elif name=="Storyteller's Hearth":
             node("brazier",root,(0,-.4,.22),(.28,.24,.27),gold,True)
+    if entry.get('v10') and unit and name!="Armored Tank":
+        if name=="Standard Bearer":
+            node("standard",root,(.28,0,.93),(.04,.04,1.52),wood)
+            node("banner",root,(.51,0,1.46),(.48,.035,.32),cloth)
+        if name=="Field Medic": node("medicineBag",root,(.22,0,.43),(.26,.19,.25),wood)
+        if entry.get('hero'):
+            i=[v['name'] for v in catalog if v.get('hero') and v.get('v10')].index(name)
+            node("crest",head,(0,.02,.16),(.12+i%3*.03,.15,.16+(i%4)*.035),gold,True)
+    if entry.get('v10') and not unit:
+        node("sign",root,(0,-.345,.54),(.40,.04,.16),gold)
+        if 'Radar' in name: node("dish",root,(0,0,.94),(.46,.12,.39),iron,True)
+        elif 'Foundry' in name or 'Workshop' in name: node("stack",root,(.22,0,.88),(.16,.17,.56),wood)
+        else: node("pennant",root,(.27,0,.87),(.26,.03,.22),cloth)
     bpy.ops.object.select_all(action='DESELECT')
     for obj in items:
         obj.select_set(True)
@@ -156,7 +178,7 @@ for entry in catalog:
         export_yup=True,export_draco_mesh_compression_enable=True)
     manifest[name] = str(target.relative_to(OUT)).replace("\\","/")
     root.location.x = len(manifest)*2
-source=ROOT/"assets/source/Kingdoms.blend"
+source=ROOT/"assets/source"/("Command.blend" if command_only else "Kingdoms.blend")
 source.parent.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(source),compress=True)
 (OUT/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")

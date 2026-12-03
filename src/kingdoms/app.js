@@ -1,3 +1,11 @@
+import {commanderModal,earned} from '../ui/CommanderSelectionModal.tsx';
+import {techModal,filterTree} from '../ui/TechTreeModal.tsx';
+import {diplomacyModal} from '../ui/DiplomacyModal.tsx';
+import {chooseLeader} from '../sim/CommandSystem.ts';
+import {newHeroProgress} from './heroes.js';
+const commandView={group:'All',name:'Admiral Yi Sun-sin'},treeView={domain:'All Unified Tree',search:''},dipView={sort:'rank',dir:1,quick:false,unknown:false};
+let leaderRecord={};try{leaderRecord=JSON.parse(localStorage.getItem('kingdoms.leaders')||'{}')||{};}catch{}
+let medals=[];try{medals=JSON.parse(localStorage.getItem('kingdoms.medals')||'[]');if(!Array.isArray(medals))medals=[];}catch{}
 import {airUnits,hangars} from '../data/airUnits.ts';
 import {recruitAir,flyTo,airlift} from '../sim/AirNavLayer.ts';
 import {smeltBronze} from '../sim/MapGenerator.ts';
@@ -41,7 +49,7 @@ import {readSlot,writeSlot,decode} from './saves.js';
 import {cells} from './navigation.js';
 import {btn,esc,stats,content} from './panels.js';
 const $=id=>document.getElementById(id);
-let techSignature="";
+let techSignature="",dipSignature='';
 let s=null,playing=false,section='',selected=null,tool='',cat='All',speed=1,keys=[],hint='',last=0,auto=0,ui=0,timer;
 const demo=newGame({mode:'Sandbox',size:32,free:true,era:5,opponents:2});
 for(let x=9;x<=20;x++)for(const z of [10,18])if(x!==14&&x!==15)place(demo,'Stone Wall',x,z);
@@ -51,7 +59,7 @@ const valley=new Valley($('valley'),clickMap);
 valley.configure(prefs);
 document.body.dataset.animation=prefs.animation;
 document.body.classList.toggle('upscale',prefs.upscale);
-for(const key of ['master','music','sfx'])audio.set(key,prefs[key]/100);
+for(const key of ['master','music','sfx','ambient','ui','voice'])audio.set(key,prefs[key]/100);
 audio.set('muted',prefs.muted);
 valley.isRoad=()=>playing&&catalog[tool]?.kind==='road';
 valley.paint=(from,to,commit)=>{const points=lPath(from,to),plan=roadPlan(s,tool,points,commit);valley.previewRoad(commit?[]:points,!!plan.tiles);notify(plan.message);if(commit)hud();};
@@ -59,15 +67,18 @@ valley.paint=(from,to,commit)=>{const points=lPath(from,to),plan=roadPlan(s,tool
 function recent(){try{return decode(readSlot('recent'));}catch{return null;}}
 function notify(text){if(!text)return;$('notice').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('notice').textContent='',3000);if($('feedback'))$('feedback').textContent=text;}
 function save(id='recent'){try{writeSlot(id,s);return true;}catch{notify('Storage unavailable. Export JSON to keep this game.');return false;}}
-function close(){for(const k of ['--event-x','--event-y','--tail-x'])$('panel').style.removeProperty(k);if(section==='story'&&s?.story)s.story.deferred=true;$('panel').removeAttribute('data-panel');router.close();section='';if($('panel').open)$('panel').close();$('tooltip').hidden=true;}
-function panel(id){const [title,html]=id==='airfield'?airfieldPanel():id==='settings'?settingsModal(prefs):id==='story'?eventModal(s):id==='fleet'?fleetPanel(s,s.buildings.find(b=>b.id===selected),btn):id==='trade'?tradeModal(s,tradeTab,btn,esc):id==='events'?eventPanel():content(id,s,['index','saves'].includes(id)?recent():null);section=id;$('panel').dataset.panel=id;router.panel(id);$('title').textContent=title;$('overline').textContent=playing?s.faction+' / '+eras[s.era-1]:'The Kingdoms / War Camp';$('body').innerHTML=html+'<p id="feedback" aria-live="polite"></p>';if(!$('panel').open)$('panel').showModal();if(id==='multi')lobbyPulse();if(id==='audio')document.querySelectorAll('[data-mix]').forEach(el=>el.value=audio.settings[el.dataset.mix]);}
+function close(){document.querySelector('.tree-scroll')?._linksObserver?.disconnect();valley.diplomacy=false;for(const k of ['--event-x','--event-y','--tail-x'])$('panel').style.removeProperty(k);if(section==='story'&&s?.story)s.story.deferred=true;$('panel').removeAttribute('data-panel');router.close();section='';if($('panel').open)$('panel').close();$('tooltip').hidden=true;}
+function panel(id){document.querySelector('.tree-scroll')?._linksObserver?.disconnect();valley.diplomacy=id==='diplomacy';const treeScroll=id==='tech'&&section==='tech'?document.querySelector('.tree-scroll')?.scrollTop||0:0;const [title,html]=id==='commander'?commanderModal(s,commandView,medals,content('commander',s)[1],leaderRecord):id==='tech'?techModal(s,treeView):id==='diplomacy'?diplomacyModal(s,dipView):id==='airfield'?airfieldPanel():id==='settings'?settingsModal(prefs):id==='story'?eventModal(s):id==='fleet'?fleetPanel(s,s.buildings.find(b=>b.id===selected),btn):id==='trade'?tradeModal(s,tradeTab,btn,esc):id==='events'?eventPanel():content(id,s,['index','saves'].includes(id)?recent():null);section=id;$('panel').dataset.panel=id;router.panel(id);$('title').textContent=title;$('overline').textContent=playing?s.faction+' / '+eras[s.era-1]:'The Kingdoms / War Camp';$('body').innerHTML=html+'<p id="feedback" aria-live="polite"></p>';if(!$('panel').open)$('panel').showModal();if(id==='tech'){filterTree(treeView.search);const scroller=document.querySelector('.tree-scroll');if(scroller)scroller.scrollTop=treeScroll;}if(id==='multi')lobbyPulse();if(id==='audio')document.querySelectorAll('[data-mix]').forEach(el=>el.value=audio.settings[el.dataset.mix]);}
 function airfieldPanel(){
  const base=s.buildings.find(b=>b.id===selected);
  const stationed=s.air.filter(u=>u.owner===s.faction&&hangars[airUnits[u.name].era-1]===base?.name);
  return [base?.name||'Airfield',Object.values(airUnits).filter(d=>hangars[d.era-1]===base?.name).map(d=>'<div class="row"><b>'+esc(d.name)+'</b> '+esc(d.description)+' '+btn('recruit-air','Launch · '+Object.entries(d.cost).map(([k,n])=>n+k).join(' '),d.name,!s.free&&Object.entries(d.cost).some(([k,n])=>s.stock[k]<n))+'</div>').join('')+(stationed.length?'<h3>Air wing</h3>'+stationed.map(u=>btn('select-air',u.name+' · '+Math.ceil(u.hp)+' HP',u.id)).join(' '):'')];
 }
 function refreshOpenPanel(){
- if(section==='trade'){
+ if(section==='diplomacy'){
+  const sig=JSON.stringify([s.contacts,s.treaties,s.navVersion,s.era,...['Cu','Bz','I','Al'].map(k=>s.stock[k]>=20),Math.floor(s.time/6)]);
+  if(sig!==dipSignature&&!document.querySelector('.deal-icon:is(:hover,:focus)')){dipSignature=sig;panel('diplomacy');}
+ }else if(section==='trade'){
   const template=document.createElement('template');
   template.innerHTML=tradeModal(s,tradeTab,btn,esc)[1];
   const next=template.content.querySelector('#trade-page'),page=$('trade-page');
@@ -112,7 +123,7 @@ function center(quest=false){
  if(target)valley.focus={x:target.x,z:target.z};
 }
 function menu(){if(playing){recordSurvival();save();}playing=false;router.home();close();document.body.classList.remove('playing');$('home').hidden=false;$('play').hidden=true;$('esc').hidden=true;$('status').textContent='War Camp';$('home-actions').innerHTML=btn('start','Start Game')+btn('map','Start Campaign')+btn('multi','Multiplayer')+btn('factions','Faction')+btn('continue','Continue','',!recent())+btn('saves','Load File')+btn('index','Index / Collection')+btn('credits','Credits');}
-function begin(state){currentTip=null;$('advisor').innerHTML='';state.eventFrequency=prefs.frequency;tradeTab=0;pinned=false;s=state;playing=true;router.play(s.mode);drawer='';$('drawer').hidden=true;selected=null;tool='';cat='All';speed=1;$('search').value='';hint='Select a card to build, or select a unit and click its destination.';close();document.body.classList.add('playing');$('home').hidden=true;$('play').hidden=false;$('esc').hidden=false;auto=0;save();palette();hud();}
+function begin(state){audio.nextAmbient=0;currentTip=null;$('advisor').innerHTML='';state.eventFrequency=prefs.frequency;tradeTab=0;pinned=false;s=state;playing=true;router.play(s.mode);drawer='';$('drawer').hidden=true;selected=null;tool='';cat='All';speed=1;$('search').value='';hint='Select a card to build, or select a unit and click its destination.';close();document.body.classList.add('playing');$('home').hidden=true;$('play').hidden=false;$('esc').hidden=false;auto=0;save();palette();hud();}
 function hud(){if(!s)return;$('status').textContent=(s.mode==='Campaign'?chapters[s.era-1][0]:s.mode)+' · '+eras[s.era-1];const o=[...s.air,...(s.fleet||[]),...s.units,...s.buildings].find(v=>v.id===selected);
  const info=s.victory?'Civilization victory · Aether Citadel complete':s.defeated?'Kingdom defeated · open the menu to load or start again':s.hallLost?'Rebuild the Town Hall within '+Math.ceil(60-s.hallLost)+'s':o?o.name+' · '+Math.ceil(o.hp)+' HP · '+(o.order||(airUnits[o.name]?o.y.toFixed(1)+' tiles altitude':'')|| (o.ready>0?Math.ceil(o.ready)+'s remaining':'Complete'))+(o.owner===s.faction&&o.ready===0&&(catalog[o.name].culture||o.name==='Town Hall')?' · '+researchOutput(s,o).toFixed(2)+' RP/s before kingdom modifiers · '+(catalog[o.name].culture||0)+' Culture/s':''):hint;
  updateResourceBar($('resource-bar'),s);
@@ -121,6 +132,10 @@ function hud(){if(!s)return;$('status').textContent=(s.mode==='Campaign'?chapter
  const emblem=badges[Object.keys(factions).indexOf(s.faction)];
  const portrait=hero?'<button class="portrait" data-act="heroes" title="'+esc(hero.name)+'"><img alt="'+esc(hero.name)+'" src="/public/assets/portraits/'+encodeURIComponent(hero.name.toLowerCase().replaceAll(' ','-'))+'.png"></button>':btn('heroes','♞ Heroes');
  let crest='<i class="faction-crest" style="background:'+factions[s.faction][1]+'">'+emblem+'</i><strong>'+esc(factions[s.faction][0])+' · '+['I','II','III','IV','V'][s.era-1]+'</strong><br>⚔ '+Math.round(army.reduce((n,u)=>n+catalog[u.name].attack,0))+' '+btn('ledger','☻ '+Math.round(s.happiness)+'%')+portrait+(o||s.defeated||s.victory||s.hallLost?'<br>'+esc(info):'')+(o?.owner===s.faction&&o.ready===0?btn('service','Repair','Repair')+(['Fortress','Stone Bastion Tower'].includes(o.name)?btn('service','Garrison','Garrison')+btn('service','Release','Release'):'')+(o.name==='Arrow Tower'?btn('service','Upgrade','Upgrade'):mobileCamp(s,o)?btn('relocate','Relocate camp'):'')+(['House of Wisdom','Grand Opera & Museum'].includes(o.name)?btn('service','Curate','Curate'):''):'');
+ if(o?.owner===s.faction&&o.ready===0)for(const d of Object.values(catalog))if(d.trainers?.includes(o.name)&&available(s,d))crest+=btn('train-class','Train '+d.name,d.name);
+ if(o?.owner===s.faction&&o.name==='Hall of Generals'&&!o.ready)crest+=btn('commander','Commander hall');
+ if(o?.owner===s.faction&&ships[o.name]?.cargo&&!o.captain)crest+=btn('ship-command','Assign captain','captain');
+ if(o?.owner===s.faction&&['Galleon Ship','Battleship'].includes(o.name)&&!o.refit)crest+=btn('ship-command','Refit · 40 Iron','refit');
  if(o?.owner===s.faction&&dockNames.includes(o.name)&&!o.ready)crest+=btn('fleet','Open shipyard');
  if(o?.owner===s.faction&&ships[o.name]){
   const d=ships[o.name];crest+=' '+(d.berths?btn('ship-command','Embark '+o.passengers.length+'/'+d.berths,'embark')+btn('ship-command','Land','land'):'')+(o.name==='Submarine'?btn('ship-command',o.submerged?'Surface':'Submerge','dive'):'')+(o.name==='Caravel Explorer'?btn('ship-command','Expedition','explore'):'');
@@ -141,8 +156,8 @@ function hud(){if(!s)return;$('status').textContent=(s.mode==='Campaign'?chapter
  if($('timers').dataset.content!==timers){$('timers').innerHTML=timers;$('timers').dataset.content=timers;}
  $('story-badge').hidden=!s.story;
  const tip=advisorTip(s,prefs,tipRecord,currentTip);
- if(tip?.[0]!==currentTip?.[0]||!tip&&$('advisor').innerHTML){currentTip=tip;if(tip)s.tipShownAt=s.time;$('advisor').innerHTML=advisorCard(tip);
-  if(tip&&prefs.voice&&!prefs.muted&&window.speechSynthesis){const voice=new SpeechSynthesisUtterance(tip[2]);voice.volume=prefs.voice/100;window.speechSynthesis.speak(voice);}
+ if(tip?.[0]!==currentTip?.[0]||!tip&&$('advisor').innerHTML){currentTip=tip;if(tip){s.tipShownAt=s.time;audio.speak(tip[0]);}$('advisor').innerHTML=advisorCard(tip);
+  if(!tip)audio.stopVoice();
  }
  $('alerts').textContent=s.time-(s.lastDamageTime??-100)>6?s.news:s.combatAlert||'Under attack';
 
@@ -171,6 +186,20 @@ function action(a,v){
  if((a==='tip-dismiss'||a==='tip-show')&&currentTip){
   (s.dismissedTips??=[]).push(currentTip[0]);if($('tip-never')?.checked){tipRecord.push(currentTip[0]);localStorage.setItem('kingdoms.tips',JSON.stringify(tipRecord));}
   s.nextTip=s.time+90;hud();return;
+ }
+ if(a==='train-class'){const base=s.buildings.find(b=>b.id===selected&&b.owner===s.faction&&!b.ready);if(!base||!catalog[v]?.trainers?.includes(base.name))return;let msg='Clear an adjacent training tile';for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]){msg=place(s,v,base.x+dx,base.z+dz);if(msg!=='Choose an empty tile')break;}notify(msg);hud();return;}
+ if(a==='cmd-view'||a==='cmd-filter'){if(a==='train-class'){const base=s.buildings.find(b=>b.id===selected&&b.owner===s.faction&&!b.ready);if(!base||!catalog[v]?.trainers?.includes(base.name))return;let msg='Clear an adjacent training tile';for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]){msg=place(s,v,base.x+dx,base.z+dz);if(msg!=='Choose an empty tile')break;}notify(msg);hud();return;}
+ if(a==='cmd-view')commandView.name=v;else commandView.group=v;panel('commander');return;}
+ if(a==='cmd-select'){notify(chooseLeader(s,v,spawn,newHeroProgress));panel('commander');save();hud();return;}
+ if(a==='tech-domain'){treeView.domain=v;panel('tech');return;}
+ if(a.startsWith('dip-')){
+  if(a==='dip-family'){dipView.family=v;dipView.unknown=false;dipView.negotiating=false;}
+  if(a==='dip-rival'){dipView.rival=v;dipView.unknown=false;dipView.negotiating=false;}
+  if(a==='dip-unknown'){dipView.unknown=true;dipView.negotiating=false;}
+  if(a==='dip-sort'){dipView.dir=dipView.sort===v?-dipView.dir:1;dipView.sort=v;}
+  if(a==='dip-quick'){dipView.quick=!dipView.quick;dipView.unknown=false;}
+  if(a==='dip-negotiate'){dipView.rival=v;dipView.negotiating=true;}
+  panel('diplomacy');return;
  }
  if(a==='airfield'){panel('airfield');return;}
  if(a==='select-air'){const u=s.air.find(unit=>unit.id===Number(v)&&unit.owner===s.faction);if(u){close();selected=u.id;valley.panTarget={x:u.x,z:u.z};hud();}return;}
@@ -202,7 +231,7 @@ function action(a,v){
  case 'store':if(save(v)){panel('saves');notify('Slot '+v+' saved');}return;
  case 'load':try{begin(decode(readSlot(v)));}catch(e){notify(e.message);}return;
  case 'import':$('import-file').click();return;
- case 'export':{const state=s||recent();if(!state)return;const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='The-Kingdoms-v09.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
+ case 'export':{const state=s||recent();if(!state)return;const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='The-Kingdoms-v10.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
  case 'charter':msg=emergencyCharter(s);break;
  case 'relocate':tool='Relocate camp';notify('Choose a new campsite');return;
  case 'service':msg=serviceBuilding(s,selected,v);break;
@@ -233,16 +262,16 @@ function action(a,v){
  }if(section)panel(section);palette();hud();notify(msg);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)action(b.dataset.act,b.dataset.value);});
-document.addEventListener('input',e=>{const field=e.target;if(field.dataset.pref&&field.type==='range'){const label=field.parentElement.querySelector('output');if(label)label.textContent=field.max==='3'?['Low','Medium','High','Ultra'][+field.value]:field.value+'%';}if(e.target.dataset.mix)audio.set(e.target.dataset.mix,Number(e.target.value));});
+document.addEventListener('input',e=>{const field=e.target;if(field.id==='tech-search'){treeView.search=field.value;filterTree(field.value);return;}if(field.dataset.pref&&field.type==='range'){if(['master','music','sfx','ambient','ui','voice'].includes(field.dataset.pref))audio.set(field.dataset.pref,Number(field.value)/100);const label=field.parentElement.querySelector('output');if(label)label.textContent=field.max==='3'?['Low','Medium','High','Ultra'][+field.value]:field.value+'%';}if(e.target.dataset.mix){const k=e.target.dataset.mix;audio.set(k,Number(e.target.value));prefs[k]=Math.round(Number(e.target.value)*100);saveSettings(localStorage,prefs);}});
 document.addEventListener('change',e=>{const field=e.target.dataset.pref;if(field){
   const v=e.target;prefs[field]=v.type==='checkbox'?v.checked:v.type==='range'?+v.value:v.value;
   if(field==='advisorMode')prefs.advisor=prefs.advisorMode!=='Disabled';
   if(field==='advisor'&&prefs.advisor&&prefs.advisorMode==='Disabled')prefs.advisorMode='Full Tutorial';
   if(field==='windowMode'){document.body.classList.toggle('borderless',prefs.windowMode==='Borderless');if(prefs.windowMode!=='Windowed')document.documentElement.requestFullscreen?.().catch(()=>notify('Fullscreen unavailable'));else if(document.fullscreenElement)document.exitFullscreen();}
-  if(['master','music','sfx'].includes(field))audio.set(field,prefs[field]/100);
+  if(['master','music','sfx','ambient','ui','voice'].includes(field))audio.set(field,prefs[field]/100);
   if(field==='muted')audio.set('muted',prefs.muted);
-  if(s){s.eventFrequency=prefs.frequency;if(!prefs.advisor)window.speechSynthesis?.cancel();hud();}
-  document.body.classList.toggle('upscale',prefs.upscale);saveSettings(localStorage,prefs);if(!['advisor','advisorMode','autoPause','frequency','voice','master','music','sfx','muted','vsync','fps','windowMode'].includes(field))valley.configure(prefs);
+  if(s){s.eventFrequency=prefs.frequency;if(!prefs.advisor)audio.stopVoice();hud();}
+  document.body.classList.toggle('upscale',prefs.upscale);saveSettings(localStorage,prefs);if(!['advisor','advisorMode','autoPause','frequency','voice','master','music','sfx','ui','ambient','muted','vsync','fps','windowMode'].includes(field))valley.configure(prefs);
   document.body.dataset.animation=prefs.animation;
   const advanced=$('body').querySelector('details')?.open;panel('settings');$('body').querySelector('details').open=advanced;return;
  }const k=e.target.id;if(k==='quantity'){s.tradeQuantity=+e.target.value;panel('trade');return;}if(['tax','rations'].includes(k))s[k]=e.target.value;if(['Economic','Military','Civic'].includes(k))s.policies[k]=e.target.value;});
@@ -250,8 +279,8 @@ $('search').oninput=palette;$('left').onclick=()=>$('rail').scrollBy({left:-370}
 $('import-file').onchange=async e=>{const f=e.target.files[0];try{if(f){if(f.size>5e6)throw Error('Save exceeds 5 MB');begin(decode(await f.text()));notify('Save imported');}}catch(err){notify(err.message);}e.target.value='';};
 function tip(e){const b=e.target.closest('.card');if(!b||!catalog[b.dataset.value])return;const t=$('tooltip'),d=catalog[b.dataset.value];t.textContent=d.name+' · '+stats(d)+' · Hotkey '+(keys.includes(d.name)?keys.indexOf(d.name)+1:'—');t.hidden=false;const r=b.getBoundingClientRect();t.style.left=Math.max(4,Math.min(r.left,innerWidth-t.offsetWidth-5))+'px';t.style.top=(r.top-t.offsetHeight-7)+'px';}
 $('rail').onpointerover=tip;$('rail').onfocusin=tip;$('rail').onpointerout=$('rail').onfocusout=()=>$('tooltip').hidden=true;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();if($('panel').open)close();else if(playing&&($('drawer').hidden===false||tool)){drawer='';tool='';$('drawer').hidden=true;hint='Select a unit or building';hud();}else if(playing)panel('pause');return;}if(!playing||$('panel').open||['INPUT','SELECT'].includes(e.target.tagName))return;const key=e.key.toLowerCase();
- if(key==='g'){action('trade');return;}if(key==='m'){action('mute');return;}if(['k','q','e','o'].includes(key)){panel(({k:'commander',q:'quests',e:'trips',o:'settings'})[key]);return;}
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='m'&&!e.repeat&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){action('mute');if(section==='settings')panel('settings');return;}if(e.key==='Escape'){e.preventDefault();if($('panel').open)close();else if(playing&&($('drawer').hidden===false||tool)){drawer='';tool='';$('drawer').hidden=true;hint='Select a unit or building';hud();}else if(playing)panel('pause');return;}if(!playing||$('panel').open||['INPUT','SELECT'].includes(e.target.tagName))return;const key=e.key.toLowerCase();
+ if(key==='g'){action('trade');return;}if(['k','q','e','o'].includes(key)){panel(({k:'commander',q:'quests',e:'trips',o:'settings'})[key]);return;}
  const formation=Object.keys(formations).find(n=>formations[n].key===e.key.toUpperCase());if(formation)action('formation',formation);if(e.key.toLowerCase()==='h')panel('heroes');if(e.key.toLowerCase()==='t')panel('tech');if(drawer==='build'&&keys[+e.key-1])action('tool',keys[+e.key-1]);});
 $('panel').oncancel=e=>{e.preventDefault();close();};window.addEventListener('pagehide',()=>{if(playing){recordSurvival();save();}});
 menu();function nextFrame(){
@@ -260,9 +289,9 @@ menu();function nextFrame(){
 }
 function frame(now){if(prefs.fps!=='Disabled'&&now-last<1000/parseInt(prefs.fps)-1){nextFrame();return;}const dt=Math.min(.25,(now-(last||now))/1000);last=now;
  if(playing){for(let left=section==='story'&&prefs.autoPause?0:dt*speed;left>1e-8;left-=.1)tick(s,Math.min(.1,left));auto+=dt;ui+=dt;
- if(auto>5){recordSurvival();save();auto=0;}if(ui>.7){if(s.story&&!s.story.deferred&&prefs.frequency!=='Off'&&!section)action('story');refreshOpenPanel();if(s.wave?.phase==='Boon'&&!section)panel('events');if($('rail').dataset.techCount!==String(s.tech.length)){palette();$('rail').dataset.techCount=s.tech.length;}hud();if(section==='trips'){const t=document.createElement('template');t.innerHTML=content('trips',s)[1];const html=t.content.querySelector('#traveler-list').innerHTML;if($('traveler-list').innerHTML!==html)$('traveler-list').innerHTML=html;}if(section==='tech'){const signature=JSON.stringify([s.tech.length,s.projects.map(p=>[p.name,Math.ceil(p.remaining)])]);if(signature!==techSignature){techSignature=signature;panel('tech');palette();}}if($('live-rp'))$('live-rp').textContent=Math.floor(s.rp)+' RP';ui=0;}}
- audio.era=s?.era||1;audio.setMusicState(musicFor(s,playing));
- if(playing&&s.audioEvents?.length){for(const cue of s.audioEvents.splice(0))audio.cue(cue);}
+ if(auto>5){const lead=s.units.find(u=>u.owner===s.faction&&u.name===s.lead&&u.hero);if(lead&&lead.hero.level>(Number(leaderRecord[s.lead])||0)){leaderRecord[s.lead]=lead.hero.level;localStorage.setItem('kingdoms.leaders',JSON.stringify(leaderRecord));}const gained=earned(s).filter(v=>!medals.includes(v));if(gained.length){medals.push(...gained);localStorage.setItem('kingdoms.medals',JSON.stringify(medals));}recordSurvival();save();auto=0;}if(ui>.7){if(s.story&&!s.story.deferred&&prefs.frequency!=='Off'&&!section)action('story');refreshOpenPanel();if(s.wave?.phase==='Boon'&&!section)panel('events');if($('rail').dataset.techCount!==String(s.tech.length)){palette();$('rail').dataset.techCount=s.tech.length;}hud();if(section==='trips'){const t=document.createElement('template');t.innerHTML=content('trips',s)[1];const html=t.content.querySelector('#traveler-list').innerHTML;if($('traveler-list').innerHTML!==html)$('traveler-list').innerHTML=html;}if(section==='tech'){const signature=JSON.stringify([s.tech.length,s.projects.map(p=>[p.name,Math.ceil(p.remaining)])]);if(signature!==techSignature&&document.activeElement?.id!=='tech-search'){techSignature=signature;panel('tech');palette();}}if($('live-rp'))$('live-rp').textContent=Math.floor(s.rp)+' RP';ui=0;}}
+ if(playing&&s.time>=(audio.nextAmbient||0)){audio.cue('ambient');audio.nextAmbient=s.time+4;}audio.era=s?.era||1;audio.setMusicState(musicFor(s,playing));
+ if(playing&&s.audioEvents?.length){for(const cue of s.audioEvents.splice(0))typeof cue==='string'?audio.cue(cue):audio.weapon(cue.group,Math.hypot(cue.x-valley.focus.x,cue.z-valley.focus.z),(cue.x-valley.focus.x)/16);}
  valley.render(playing?s:demo,!playing,now,selected);
  if(section==='story'&&s.story){
   const dialog=$('panel'),point=new THREE.Vector3(s.story.x,.6,s.story.z).project(valley.cam);

@@ -18,7 +18,7 @@ export function musicFor(s,playing){
 }
 export class AudioManager {
  constructor(){
-  this.state='MENU';this.settings={master:.55,music:.5,sfx:.65,muted:false};this.layers=new Set();
+  this.state='MENU';this.settings={master:.8,music:.7,sfx:.85,ambient:.65,ui:.75,voice:.85,muted:false};this.layers=new Set();
   try{Object.assign(this.settings,JSON.parse(localStorage.getItem('kingdoms.mix')||'{}'));}catch{}
   this.files=fetch('/public/assets/audio/tracks.json').then(r=>r.ok?r.json():{}).catch(()=>({}));
  }
@@ -26,13 +26,13 @@ export class AudioManager {
   if(!this.ctx){
    this.ctx=new AudioContext();const c=this.ctx;
    this.master=c.createGain();this.master.connect(c.destination);
-   for(const name of ['music','sfx']){this[name]=c.createGain();this[name].connect(this.master);}
+   for(const name of ['music','sfx','ambient','ui','voice']){this[name]=c.createGain();this[name].connect(this.master);}
    this.apply();this.setMusicState(this.state,true);
    this.timer=setInterval(()=>this.schedule(),60);
   }
   if(this.ctx.state==='suspended')await this.ctx.resume();
  }
- apply(){if(!this.ctx)return;for(const k of ['master','music','sfx'])this[k].gain.setTargetAtTime(k==='master'&&this.settings.muted?0:this.settings[k],this.ctx.currentTime,.02);}
+ apply(){if(!this.ctx)return;for(const k of ['master','music','sfx','ambient','ui','voice'])this[k].gain.setTargetAtTime(k==='master'&&this.settings.muted?0:this.settings[k],this.ctx.currentTime,.03);}
  set(k,v){this.settings[k]=v;this.apply();try{localStorage.setItem('kingdoms.mix',JSON.stringify(this.settings));}catch{}}
  tone(bus,t,hz,len,amp,wave='triangle',end=hz){
   const c=this.ctx,o=c.createOscillator(),g=c.createGain();o.type=wave;o.frequency.setValueAtTime(hz,t);o.frequency.exponentialRampToValueAtTime(end,t+len);
@@ -81,9 +81,34 @@ export class AudioManager {
    }
   }
  }
- cue(name){if(!this.ctx)return;const notes=cues[name];if(!notes)return;
+ stopVoice(){this.voiceToken=(this.voiceToken||0)+1;if(this.spoken){this.spoken.stop();this.spoken=null;}}
+ async speak(id){
+  if(!this.ctx||!this.settings.voice||this.settings.muted)return;this.stopVoice();const token=this.voiceToken;
+  this.clips??=new Map();try{
+   if(!this.clips.has(id))this.clips.set(id,fetch('/public/assets/audio/voice/'+encodeURIComponent(id)+'.wav').then(r=>r.arrayBuffer()).then(b=>this.ctx.decodeAudioData(b)));
+   const buffer=await this.clips.get(id);if(token!==this.voiceToken)return;
+   const src=this.ctx.createBufferSource();src.buffer=buffer;src.connect(this.voice);src.onended=()=>{src.disconnect();if(this.spoken===src)this.spoken=null;};this.spoken=src;src.start();
+  }catch{this.clips.delete(id);}
+ }
+ weapon(group,distance=0,pan=0){
+  if(!this.ctx)return;
+  const settings={blade:[2700,85,.17,4100],bow:[220,110,.15,2900],ballista:[170,75,.25,2100],siege:[100,40,.45,1250],magic:[540,1260,.4,2600],cannon:[112,60,.42,1700],ram:[150,52,.3,950],torpedo:[680,140,.35,720],bird:[1200,710,.18,1500],splat:[160,48,.16,900],prop:[115,78,.3,2350],rotor:[85,48,.32,1800],jet:[550,130,.5,3100],bomb:[140,42,.46,1850],drum:[175,85,.24,550]};
+  const [hz,end,len,cut]=settings[group]||settings.blade,t=this.ctx.currentTime;
+  this.active??={};const live=(this.active[group]||[]).filter(n=>n>t);this.active[group]=live;if(live.length>=6)return;live.push(t+len);
+  const pitch=.92+Math.random()*.16,amp=.16/(1+distance*.09);
+  let bus=this.sfx;
+  if(this.ctx.createStereoPanner){bus=this.ctx.createStereoPanner();bus.pan.value=Math.max(-1,Math.min(1,pan));bus.connect(this.sfx);setTimeout(()=>bus.disconnect(),(len+.35)*1000);}
+  this.tone(bus,t,hz*pitch,len,amp,'triangle',end*pitch);this.percussion(bus,t,len*.7,amp*.8,cut);
+  if(['rotor','prop'].includes(group))for(let i=1;i<=3;i++)this.percussion(bus,t+i/12,.05,amp*.7,cut);
+  if(group==='blade')this.tone(bus,t+.025,95,.1,amp,'sine',46);
+ }
+ cue(name){if(!this.ctx)return;
+  if(name==='drum'){this.weapon('drum');return;}
+  if(name==='callout'){this.speak('orders');return;}
+  if(name==='ambient'){this.percussion(this.ambient,this.ctx.currentTime,1.8,.043,520);return;}
+  const bus=['ui','placement','era','relic','level','victory','expedition'].includes(name)?this.ui:this.sfx;const notes=cues[name];if(!notes)return;
   const t=this.ctx.currentTime+.01;
   if(name==='charge')for(let i=0;i<4;i++)this.percussion(this.sfx,t+i*.105,.07,.17,430);
-  if(['placement','impact','catapult','brace'].includes(name))this.percussion(this.sfx,t,name==='impact'?.28:.12,.18,name==='brace'?4000:550);
- notes.forEach((hz,i)=>this.tone(this.sfx,this.ctx.currentTime+.01+i*.09,hz,.16,.14,name==='impact'?'sawtooth':'triangle'));}
+  if(['placement','impact','catapult','brace'].includes(name))this.percussion(bus,t,name==='impact'?.28:.12,.18,name==='brace'?4000:550);
+ notes.forEach((hz,i)=>this.tone(bus,this.ctx.currentTime+.01+i*.09,hz,.16,.14,name==='impact'?'sawtooth':'triangle'));}
 }

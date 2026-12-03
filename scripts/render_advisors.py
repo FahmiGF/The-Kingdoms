@@ -1,10 +1,18 @@
 """Render original advisor busts with Blender's studio lighting."""
 import bpy
+import sys
+import colorsys
+import subprocess
+import json
 from pathlib import Path
 from mathutils import Vector
 
 out=Path(__file__).resolve().parents[1]/"public/assets/portraits"
-for name in ["aurelius","kira","vane"]:
+command="--command" in sys.argv
+names=["aurelius","kira","vane"]
+if command:
+    names=json.loads(subprocess.check_output(["node","--input-type=module","-e","import {generals} from './src/data/command.ts';console.log(JSON.stringify(generals.map(g=>g.name.toLowerCase().replaceAll(' ','-'))))"],cwd=out.parents[2]))
+for index,name in enumerate(names):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     def form(label,location,scale,color,shape="sphere"):
         if shape=="sphere": bpy.ops.mesh.primitive_uv_sphere_add(segments=20,ring_count=12)
@@ -18,7 +26,7 @@ for name in ["aurelius","kira","vane"]:
         return o
     skin=(.64,.37,.22) if name!="kira" else (.62,.42,.31)
     hair=(.57,.54,.43) if name=="aurelius" else (.065,.049,.046)
-    cloth={"aurelius":(.28,.13,.31),"kira":(.035,.23,.26),"vane":(.23,.31,.35)}[name]
+    cloth={"aurelius":(.28,.13,.31),"kira":(.035,.23,.26),"vane":(.23,.31,.35)}.get(name,colorsys.hsv_to_rgb(index*.137%1,.65,.42))
     gold=(.78,.51,.15)
     form("Shoulders",(0,.04,.23),(.76,.38,.45),cloth)
     form("Collar",(0,0,.57),(.36,.29,.12),gold)
@@ -30,11 +38,11 @@ for name in ["aurelius","kira","vane"]:
         brow.rotation_euler.y=side*.12
         form("Ear",(side*.35,.01,.99),(.053,.071,.103),skin)
     form("Mouth",(0,-.286,.83),(.087,.025,.014),(.25,.10,.075))
-    if name=="aurelius":
+    if name=="aurelius" or command and index in [1,7,8,9]:
         form("Beard",(0,-.17,.76),(.255,.16,.24),hair)
         form("Cap",(0,.03,1.4),(.38,.31,.17),cloth)
         form("Circlet",(0,0,1.32),(.37,.32,.043),gold)
-    elif name=="kira":
+    elif name=="kira" or command and index in [0,2,6]:
         form("Braid",(-.29,.10,.85),(.13,.14,.42),hair)
         form("Admiral hat",(0,.02,1.41),(.49,.32,.18),cloth)
         form("Visor",(0,-.18,1.31),(.39,.24,.037),gold)
@@ -44,6 +52,13 @@ for name in ["aurelius","kira","vane"]:
         form("Plume",(0,.05,1.57),(.08,.22,.17),(.48,.10,.065))
         for side in [-1,1]:
             form("Pauldron",(side*.53,.01,.32),(.27,.32,.25),(.38,.44,.45))
+    if command:
+        for j in range(index%4+1):
+            form("Badge",((j-index%4/2)*.08,-.32,.45),(.025,.015,.044),gold)
+        if index in [3,4]:
+            for side in [-1,1]:
+                horn=form("Crest",(side*.15,-.18,1.51),(.042,.045,.22),gold,"cone")
+                horn.rotation_euler.y=side*.7
     bpy.ops.object.camera_add(location=(.32,-4,1.36))
     camera=bpy.context.object
     camera.rotation_euler=(Vector((0,0,.92))-camera.location).to_track_quat('-Z','Y').to_euler()

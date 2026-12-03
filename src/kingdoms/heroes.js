@@ -1,10 +1,12 @@
 import {launch} from '../sim/ProjectileSystem.ts';
 import {cue} from '../sim/events.ts';
-import {attributes,champions} from './champions.js';
+import {built,generals} from '../data/command.ts';
+import {generalCast} from '../sim/CommandSystem.ts';
+import {attributes,leaders as champions} from './champions.js';
 import {catalog} from './catalog.js';
 import {clearSegment,distance} from './navigation.js';
 
-export const heroCap = s => s.tech.includes('Immortal Vanguard') ? 3 : s.tech.includes('Pantheon Hall') ? 2 : s.tech.includes('Shrine of Legends') ? 1 : 0;
+export const heroCap = s => s.tech.includes('Immortal Vanguard') ? 3 : (s.tech.includes('Pantheon Hall')||s.era>=3&&s.tech.includes('Hall of Generals')) ? 2 : s.tech.includes('Shrine of Legends') ? 1 : 0;
 
 export function newHeroProgress(){
  return {level:1,xp:0,points:0,skills:0,allocated:Object.fromEntries(attributes.map(k=>[k,0]))};
@@ -16,7 +18,7 @@ export function summonHero(s,name,spawn) {
  const residents=[...s.units,...[...(s.fleet||[]),...(s.air||[])].flatMap(u=>u.passengers)];
  if (residents.filter(u=>u.hero && u.owner===s.faction).length+s.heroQuests.length+s.fallenHeroes.length>=heroCap(s)) return 'Hero cap reached';
  if (s.heroQuests.some(q=>q.unit.name===name)||s.fallenHeroes.some(r=>r.unit.name===name)||residents.some(u=>u.name===name && u.owner===s.faction)) return 'Hero already summoned';
- const shrine=s.buildings.find(b=>b.owner===s.faction && !b.ready && ['Shrine of Legends','Pantheon Hall'].includes(b.name));
+ const shrine=s.buildings.find(b=>b.owner===s.faction && !b.ready && ['Shrine of Legends','Pantheon Hall','Hall of Generals'].includes(b.name));
  if (!shrine) return 'Build a Shrine of Legends or Pantheon Hall';
  const spot=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dz])=>({x:shrine.x+dx,z:shrine.z+dz}))
   .find(p=>clearSegment(s,s.faction,p,p) && s.units.every(u=>distance(u,p)>.5));
@@ -30,7 +32,7 @@ export function grantHeroXP(s,u,amount) {
  const h=u.hero;
  if(!h || h.level>=20)return;
  const hearth=s.buildings.some(b=>b.owner===u.owner && b.name==="Storyteller's Hearth" && !b.ready && distance(b,u)<=6);
- h.xp+=amount*(hearth?1.1:1)*(s.tech.includes('Heraldry & Lore')?1.2:1);
+ h.xp+=amount*(built(s,'Hall of Generals',u.owner)?1.15:1)*(hearth?1.1:1)*(s.tech.includes('Heraldry & Lore')?1.2:1);
  while(h.level<20 && h.xp>=h.level*50){
   h.xp-=h.level*50;h.level++;cue(s,'level');h.points+=3;h.skills++;
  }
@@ -47,7 +49,8 @@ export function allocate(s,id,key) {
 
 export function respec(s,id) {
  const u=s.units.find(u=>u.id===id && u.owner===s.faction && u.hero);
- if(!u || !s.tech.includes('Heroic Oaths'))return 'Requires Heroic Oaths';
+ if(!u || !s.tech.includes('Heroic Oaths')&&!built(s,'Hall of Generals'))return 'Requires Heroic Oaths';
+ if(built(s,'Hall of Generals')){u.hero.skills=u.hero.level-1;u.hero.learned={};}
  u.hero.points=3*(u.hero.level-1);
  for(const key of attributes)u.hero.allocated[key]=0;
  u.hp=Math.min(u.hp,catalog[u.name].hp);
@@ -57,7 +60,7 @@ export function reviveHeroes(s,dt) {
  for(const record of s.fallenHeroes){
   record.remaining=Math.max(0,record.remaining-dt);
   if(record.remaining>0)continue;
-  const shrine=s.buildings.find(b=>b.owner===s.faction && !b.ready && catalog[b.name].kind==='shrine');
+  const shrine=s.buildings.find(b=>b.owner===s.faction && !b.ready && (catalog[b.name].kind==='shrine'||b.name==='Hall of Generals'||record.unit.name===s.lead&&b.name==='Town Hall'));
   if(!shrine)continue;
   const pos=[[0,1],[0,-1],[1,0],[-1,0]].map(([dx,dz])=>({x:shrine.x+dx,z:shrine.z+dz}))
    .find(p=>clearSegment(s,s.faction,p,p)&&s.units.every(u=>distance(u,p)>.5));
@@ -69,7 +72,7 @@ export function reviveHeroes(s,dt) {
  }
  s.fallenHeroes=s.fallenHeroes.filter(record=>!s.units.includes(record.unit));
 }
-export const abilities={
+export const abilities={...Object.fromEntries(generals.map(g=>[g.name,g.active])),
  Odin:'Gungnir Volley',Hercules:'Twelve Labors Slam','King Arthur':"Excalibur's Radiance",Amaterasu:'Solar Dawn',
  Gatotkaca:'Brajamusti Impact',Quetzalcoatl:'Feathered Tempest',Gilgamesh:'Gate of Babylon','Guan Yu':'Green Dragon Sweep',
  Thor:"Mjölnir's Call", Hermes:'Winged Caduceus', Athena:'Aegis Formation', Mars:'Imperial Wedge',
@@ -80,6 +83,7 @@ export const abilities={
 export function cast(s,u,{hostile,hit,spawn}){
  if(!u?.hero||u.owner!==s.faction)return 'Select a living hero';
  if(u.hero.readyAt>s.time)return 'Ability is cooling down';
+ const special=generalCast(s,u,spawn);if(special)return special;
  const allies=s.units.filter(v=>v.owner===u.owner && distance(u,v)<=6);
  const enemies=[...s.units,...s.buildings].filter(v=>hostile(s,u.owner,v.owner)&&distance(u,v)<=6&&clearSegment(s,u.owner,u,v,[v.id]))
   .sort((a,b)=>distance(a,u)-distance(b,u));

@@ -1,6 +1,6 @@
 import {seaMaps} from '../sim/SeaNavGrid.ts';
 import {formations} from '../data/formations.ts';
-import {champions,attributes} from './champions.js';
+import {leaders as champions,attributes} from './champions.js';
 import {abilities,heroCap,skillTrees,rank} from './heroes.js';
 import {researchBlock,keystones} from './research.js';
 import {catalog,eras,techs,branches,factions,trips,relics,costText} from './catalog.js';
@@ -24,7 +24,7 @@ export function content(id,s,recent){
  case 'pause':return ['Menu',btn('close','Resume')+btn('wiki','Official Fandom')+btn('index','Index / Collection')+btn('saves','Save / Load')+btn('settings','Settings')+btn('speed','Change game speed')+btn('menu','Return to intermission')];
  case 'quests':return ['Quests',s.mode==='Campaign'?`<h3>${chapters[s.era-1][0]}</h3><p>${chapters[s.era-1][1]}</p>`:'<p>Sandbox · advance the Town Hall and complete the Aether Citadel.</p>'];
  case 'commander':return ['Commander skill tree',`<p>${Math.max(0,s.era-1-(s.commander||[]).length)} points · Earn one point per era advancement.</p>`+['Stewardship','Scholarship','Field Medicine','Trailcraft'].map((n,i)=>btn('talent',n+' · '+['+10% Farm output','+10% research','Heal idle units','+10% movement'][i],n,(s.commander||[]).includes(n)||(s.commander||[]).length>=s.era-1)).join(' ')];
- case 'audio':return ['Music and sound',['master','music','sfx'].map(k=>`<label>${k.toUpperCase()}<input type="range" data-mix="${k}" min="0" max="1" step=".01"></label>`).join('')+btn('mute','Toggle mute')];
+ case 'audio':return ['Music and sound',['master','music','sfx','ambient','ui','voice'].map(k=>`<label>${k.toUpperCase()}<input type="range" data-mix="${k}" min="0" max="1" step=".01"></label>`).join('')+btn('mute','Toggle mute')];
  case 'wiki':
  case 'index':{
  const state=s||recent,full=id==='wiki'||state?.mode==='Sandbox',seen=state?.seen||['Goblins'];const entries=test=>Object.values(catalog).filter(test).map(d=>[d.name,stats(d)]);
@@ -36,7 +36,7 @@ export function content(id,s,recent){
   const quest=s.heroQuests.find(q=>q.unit.name===h.name);
   const fallen=s.fallenHeroes.find(r=>r.unit.name===h.name);
   return `<div class="tile"><h3>${esc(h.name)}</h3><p>${esc(h.origin)} · ${esc(h.role)}</p>${u?
-   `<p>Level ${u.hero.level} · ${Math.floor(u.hero.xp)} XP · ${u.hero.points} attribute points · ${u.hero.skills} skill points</p>${attributes.map((k,i)=>btn('attribute',k+' '+(h.stats[i]+u.hero.allocated[k]),u.id+'|'+k,!u.hero.points)).join(' ')} ${btn('respec','Respec',u.id,!s.tech.includes('Heroic Oaths'))} ${btn('ability',abilities[h.name],u.id)}${Object.entries(skillTrees).map(([branch,tiers])=>'<details><summary>'+branch+'</summary>'+tiers.map((tier,i)=>'<p>Tier '+(i+1)+' · '+tier.map(n=>btn('learn',n+' ('+rank(u,n)+')',u.id+'|'+n,!u.hero.skills)+(i===2&&rank(u,n)?btn('capstone','Activate',u.id+'|'+n):'')).join(' ')+'</p>').join('')+'</details>').join('')}`:
+   `<p>Level ${u.hero.level} · ${Math.floor(u.hero.xp)} XP · ${u.hero.points} attribute points · ${u.hero.skills} skill points</p>${attributes.map((k,i)=>btn('attribute',k+' '+(h.stats[i]+u.hero.allocated[k]),u.id+'|'+k,!u.hero.points)).join(' ')} ${btn('respec','Respec',u.id,!s.tech.includes('Heroic Oaths')&&!s.buildings.some(b=>b.owner===s.faction&&!b.ready&&b.name==='Hall of Generals'))} ${btn('ability',abilities[h.name],u.id)}${Object.entries(skillTrees).map(([branch,tiers])=>'<details><summary>'+branch+'</summary>'+tiers.map((tier,i)=>'<p>Tier '+(i+1)+' · '+tier.map(n=>btn('learn',n+' ('+rank(u,n)+')',u.id+'|'+n,!u.hero.skills)+(i===2&&rank(u,n)?btn('capstone','Activate',u.id+'|'+n):'')).join(' ')+'</p>').join('')+'</details>').join('')}`:
    quest?'Expedition · '+Math.ceil(quest.end-s.time)+'s':fallen?'Reviving · '+Math.ceil(fallen.remaining)+'s':btn('summon','Summon',h.name,!heroCap(s))}</div>`;
  }).join('')}</div>`];
  case 'tech':return ['Technology tree',`${s.mode==='Campaign'?'<h3>'+chapters[s.era-1][0]+'</h3><p>'+chapters[s.era-1][1]+'</p>':''}<p><b id="live-rp">${Math.floor(s.rp)} RP</b> · ${keystones(s)}/3 keystones · ${s.projects.map(p=>btn('cancel-research','Cancel '+p.name+' · '+Math.ceil(p.remaining)+' RP remaining',p.name)).join(", ")||"No active research"}</p>${btn('scholar','Assign Scholar')}${btn('advance',s.era===5?'Complete victory project':'Advance Town Hall')}<div class="grid">${branches.map((b,i)=>`<div class="tile"><h3>${b}</h3>${techs.filter(t=>t.branch===i&&t.era<=s.era).map(t=>btn('research',t.name+(t.keystone?' ★':'')+' · '+(s.tech.includes(t.name)?'Complete':researchBlock(s,t)||techCost(s,t)+' RP'),t.name,s.tech.includes(t.name)||!!researchBlock(s,t)||s.projects.some(p=>p.name===t.name))).join(' ')}</div>`).join('')}</div>`];

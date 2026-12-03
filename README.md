@@ -1,6 +1,6 @@
 # The Kingdoms
 
-The Kingdoms is a browser RTS with a five-era campaign, ten factions, mythological heroes and squad formations. The v0.9 hub runs at **http://127.0.0.1:5173/**. Starting a campaign, opening the collection, and returning to intermission keep the same URL and canvas.
+The Kingdoms is a browser RTS with a five-era campaign, ten factions, mythological heroes and squad formations. The v1.0 hub runs at **http://127.0.0.1:5173/**. Starting a campaign, opening the collection, and returning to intermission keep the same URL and canvas.
 
 ## Run locally
 
@@ -20,6 +20,16 @@ Choose **Start Game → World map** and select one of the three sea maps. Launch
 Open **Build → Maritime** and place a Tribal Landing on shallow water beside your settlement. Press Esc to leave placement, select the finished dock, and open its shipyard. Select a launched vessel and right-click water to plot a course. Sail a transport next to a friendly unit to embark it, then bring it alongside an empty beach to land.
 
 In the Classical Age, research Maritime Navigation and complete a Maritime Port. Launch a Trading Boat, stock Timber, then open **Trade → Maritime Port Trade** to choose a non-hostile destination. A Medieval Shipyard builds up to three Galleons per faction. A Modern Naval Base builds submarines and sonar-equipped Destroyers.
+
+### Command, Combat & Diplomacy
+
+Press **K** to select your kingdom’s lead commander and deploy them beside the Town Hall. The founding appointment lasts for that kingdom. All ten historical generals are available at founding. Mythic heroes open through discovery or free build. Inspect the commander in **Heroes** to spend earned points or activate an ability. The browser remembers each lead’s best level and six victory milestones. Economic victory takes 2,500 Gold and three paid treaty cycles. Cultural victory takes 1,500 Culture. Domination requires eliminating every rival Town Hall, and diplomacy requires a military alliance with every rival. Science requires completing the campaign or researching Applied Physics and Aether-Tech Synthesis. Survival requires reaching wave 10 or ten Endless crises.
+
+Press **T** for the five-era research tree. Search by technology or prerequisite, or filter the four columns by domain. Open **Diplomacy** in the bottom dock after scouts, ships or aircraft encounter a rival. Hover or focus a trade icon for the projected 60-second payout and its route, export and building modifiers. The treaty pays only while its route remains open.
+
+Select a training building to recruit its specialists. A nearby captain can join a merchant ship through **Assign captain** or a land caravan through **Trade**. A drydock can refit galleons and battleships for 40 Iron. In **Settings** (O), adjust the master and five independent audio channels. **M** toggles global mute.
+
+The [v1.0 PRD](docs/PRD-v1.0.md) specifies the roster and screens. Rebuild the 25 models and ten portraits with Blender using `scripts/generate_assets.py -- --command` and `scripts/render_advisors.py -- --command` as background Python scripts. Windows PowerShell can regenerate the recorded advisor lines with `scripts/generate_callouts.ps1`.
 
 ### Air Update
 

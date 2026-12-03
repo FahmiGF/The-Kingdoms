@@ -1,4 +1,5 @@
-import {champions} from './heroes.ts';
+import {commandUnits,commandBuildings,generals} from './command.ts';
+import {leaders as champions} from './heroes.ts';
 export const eras = ['Tribal Age','Classical Age','Medieval Age','Renaissance Age','Modern Era'];
 export {branches,techs} from './technologies.ts';
 export {factions} from './factions.ts';
@@ -6,7 +7,7 @@ import {airUnits,airFacilities} from './airUnits.ts';
 import {mines} from './resources.ts';
 export const goods={Cu:'Copper',Bz:'Bronze',Al:'Aluminium',T:'Timber',S:'Stone',F:'Food',G:'Gold',I:'Iron',A:'Aether'};
 import {ships,harbors} from './ships.ts';
-export const catalog={...airUnits,...airFacilities,...mines,...ships,...harbors};
+export const catalog={...commandUnits,...commandBuildings,...airUnits,...airFacilities,...mines,...ships,...harbors};
 function building(name,kind,era,cost,hp,armor,tech='',seconds=10,attack=0,range=0,period=1){
  catalog[name]={name,kind,era,cost,hp,armor,tech,seconds,attack,range,period,category:kind==='wall'||kind==='gate'?'Fortifications':attack?'Siege':'Structures'};
 }
@@ -88,7 +89,7 @@ building('Shrine of Legends','shrine',1,{T:45,S:30,G:20},400,4,'Shrine of Legend
 building('Pantheon Hall','shrine',3,{T:75,S:100,G:80},850,7,'Pantheon Hall');
 for(const {name,stats} of champions){
  const [str,agi,int,vit]=stats;
- catalog[name]={name,kind:'unit',hero:true,category:'Heroes',era:1,tech:'Shrine of Legends',cost:{},seconds:0,
+ catalog[name]={name,kind:'unit',v10:generals.some(h=>h.name===name),hero:true,category:'Heroes',era:1,tech:'Shrine of Legends',cost:{},seconds:0,
   hp:100+25*vit,armor:vit*.4,attack:3*str,range:int>=15?4:1.3,period:1.5/(1+.025*agi),speed:1.5+.08*agi};
 }
 catalog['Wukong Illusion']={...catalog['Sun Wukong'],name:'Wukong Illusion',hero:false,summoned:true,hp:35,attack:8};

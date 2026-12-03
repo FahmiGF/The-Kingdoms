@@ -1,6 +1,6 @@
 import {catalog} from '../data/buildings.ts';
 export const roadAt=(s,x,z)=>s.roads?.[Math.round(x)+','+Math.round(z)]?.tier||0;
-export const roadBonus=(s,u)=>{const n=roadAt(s,u.x,u.z);return n+(n&&s.units.some(h=>h.name==='Quetzalcoatl'&&h.owner===u.owner)?.5:0)+(n===2&&u.owner===s.faction?(s.boons?.road||0):0);};
+export const roadBonus=(s,u)=>{const n=roadAt(s,u.x,u.z);return n+(n&&s.lead==='Genghis Khan'&&u.owner===s.faction?.5:0)+(n&&s.units.some(h=>h.name==='Quetzalcoatl'&&h.owner===u.owner)?.5:0)+(n===2&&u.owner===s.faction?(s.boons?.road||0):0);};
 export function lPath(a,b){
  const points=[{...a}],p={...a};
  while(p.x!==b.x){p.x+=Math.sign(b.x-p.x);points.push({...p});}
@@ -9,13 +9,14 @@ export function lPath(a,b){
 }
 export function roadPlan(s,name,points,commit=false){
  const d=catalog[name],tier=name==='Stone Road'?2:1,cost={},tiles=[];
- if(d?.kind!=='road'||d.era>s.era||!s.free&&!s.tech.includes(d.tech))return {message:'Research the road technology first'};
+ if(d?.kind!=='road'||d.era>s.era||!s.free&&!s.tech.includes(d.tech)&&!s.tech.includes(tier===1?'Wooden Roads':'Paved Roads'))return {message:'Research the road technology first'};
  for(const {x,z} of points){
   const key=x+','+z,old=s.roads?.[key],id=s.navgrid[key];
   if(!Number.isInteger(x)||!Number.isInteger(z)||x<1||z<1||x>=s.size-1||z>=s.size-1||s.terrain[z*s.size+x]==='water'||id!=null&&!s.buildings.some(b=>b.id===id&&catalog[b.name].kind==='gate'&&b.owner===s.faction))return {message:'Road requires open land or a friendly gate'};
   if(old?.pending||old?.tier>=tier||tiles.includes(key))continue;
   tiles.push(key);if(tier===2&&tiles.length<=(s.freePaving||0))continue;for(const [k,n] of Object.entries(old?.tier===1?{S:4}:d.cost))cost[k]=(cost[k]||0)+n;
  }
+ if(s.lead==='Genghis Khan')for(const k in cost)cost[k]=Math.ceil(cost[k]*.6);
  if(cost.S&&s.faction==='Dwarves')cost.S=Math.ceil(cost.S*.85);
  const price=Object.entries(cost).map(([k,n])=>n+k).join(' · ');
  if(commit){

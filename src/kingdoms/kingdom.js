@@ -8,7 +8,7 @@ export function vision(s){
  const cells=new Uint8Array(s.size*s.size);
  for(const o of [...s.buildings,...s.units,...(s.fleet||[]),...(s.air||[])]){
   if(o.owner!==s.faction||o.ready>0)continue;
-  const kind=catalog[o.name].kind,range=o.name==='Fighter Jet'?8:o.name==='Swift Leather Owl'?14:o.name==='Modern Airbase & Helipad'?10:o.sam?11:['Destroyer','Radar Watchpost','Modern Naval Base'].includes(o.name)?14:o.name==='Coastal Lighthouse'?18:o.name==='Aircraft Carrier'?24:o.name==='Odin'?18:o.name==='Observatory'?16:o.name==='Spirit Obelisk'?14:kind==='tower'?11:kind==='hall'?8:5+4*(o.hero?.learned?.["Scout's Eye"]||0);
+  const kind=catalog[o.name].kind,range=o.name==='Prospector'?10:o.name==='Radar & Early-Warning Outpost'?18:o.name==='Fighter Jet'?8:o.name==='Swift Leather Owl'?14:o.name==='Modern Airbase & Helipad'?10:o.sam?11:['Destroyer','Radar Watchpost','Modern Naval Base'].includes(o.name)?14:o.name==='Coastal Lighthouse'?18:o.name==='Aircraft Carrier'?24:o.name==='Odin'?18:o.name==='Observatory'?16:o.name==='Spirit Obelisk'?14:kind==='tower'?11:kind==='hall'?8:5+4*(o.hero?.learned?.["Scout's Eye"]||0);
   for(let z=Math.max(0,Math.floor(o.z-range));z<=Math.min(s.size-1,Math.ceil(o.z+range));z++)
   for(let x=Math.max(0,Math.floor(o.x-range));x<=Math.min(s.size-1,Math.ceil(o.x+range));x++)
    if(Math.hypot(x-o.x,z-o.z)<=range)cells[z*s.size+x]=1;

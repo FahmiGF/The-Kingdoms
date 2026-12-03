@@ -2,6 +2,10 @@ import {catalog,goods} from '../data/buildings.ts';
 import {owned,trading} from '../sim/TradeSystem.ts';
 export const categories=['All','Roads','Fortifications','Trade','Economy','Cultural & Tech','Military','Air','Faction'];
 export function category(d){
+ if(d.name==='Drydock & Naval Arsenal')return 'Maritime';
+ if(d.name==='Radar & Early-Warning Outpost')return 'Fortifications';
+ if(d.name==='Grand Customs House')return 'Trade';
+ if(d.name==='Metallurgy Alloy Foundry')return 'Economy';
  if(d.kind==='airfield')return 'Air';
  if(d.naval)return 'Maritime';
  if(d.kind==='road')return 'Roads';

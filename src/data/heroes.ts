@@ -1,3 +1,4 @@
+import {generals} from './command.ts';
 export const attributes = ["STR","AGI","INT","VIT","CHA","WIS"];
 export const champions = [
  {"name": "Thor", "origin": "Norse", "role": "Frontline Bruiser / Anti-Siege", "stats": [16, 9, 7, 15, 11, 8]},
@@ -19,3 +20,4 @@ export const champions = [
  {"name": "Gilgamesh", "origin": "Mesopotamian", "role": "Builder and duelist", "stats": [17, 13, 11, 16, 16, 10]},
  {"name": "Guan Yu", "origin": "Chinese", "role": "Cavalry general", "stats": [18, 13, 10, 15, 17, 11]},
 ];
+export const leaders=[...champions,...generals];

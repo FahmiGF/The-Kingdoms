@@ -13,7 +13,7 @@ const groups=[
  ['Water',[
  ['water','High-resolution water',true],['shader','High-quality water shader',true],['reflections','Water reflections',['1 Pass','Off','2 Passes','4 Passes']]]],
  ['Animated Units & Leaders',[['animation','Animation and portrait quality',['High','Medium','Low']]]],
- ['Audio & Adaptive Music',[['master','Master',55,100],['music','Music',50,100],['sfx','Effects',65,100],['voice','Advisor voice',0,100],['muted','Mute',false]]]
+ ['Audio & Adaptive Music',[['master','Master',80,100],['music','Music',70,100],['sfx','Combat & weapon effects',85,100],['ambient','Environment & ambience',65,100],['ui','UI & notifications',75,100],['voice','Advisor & commander voice',85,100],['muted','Mute',false]]]
 ];
 const fields=groups.flatMap(g=>g[1]);
 export function readSettings(storage){
