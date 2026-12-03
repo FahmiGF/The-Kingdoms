@@ -1,3 +1,6 @@
+import {checkEurekas} from '../sim/TechSystem.ts';
+import {eurekaDiscount} from '../data/TechTree.ts';
+import {learned} from '../sim/DynastySystem.ts';
 import {counterDamage,combatAward,callIn} from '../sim/CombatSystem.ts';
 import {spellTick,spellMove,spellHaste,rageDamage} from '../sim/SpellSystem.ts';
 import {rangedBonus} from '../data/units.ts';
@@ -101,7 +104,7 @@ export function newGame({mode='Campaign',size=26,faction='Goblins',era=1,opponen
  return s;
 }
 export function hostile(s,a,b){if(neutralOwner(a)||neutralOwner(b))return neutralOwner(a)!==neutralOwner(b);return a!==b&&(a===s.faction||b===s.faction)&&s.treaties[a===s.faction?b:a]==='War';}
-export function techCost(s,t){return Math.ceil(t.rp*(s.lead==='Sun Tzu'&&['Offense','Defense'].includes(techGroup(t))?.85:1)*(s.lead==='Oda Nobunaga'&&(/Black Powder|Iron Hull|Rifled/.test(t.name)||techDomain(t)==='Air')?.8:1)*(s.faction==='Elves'&&t.branch===4?.85:1)*(s.discount?.8:1));}
+export function techCost(s,t){return Math.ceil(t.rp*(s.eurekas?.includes(t.name)?1-eurekaDiscount:1)*(s.lead==='Sun Tzu'&&['Offense','Defense'].includes(techGroup(t))?.85:1)*(s.lead==='Oda Nobunaga'&&(/Black Powder|Iron Hull|Rifled/.test(t.name)||techDomain(t)==='Air')?.8:1)*(s.faction==='Elves'&&t.branch===4?.85:1)*(s.discount?.8:1));}
 export function research(s,name){
  const t=techs.find(v=>v.name===name);if(!t||t.era>s.era||s.tech.includes(name))return 'Research unavailable';
  if((name==='Plate Armor'||t.era>=4)&&!s.free&&!completed(s,'Iron Smeltery'))return 'Complete an Iron Smeltery';
@@ -305,7 +308,7 @@ function hit(s,target,amount,source,magical=false){
  if(target.name==='Bronze Automaton'&&/Archer|Arrow Tower|Town Hall/.test(source.name))return;
  if(catalog[target.name].domain==='air'&&catalog[source.name].range<3&&!magical)return;
  const unit=catalog[target.name].kind==='unit';
- amount=gearDamage(s,target,source,amount)*counterDamage(source,target)*(1+.06*(source.veterancy||0));
+ amount=gearDamage(s,target,source,amount)*(learned(source,"marshal")?1.1:1)*(learned(target,"guard")?.9:1)*counterDamage(source,target)*(1+.06*(source.veterancy||0));
  const initialHP=target.hp;attackSound(s,source,true);
  if(source.name==='Sapper'&&/Stone Wall|Concrete Wall|Spike Moat/.test(target.name))amount*=2.2;
  if(source.name==='Naval Marine'&&/Port|Battery|Sea Fortress/.test(target.name))amount*=1.4;
@@ -378,7 +381,7 @@ function defeat(s,target,source){
 function updateUnit(s,u,dt){
  const trapped=s.buildings.some(b=>b.name==='Spike Moat'&&b.owner!==u.owner&&!b.ready&&distance(b,u)<.9);if(trapped)u.charge=0;
  const baseStats=tendingHunter(s,u)?{...catalog[u.name],attack:8,range:4}:catalog[u.name];
- const d=combatProfile(u,baseStats),maxHP=maxHealth(u);u.cool-=dt*spellHaste(s,u);if(u.rageUntil>s.time)u.slow=u.wolfSlow=u.grossUntil=u.charmed=0;u.slow=Math.max(0,u.slow-dt);
+ const d=combatProfile(u,baseStats),maxHP=maxHealth(u);u.cool-=dt*(u.volleyHaste>s.time?1.2:1)*spellHaste(s,u);if(u.rageUntil>s.time)u.slow=u.wolfSlow=u.grossUntil=u.charmed=0;u.slow=Math.max(0,u.slow-dt);
  if(u.owner==='Elves'&&[-1,0,1].some(dx=>[-1,0,1].some(dz=>s.terrain[(Math.round(u.z)+dz)*s.size+Math.round(u.x)+dx]==='forest')))u.hp=Math.min(maxHP,u.hp+2*dt);
  resolveOverlap(s,u);
  if(u.avatarUntil>s.time){u.stunnedUntil=0;u.slow=0;}if(u.stunnedUntil>s.time)return;
@@ -408,6 +411,7 @@ export function tick(s,dt){
  const home=s.buildings.find(b=>s.primaryHall?b.id===s.primaryHall:b.owner===s.faction&&b.name==='Town Hall');
  if(!home||home.hp<=0){s.defeated=true;return;}
  const previousCulture=s.culture;
+ if(Math.floor(s.time+dt)!==Math.floor(s.time))checkEurekas(s);
  s.time+=dt;equipmentBurn(s,dt,defeat);spellTick(s,dt,hostile,defeat);industryTick(s,dt);guardianTick(s,dt,hit,spawn,grantHeroXP);supportTick(s,dt);diplomacyTick(s,dt);airTick(s,dt,hostile,defeat);eventTick(s);navyTick(s,dt,hostile,hit,spawn);finishRoads(s);updateTrade(s,dt);updateShots(s,hit);updateSurvival(s,spawn,grantHeroXP);
  if(s.mode==='Campaign'){
   foothills(s,spawn,hostile);escortMission(s,spawn,hostile);

@@ -1,3 +1,4 @@
+import {eurekaTasks,researchTracks,trackFor} from '../data/TechTree.ts';
 import {buildingTree} from './BuildingTree.tsx';
 import {techs,eras} from '../data/buildings.ts';
 import {techGroup,techDomain} from '../data/command.ts';
@@ -6,7 +7,11 @@ import {techCost} from '../kingdoms/sim.js';
 import {btn,esc} from '../kingdoms/panels.js';
 export const domains=['All Unified Tree','Land','Sea','Air','Special / Wonders'];
 export function techModal(s,view){
- const tabs='<nav class="tree-filter">'+[['Research','Research'],['Buildings','Era Building Matrix'],['Branches','Factorium & Branch Graph']].map(([k,n])=>btn('tree-layout',n,k,false,(view.layout||'Research')===k?'on':'')).join('')+'</nav>';
+ const tabs='<nav class="tree-filter">'+[['Research','Research'],['Tracks','Citadel tracks'],['Buildings','Era Building Matrix'],['Branches','Factorium & Branch Graph']].map(([k,n])=>btn('tree-layout',n,k,false,(view.layout||'Research')===k?'on':'')).join('')+'</nav>';
+ if(view.layout==='Tracks'){
+  const sections=researchTracks.map((track,i)=>'<section class="tech-track lane-'+(i?3:2)+'"><h3>'+track+'</h3>'+techs.filter(t=>trackFor(t)===track).map(t=>btn('research',t.name+' · Age '+t.era+' · '+techCost(s,t)+' RP',t.name,!!researchBlock(s,t)||s.tech.includes(t.name)||s.projects.some(p=>p.name===t.name))).join(' ')+'</section>').join('');
+  return ['Citadel research',tabs+eurekaTasks.map(t=>'<p>'+esc(t.task)+' · '+esc(t.tech)+(s.eurekas?.includes(t.tech)?' · Eureka earned':' · 45% discount')+'</p>').join('')+sections];
+ }
  if(view.layout&&view.layout!=='Research')return ['Technology tree',tabs+buildingTree(s,view)];
  const columns=['Production','General','Defense','Offense','Elite / Special'],icons=['⚒','✧','♜','⚔','★'];
  const node=t=>{const p=s.projects.find(p=>p.name===t.name),done=s.tech.includes(t.name),block=researchBlock(s,t),label=t.prerequisite||'Founding knowledge';

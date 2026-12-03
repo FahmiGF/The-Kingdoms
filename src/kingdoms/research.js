@@ -26,6 +26,8 @@ export function researchOutput(s, b) {
  if (b.name === 'Grand Opera & Museum') base += 3 * (b.exhibits?.length || 0);
  if (s.faction === 'Spirits' && d.kind === 'library') multiplier *= 1.25;
  if(d.culture&&heroes.some(u=>u.name==='Odin'))multiplier*=1.2;
+ if(heroes.some(u=>u.hero.houseSkills?.includes('patron')))multiplier*=1.05;
+ if(heroes.some(u=>u.hero.houseSkills?.includes('steward')))multiplier*=1.1;
  return base * (1+.1*(s.future?.['Aether Mastery']||0)) * multiplier * (1 + .05*s.translations.length);
 }
 

@@ -61,9 +61,10 @@ export function installTactics({valley,get,select,setTool,hud,notify,action,plac
  valley.marquee=(down,e,end)=>{if(get().tool)return;const x=Math.min(down.x,e.clientX),y=Math.min(down.y,e.clientY),w=Math.abs(down.x-e.clientX),h=Math.abs(down.y-e.clientY),box=$('box-select');Object.assign(box.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});box.hidden=end;
  if(end){const {s}=get();const hits=army(s).filter(u=>{const p=pos(u.x,u.z,u.y??.45);return u.owner===s.faction&&p.visible&&p.x>=x&&p.x<=x+w&&p.y>=y&&p.y<=y+h;}).sort((a,b)=>Number(workers(a))-Number(workers(b))).map(u=>u.id);selectAll(e.shiftKey?[...ids.filter(i=>!hits.includes(i)),...hits.filter(i=>!ids.includes(i))]:hits);}};
  valley.placing=build;valley.hoverTile=p=>{if(build()&&!pin&&(hover?.x!==p.x||hover?.z!==p.z))hover=preview(p);};
- for(const id of ['deck','pin','pin-world'])$(id).onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(b?.dataset.plan)plan(b.dataset.plan);if(b?.dataset.tactic)command(b.dataset.tactic);if(b?.dataset.unit){const n=+b.dataset.unit;selectAll(e.shiftKey?ids.filter(i=>i!==n):[n]);}};
+ for(const id of ['deck','pin','pin-world'])$(id).onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(b?.dataset.act==='cast-skill')action('cast-skill',b.dataset.value);if(b?.dataset.plan)plan(b.dataset.plan);if(b?.dataset.tactic)command(b.dataset.tactic);if(b?.dataset.unit){const n=+b.dataset.unit;selectAll(e.shiftKey?ids.filter(i=>i!==n):[n]);}};
  window.addEventListener('keydown',e=>{const {playing,section}=get();if(!playing||section||e.target.matches('input,select,textarea'))return;const k=e.key.toLowerCase();
- if(!pin&&!ids.length&&$('realm').classList.contains('building-selected')&&Object.hasOwn(unitCommands,k.toUpperCase())){
+ if(e.altKey&&/^[1-4]$/.test(k)&&units()[0]?.hero)action('cast-skill',units()[0].id+'/'+(Number(k)-1));
+ else if(!pin&&!ids.length&&$('realm').classList.contains('building-selected')&&Object.hasOwn(unitCommands,k.toUpperCase())){
   $('realm').querySelector('[data-card-key="'+k.toUpperCase()+'"]:enabled')?.click();
  }else if(pin&&['enter',' ','r','escape'].includes(k))plan(k==='r'?'rotate':k==='escape'?'cancel':'confirm');
  else if(/^[1-5]$/.test(k)&&(e.ctrlKey||groups[k])){if(e.ctrlKey)groups[k]=ids.slice();else selectAll(groups[k]);}
