@@ -24,6 +24,12 @@ for(const extra of [...['Campaign','Sandbox','Endless','Wave Defense'].map(mode=
  }
  tick(s,.25);tick(reference,.25);
  for(const [k,m] of Object.entries(minerals))assert.ok(Math.abs(s.stock[k]-reference.stock[k]-.25*m.yield)<1e-7);
+ for(const [era,expected] of [[1,1.5],[2,3]]){
+  const mineGame=game({era}),control=decode(JSON.stringify(mineGame));
+  const vein=mineGame.veins.find(v=>v.metal==='Cu'&&!mineGame.units.some(u=>Math.hypot(u.x-v.x,u.z-v.z)<1));
+  build(mineGame,'Copper Mine',vein.x,vein.z);tick(mineGame,.25);tick(control,.25);
+  assert.equal(mineGame.stock.Cu-control.stock.Cu,expected*.25);
+ }
  const old=game();old.format='kingdoms.8';delete old.stock.Cu;delete old.air;delete old.veins;
  assert.equal(decode(JSON.stringify(old)).stock.Cu,0);
 }
@@ -31,7 +37,9 @@ for(const extra of [...['Campaign','Sandbox','Endless','Wave Defense'].map(mode=
  const s=game(),bases=hangars.map((n,i)=>build(s,n,10+i,10));
  for(const [name,d] of Object.entries(airUnits))launch(s,name,bases[d.era-1]);
  const heli=s.air.find(u=>u.name==='Helicopter');
- spawn(s,'Militia',heli.x,heli.z,s.faction);assert.match(airlift(s,heli,true),/boarded/);
+ for(const name of ['Horse Archer','Militia','Mechanized Artillery'])spawn(s,name,heli.x,heli.z,s.faction);
+ assert.doesNotMatch(airlift(s,heli,true),/boarded/);
+ spawn(s,'Rifle Squad',heli.x,heli.z,s.faction);assert.equal(airlift(s,heli,true),'Rifle Squad boarded');
  build(s,'Wooden Wall',16,10);s.terrain[10*s.size+17]='water';
  assert.equal(clearSegment(s,s.faction,heli,{x:20,z:10}),false);
  flyTo(s,heli,20,10);step(s,70);assert.equal(heli.x,20);assert.equal(heli.z,10);assert.equal(heli.moving,false);

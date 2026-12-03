@@ -1,5 +1,5 @@
 export const minerals={
- Cu:{name:'Copper',mine:'Copper Mine',era:1,tech:'',cost:{T:40,S:20},yield:3,color:0xbc6535},
+ Cu:{name:'Copper',mine:'Copper Mine',era:1,tech:'',cost:{T:40,S:20},basicYield:1.5,yield:3,color:0xbc6535},
  Bz:{name:'Bronze',mine:'Bronze Foundry',era:2,tech:'Bronze Metallurgy',cost:{T:50,S:35},yield:2.5,color:0xae8339},
  I:{name:'Iron',mine:'Iron Mine',era:3,tech:'Deep Mining',cost:{S:70,T:50,G:45},yield:2.5,color:0x555e66},
  G:{name:'Gold',mine:'Gold Mine',era:1,tech:'',cost:{T:55,S:40},yield:3.5,color:0xfaca4c},

@@ -388,7 +388,11 @@ export function tick(s,dt){
    if(d.kind==='hall'){s.stock.T+=dt*.9*morale*(s.tech.includes('Foraging & Axes')?1.25:1);s.stock.S+=dt*.6*morale*(own(s,'workshop').length?1.25:1);s.stock.G+=dt*({None:0,Low:.35,Normal:.7,Heavy:1.3}[s.tax])*bonus;}
    if(b.name==='Grand Bazaar')s.stock.G+=4*dt;
    if(b.name==='Stone Quarry')s.stock.S+=3.5*dt;
-   if(d.kind==='mine')s.stock[d.metal]+=minerals[d.metal].yield*dt*(built(s,'Metallurgy Alloy Foundry')?1.2:1);
+   if(d.kind==='mine'){
+    const metal=minerals[d.metal];
+    const rate=s.era===1 ? metal.basicYield ?? metal.yield : metal.yield;
+    s.stock[d.metal]+=rate*dt*(built(s,'Metallurgy Alloy Foundry')?1.2:1);
+   }
    if(b.name==='Iron Smeltery')s.stock.I+=2.5*dt;
    if(b.name==='Tavern'&&s.time>=(b.nextQuest??180)){b.nextQuest=s.time+180;s.innQuest=true;s.news='Royal Inn · return a Traveler to earn 30 Gold';}
    if(b.name==='Boneyard Crypt'){b.growth+=dt;if(b.growth>=60){b.growth=0;spawn(s,'Skeleton Spearman',b.x,b.z+1,b.owner).expires=s.time+90;}}
