@@ -1,10 +1,11 @@
 """Play a campaign from the hub, issue group orders, and recover from defeat."""
 from playwright.sync_api import sync_playwright
+from browser_runtime import launch_browser, game_page
 import json
 import os
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
-    page=browser.new_page(viewport={'width':1100,'height':800})
+    browser=launch_browser(pw)
+    page=game_page(browser, 1100, 800)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(os.getenv('KINGDOMS_URL','http://127.0.0.1:5173/'))

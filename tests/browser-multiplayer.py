@@ -1,11 +1,10 @@
 import os
 from playwright.sync_api import sync_playwright
-from browser_runtime import launch_browser
+from browser_runtime import launch_browser, game_page
 
 with sync_playwright() as pw:
     browser=launch_browser(pw, ['--disable-background-timer-throttling','--disable-renderer-backgrounding'])
-    scale=.5 if os.getenv('KINGDOMS_SOFTWARE_WEBGL')=='1' else 1
-    pages=[browser.new_page(viewport={'width':1280,'height':800},device_scale_factor=scale) for _ in range(2)]
+    pages=[game_page(browser, 1280, 800) for _ in range(2)]
     errors=[]
     for page in pages:
         page.on('pageerror',lambda error: errors.append(str(error)))

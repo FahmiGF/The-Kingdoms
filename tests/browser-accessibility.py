@@ -1,11 +1,11 @@
 """Verify keyboard-only command remapping and persistent, live display settings."""
 import os
 from playwright.sync_api import sync_playwright
-from browser_runtime import launch_browser
+from browser_runtime import launch_browser, game_page
 
 with sync_playwright() as pw:
     browser=launch_browser(pw)
-    page=browser.new_page(viewport={'width':1280,'height':800})
+    page=game_page(browser, 1280, 800)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(os.getenv('KINGDOMS_URL','http://127.0.0.1:5173/'))
