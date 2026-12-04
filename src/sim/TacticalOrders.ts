@@ -2,6 +2,8 @@ import {foodWork,carryCapacity} from './EconomySystem.ts';
 import {mood} from './HappinessSystem.ts';
 import {catalog} from '../data/buildings.ts';
 import {path,clearSegment,distance} from '../kingdoms/navigation.js';
+import {weatherHidden,weatherRange} from './WeatherSystem.ts';
+import {canClearRubble,clearRubble,rubbleAt} from './RubbleSystem.ts';
 export const workers=u=>['Basic Worker','Gatherer','Prospector'].includes(u.name);
 export const resources={T:'Wood',S:'Stone',I:'Iron',Cu:'Copper',Bz:'Bronze',G:'Gold',Al:'Aluminium',F:'Food',C:'Coal',Mg:'Magnetite'};
 function approach(s,u,p){
@@ -24,8 +26,29 @@ export function directive(s,u,kind,goal,resource){
  if(goal&&['Move','Patrol','Attack Nearby'].includes(kind))approach(s,u,goal);
  return true;
 }
+export function startRubbleClear(s,u,point){
+ if(!canClearRubble(u)||u.owner!==s.faction)return 'Select an available worker or Sapper';
+ if(!rubbleAt(s,point.x,point.z))return 'Choose a rubble tile';
+ if(!approach(s,u,point))return 'The worker cannot reach the rubble';
+ for(const q of s.squads)q.members=q.members.filter(id=>id!==u.id);
+ s.squads=s.squads.filter(q=>q.members.length);
+ delete u.formation;
+ u.tactic={kind:'Clear Rubble',tile:{x:Math.round(point.x),z:Math.round(point.z)},work:0};
+ u.order='Moving to rubble';
+ return u.order;
+}
 export function tacticalTick(s,u,dt,hostile){
  const t=u.tactic;if(!t)return;
+ if(t.kind==='Clear Rubble'){
+  if(!rubbleAt(s,t.tile.x,t.tile.z)||!canClearRubble(u)){
+   delete u.tactic;u.route=[];u.goal=null;u.order='Idle';return;
+  }
+  if(distance(u,t.tile)>1.15){if(!u.route.length)approach(s,u,t.tile);return;}
+  u.route=[];u.goal=null;u.order='Clearing rubble';
+  t.work+=dt;
+  if(t.work>=5-1e-8){clearRubble(s,t.tile.x,t.tile.z);delete u.tactic;u.order='Idle';s.news='Rubble cleared';}
+  return;
+ }
  if(t.kind==='Formation Move'){if(!s.squads.some(q=>q.members.includes(u.id)&&q.route.length)&&!u.route.length)delete u.tactic;return;}
  if(['Hold','Stop'].includes(t.kind)){u.route=[];u.goal=null;u.order=t.kind;return;}
  if(t.kind==='Gather'){
@@ -46,8 +69,8 @@ export function tacticalTick(s,u,dt,hostile){
  }
  if(t.kind==='Move'){if(!u.route.length)delete u.tactic;return;}
  if((t.scanAt||0)>s.time)return;t.scanAt=s.time+1;
- const target=[...s.units,...s.buildings].filter(v=>v.hp>0&&hostile(s,u.owner,v.owner)&&distance(u,v)<=12).sort((a,b)=>distance(u,a)-distance(u,b))[0];
- if(target){if(distance(u,target)>catalog[u.name].range)approach(s,u,target);return;}
+ const target=[...s.units,...s.buildings].filter(v=>v.hp>0&&hostile(s,u.owner,v.owner)&&distance(u,v)<=12&&!weatherHidden(s,v,u.owner)).sort((a,b)=>distance(u,a)-distance(u,b))[0];
+ if(target){if(distance(u,target)>weatherRange(s,u,catalog[u.name].range))approach(s,u,target);return;}
  if(!u.route.length&&t.goal){
   if(t.kind==='Patrol'){t.back=!t.back;approach(s,u,t.back?t.home:t.goal);}
   else if(distance(u,t.goal)>1)approach(s,u,t.goal);

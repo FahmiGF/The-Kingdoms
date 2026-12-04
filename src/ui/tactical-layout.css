@@ -9,6 +9,7 @@ body.playing > header {display:none}
 }
 #battle-top {position:fixed;inset:0 0 auto;display:flex;height:min(4.5vh,36px);background:var(--surface);color:var(--text);z-index:8;pointer-events:auto}
 #battle-top #resource-bar {position:static;flex:1;min-width:0;justify-content:safe center;height:100%;box-sizing:border-box;gap:4px}
+#weather-label {align-self:center;padding:0 .45rem;color:#d7e2e8;font-size:.75rem;white-space:nowrap}
 #battle-menu {position:relative;align-self:center;margin-inline:6px}
 #battle-menu summary {cursor:pointer}
 #battle-menu #edge {position:absolute;right:0;top:100%;margin:0;min-width:max-content;background:var(--surface)}
@@ -62,3 +63,17 @@ body:has(.battle-cutscene:not([hidden])) #play{visibility:hidden}
 .cutscene-skip{position:absolute;right:1rem;bottom:2.5%;border:1px solid #b88b51;background:#1c1713;color:#fff0d5;padding:.55rem .7rem;font-size:.82rem}
 .cutscene-skip:focus-visible{outline:2px solid #f9d489;outline-offset:3px}
 @media(max-width:660px){.cutscene-caption{inset:auto .7rem 6%}.cutscene-skip{bottom:.7%;right:.7rem}}
+#panel[data-panel=map-editor]{width:min(1050px,95vw);max-height:92vh}
+.scenario-editor{display:grid;grid-template-columns:minmax(215px,300px) minmax(0,1fr);gap:1.15rem}
+.scenario-tools,.scenario-trigger-fields,.scenario-launch{display:grid;gap:.46rem;align-content:start}
+.scenario-tools label{display:grid;gap:.18rem}
+.scenario-tools :is(input,select){min-width:0;width:100%;box-sizing:border-box}
+.scenario-tools [hidden]{display:none}
+.scenario-commands,.scenario-launch{padding-top:.55rem;border-top:1px solid #847253}
+.scenario-commands{display:flex;flex-wrap:wrap;gap:.32rem}
+.scenario-preview canvas{border:2px solid #a88857;display:block;width:min(100%,68vh);aspect-ratio:1;touch-action:none;cursor:crosshair}
+.scenario-preview canvas:focus-visible{outline:2px solid #ffde83;outline-offset:3px}
+.scenario-preview [role=status]{min-height:1.3em;margin:.45rem 0;color:#f4e4b8}
+.scenario-events{padding-left:1.2rem;margin:.3rem 0}
+@media(max-width:650px){.scenario-editor{grid-template-columns:1fr}.scenario-preview{grid-row:1}.scenario-preview canvas{width:min(100%,48vh)}}
+.replay-theater:not([hidden]){position:fixed;z-index:24;bottom:1rem;left:50%;transform:translateX(-50%);width:min(90vw,940px);display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;padding:.8rem 1rem;border:1px solid #aa905b;border-radius:8px;color:#f2dfba;background:#182122f2}.replay-theater label{white-space:nowrap}.replay-theater [type=range]{flex:1;min-width:120px}.replay-theater canvas{width:120px;height:25px}.replay-theater output{font-variant-numeric:tabular-nums}

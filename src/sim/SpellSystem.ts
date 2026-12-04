@@ -1,6 +1,7 @@
 import {catalog} from '../data/buildings.ts';
 import {clearSegment} from './NavGrid.ts';
 import {cue} from './events.ts';
+import {weatherDamage} from './WeatherSystem.ts';
 
 export const spells={
  Meteor:{era:3,cost:{G:80,S:35,C:20},brew:25,radius:4.5,duration:5.4,cooldown:25,color:0xff6537},
@@ -86,7 +87,7 @@ export function spellTick(s,dt,hostile,defeat){
     if(!live.length)continue;
     s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;
     const v=live[Math.floor(s.seed/4294967296*live.length)],def=catalog[v.name];
-    damage(v,45*(['ship','air'].includes(def.kind)||def.domain==='air'||/Iron|Steel/.test(v.name)?1.75:1));
+    damage(v,weatherDamage(s,'Thunderstorm',45*(['ship','air'].includes(def.kind)||def.domain==='air'||/Iron|Steel/.test(v.name)?1.75:1)));
     v.stunnedUntil=s.time+.6;q.flash={x:v.x,z:v.z,at:s.time};
    }
   }else if(q.name==='Whirlwind'){

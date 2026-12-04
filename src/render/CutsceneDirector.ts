@@ -172,12 +172,15 @@ export class CutsceneDirector {
     const fog = scene.fog.color.clone(), density = scene.fog.density;
     const sky = scene.background.clone();
     const oldFogTiles = fogTiles?.visible;
+    const weather = view.weatherView?.group;
+    const oldWeather = weather?.visible;
     sun.color.lerp(new T.Color(shot.profile.color), .88 * blend);
     sun.intensity += .34 * blend;
     scene.fog.color.lerp(new T.Color(shot.profile.fog), blend);
     scene.fog.density += .036 * blend;
     scene.background.lerp(new T.Color(shot.profile.fog), blend);
     if (fogTiles) fogTiles.visible = false;
+    if (weather) weather.visible = false;
     if (this.prefs.effects !== 'Low') {
       const attribute = shot.motes.geometry.attributes.position;
       for (let i = 0; i < attribute.count; i++) {
@@ -196,6 +199,7 @@ export class CutsceneDirector {
       scene.fog.density = density;
       scene.background.copy(sky);
       if (fogTiles) fogTiles.visible = oldFogTiles;
+      if (weather) weather.visible = oldWeather;
       scene.remove(shot.motes);
     }
   }

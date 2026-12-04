@@ -2,6 +2,8 @@ import {navigation,unitRadius} from '../data/navigation.ts';
 import {clearSegment} from './NavGrid.ts';
 import {navigationGrid} from './NavigationGrid.ts';
 import {catalog} from '../data/buildings.ts';
+import {weatherGroundSpeed} from './WeatherSystem.ts';
+import {rubbleSpeed} from './RubbleSystem.ts';
 
 type Vec={x:number;z:number};
 type Plane={point:Vec;normal:Vec};
@@ -79,7 +81,7 @@ export function steerCrowd(s,q,units,dt,slotOffset){
     const next=field[grid.id(u)],inSight=dist<15&&clearSegment(s,q.owner,u,slot,undefined,radius);
     let target=inSight?slot:next>=0?grid.point(next):u;
     if(!inSight&&!clearSegment(s,q.owner,u,target,undefined,radius))target=grid.point(grid.id(u));
-    const delta=minus(target,u),distance=length(delta),speed=catalog[u.name].speed;
+    const delta=minus(target,u),distance=length(delta),speed=catalog[u.name].speed*weatherGroundSpeed(s,u)*rubbleSpeed(s,u);
     const preferred=distance>.02?scale(delta,Math.min(speed/distance,1/dt)):zero;
     const neighbors=[];
     const x=Math.floor(u.x/cell),z=Math.floor(u.z/cell);

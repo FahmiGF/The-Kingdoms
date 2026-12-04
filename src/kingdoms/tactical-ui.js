@@ -1,8 +1,7 @@
+import {commands} from './MatchCommands.js';
+const {formSquad,commandSelection,rotateBuilding}=commands;
 import {unitCommands,gatherPages} from '../data/CommandCard.ts';
 import {catalog} from './catalog.js';
-import {formSquad,march} from './formations.js';
-import {flyTo} from '../sim/AirNavLayer.ts';
-import {steer} from '../sim/NavalSystem.ts';
 import {workers} from '../sim/TacticalOrders.ts';
 import {voice} from '../audio/VoiceOverManager.ts';
 const $=id=>document.getElementById(id);
@@ -24,23 +23,16 @@ export function installTactics({valley,get,select,setTool,hud,notify,action,plac
  function clearPin(){pin=hover=null;angle=0;$('pin').innerHTML=$('pin-world').innerHTML='';if(ghost)ghost.visible=false;}
  function preview(p){return {...p,reason:place(get().s,get().tool,p.x,p.z,true,angle)};}
  function bar(){const html='<button data-plan="confirm" '+(pin.reason==='Ready'?'':'disabled')+'>✓ Build</button><button data-plan="rotate">↻ Rotate</button><button data-plan="cancel">✕ Cancel</button>'; $('pin-world').innerHTML=html;$('pin').innerHTML=(pin.reason==='Ready'?'':pin.reason+' ')+html;draw();}
- function plan(cmd){if(cmd==='rotate'){angle=(angle+1)%4;if(pin){pin=preview(pin);bar();}return;}if(cmd==='confirm'&&pin){const {s,tool}=get(),msg=place(s,tool,pin.x,pin.z,false,angle);notify(msg);if(!msg.endsWith(' placed')){pin=preview(pin);bar();return;}s.buildings.at(-1).rotation=angle;audio.cue('placement');}clearPin();setTool('');hud();}
+ function plan(cmd){if(cmd==='rotate'){angle=(angle+1)%4;if(pin){pin=preview(pin);bar();}return;}if(cmd==='confirm'&&pin){const {s,tool}=get(),msg=place(s,tool,pin.x,pin.z,false,angle);notify(msg);if(!msg.endsWith(' placed')){pin=preview(pin);bar();return;}rotateBuilding(s,angle);audio.cue('placement');}clearPin();setTool('');hud();}
  function refresh(){const {s,selected}=get();if(!s)return;if(selected&&!ids.includes(selected)){ids=army(s).some(u=>u.id===selected&&u.owner===s.faction)?[selected]:[];}else if(!selected)ids=[];
  const html=deck(units(),gather,s.relics);if(html!==signature){$('deck').innerHTML=signature=html;}}
- function issue(s,u,cmd,p){
-  const kind=catalog[u.name].kind;if(kind==='unit')return directive(s,u,cmd,p);
-  if(u.trade||u.expedition||cmd==='Gather')return;
-  u.tactic={kind:cmd,goal:p,home:{x:Math.round(u.x),z:Math.round(u.z)}};
-  if(kind==='air'){if(p)flyTo(s,u,p.x,p.z);else{u.goal=null;u.station={x:u.x,z:u.z};}}
-  if(kind==='ship'){if(p)steer(s,u,p);else u.route=[];}
- }
  function command(cmd){
   const {s,prefs}=get(),list=units();if(!list.length)return;
   if(cmd==='Back'){gather=false;}else if(cmd==='Gather'){gather=1;pending='';}
   else if(gather&&['More','Previous'].includes(cmd))gather=cmd==='More'?2:1;
-  else if(gather){for(const u of list)directive(s,u,'Gather',null,cmd);gather=false;voice('gather',prefs,audio);}
-  else if(['Move','Patrol','Attack Nearby'].includes(cmd)){pending=cmd;if(cmd==='Attack Nearby')for(const u of list)issue(s,u,cmd);notify(cmd+' · choose destination');voice(cmd==='Attack Nearby'?'attack':'move',prefs,audio);}
-  else if(['Hold','Stop'].includes(cmd)){pending='';for(const u of list)issue(s,u,cmd);voice('hold',prefs,audio);}
+  else if(gather){commandSelection(s,ids,'Gather',null,cmd);gather=false;voice('gather',prefs,audio);}
+  else if(['Move','Patrol','Attack Nearby'].includes(cmd)){pending=cmd;if(cmd==='Attack Nearby')commandSelection(s,ids,cmd);notify(cmd+' · choose destination');voice(cmd==='Attack Nearby'?'attack':'move',prefs,audio);}
+  else if(['Hold','Stop'].includes(cmd)){pending='';commandSelection(s,ids,cmd);voice('hold',prefs,audio);}
   else if(cmd==='Ability')action('ability',String(list[0].id));else notify(formSquad(s,list[0],cmd,ids));
   hud();
  }
@@ -48,10 +40,7 @@ export function installTactics({valley,get,select,setTool,hud,notify,action,plac
   const {s,tool}=get(),p={x:Math.round(x),z:Math.round(z)};
   if(build()){if(button===2)plan('cancel');else{pin=preview(p);bar();}return true;}
   if(tool)return false;
-  if(ids.length&&(button===2||pending)){const cmd=pending||'Move';const list=units();
-   const land=list.filter(u=>catalog[u.name].kind==='unit');
-   if(cmd==='Move'&&land.length>=15&&!s.squads.some(q=>land.every(u=>q.members.includes(u.id))))formSquad(s,land[0],'Column',land.map(u=>u.id));
-   const squads=s.squads.filter(q=>q.members.length&&q.members.every(id=>ids.includes(id)));for(const q of squads)march(s,q,p.x,p.z);for(const u of list){const squad=squads.find(q=>q.members.includes(u.id));if(squad&&cmd==='Move'){u.tactic={kind:'Formation Move'};}else issue(s,u,cmd,p);}pending='';hud();return true;}
+  if(ids.length&&(button===2||pending)){const cmd=pending||'Move';commandSelection(s,ids,cmd,p);pending='';hud();return true;}
   const u=s.air.find(u=>u.id===airId&&u.owner===s.faction)||[...s.units,...(s.fleet||[])].find(u=>u.owner===s.faction&&Math.hypot(u.x-x,u.z-z)<.8);
   if(u){const same=e?.timeStamp-(click.at??-1000)<350&&click.id===u.id;click.id=u.id;click.at=e?.timeStamp;
    if(same)selectAll(army(s).filter(v=>{const p=pos(v.x,v.z,v.y??.45);return v.owner===s.faction&&v.name===u.name&&p.visible&&p.x>=0&&p.y>=0&&p.x<=innerWidth&&p.y<=innerHeight;}).map(v=>v.id));

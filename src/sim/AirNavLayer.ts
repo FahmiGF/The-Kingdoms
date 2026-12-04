@@ -9,6 +9,8 @@ import {catalog} from '../data/buildings.ts';
 import {climate} from '../kingdoms/kingdom.js';
 import {clearSegment} from './NavGrid.ts';
 import {visibleShip,sinkShip} from './NavalSystem.ts';
+import {napalmElapsed,weatherAircraftWear,weatherConnects,weatherDamage,weatherHidden,weatherRange} from './WeatherSystem.ts';
+import {rubbleCover} from './RubbleSystem.ts';
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -26,6 +28,7 @@ export function commissionAircraft(s, name, owner, position){
 export function airVisible(s,u,observer){
  if(observer===s.faction&&s.tech.includes('Global Radar Telemetry'))return true;
  if(u.owner===observer||!isAir(u)||observer===s.faction&&s.reconUntil>s.time)return true;
+ if(weatherHidden(s,u,observer))return false;
  if(s.buildings.some(b=>b.owner===observer&&alive(b)&&b.name==='Radar & Early-Warning Outpost'&&distance(b,u)<=18))return true;
  const owl=u.name==='Swift Leather Owl'&&['Dusk','Night'].includes(climate(s).light);
  if(!owl&&(u.name!=='Stealth Bomber'||u.revealedUntil>s.time))return true;
@@ -123,12 +126,14 @@ export function airTick(s,dt,hostile,defeat){
  if(!s.air.length&&!s.airShots.length&&!s.fireZones.length)return;
  const objects=all(s);
  for(const u of s.air){
+  const wear=weatherAircraftWear(s,u)*dt;
+  if(wear>0){u.hp-=wear;if(u.hp<=0){defeat(s,u,{name:u.name,owner:u.owner,x:u.x,z:u.z});continue;}}
   if(u.stunnedUntil>s.time)continue;
-  const d=airUnits[u.name],enemies=objects.filter(v=>alive(v)&&!(v.hiddenUntil>s.time)&&hostile(s,u.owner,v.owner)&&airVisible(s,v,u.owner)&&(!v.submerged||visibleShip(s,v,u.owner))&&distance(u,v)<=Math.max(7,d.range+3)&&(!(d.frame==='plane'&&d.range<=4.5||['Heavy Plane','Stealth Bomber','Trained Oily Fiery Eagle','Pigeon'].includes(u.name))||!isAir(v)));
+  const d=airUnits[u.name],reach=weatherRange(s,u,d.range),enemies=objects.filter(v=>alive(v)&&!(v.hiddenUntil>s.time)&&hostile(s,u.owner,v.owner)&&!weatherHidden(s,v,u.owner)&&airVisible(s,v,u.owner)&&(!v.submerged||visibleShip(s,v,u.owner))&&distance(u,v)<=Math.max(7,reach+3)&&(!(d.frame==='plane'&&d.range<=4.5||['Heavy Plane','Stealth Bomber','Trained Oily Fiery Eagle','Pigeon'].includes(u.name))||!isAir(v)));
   enemies.sort((a,b)=>distance(u,a)-distance(u,b));const t=u.tactic;if(t?.kind==='Patrol'&&t.goal&&distance(u,t.back?t.home:t.goal)<4){t.back=!t.back;const p=t.back?t.home:t.goal;flyTo(s,u,p.x,p.z);}if(t?.kind==='Move'&&!u.goal)delete u.tactic;
   const target=u.tactic?.kind==='Move'?null:enemies[0];
   move(s,u,d,['Hold','Stop'].includes(t?.kind)?null:target,dt);u.cool-=dt*spellHaste(s,u);
-  if(target&&distance(u,target)<=d.range){
+  if(target&&distance(u,target)<=reach){
    if(u.cool<=0){attack(s,u,target,d);u.cool=d.period;}
    if(u.name==='Apache'&&!(u.missileAt>s.time)){shoot(s,u,target,115*(/Tank|Fortress|Artillery|Battleship/.test(target.name)?2:1),'missile');u.missileAt=s.time+4;}
   }else if(!u.moving&&s.buildings.some(b=>alive(b)&&b.owner===u.owner&&b.name===hangars[1]&&distance(u,b)<=2))u.hp=Math.min(d.hp,u.hp+10*dt);
@@ -139,7 +144,7 @@ export function airTick(s,dt,hostile,defeat){
   if(!eligible)continue;
   if(flak)b.cool-=dt;
   if(b.cool>0)continue;
-  const d=catalog[b.name],range=flak?(b.sam?16:12):d.range||13;
+  const d=catalog[b.name],range=weatherRange(s,b,flak?(b.sam?16:12):d.range||13);
   const v=s.air.find(u=>hostile(s,b.owner,u.owner)&&airVisible(s,u,b.owner)&&distance(b,u)<=range);
   if(!v)continue;
   const damage=b.name==='Anti-Air Gunner'?d.attack*2.1*(b.owner===s.faction&&s.tech.includes('Radar-Guided Anti-Air')?1.25:1):flak?(b.sam?65:40)*2.2:b.name==='Sea Fortress'?44:d.attack;
@@ -151,20 +156,22 @@ export function airTick(s,dt,hostile,defeat){
   const source=objects.find(v=>v.id===p.source)||p;
   for(const v of objects){
    if(!alive(v)||!hostile(s,p.owner,v.owner)||(p.radius?(isAir(v)||Math.hypot(v.x-p.tx,v.z-p.tz)>p.radius):v.id!==p.target))continue;
+   if(!weatherConnects(s,true,v))continue;
    if(p.name==='Pigeon'&&!(v.rageUntil>s.time))v.grossUntil=s.time+3.5;
-   let amount=p.power,armor=(v.corrodedUntil>s.time?.5:1)*((catalog[v.name].armor||0)+(v.sam?5:0))*(v.plating||1)*(v.craneUntil>s.time?1.3:1);
+   let amount=weatherDamage(s,p.name,p.power),armor=(v.corrodedUntil>s.time?.5:1)*((catalog[v.name].armor||0)+(v.sam?5:0))*(v.plating||1)*(v.craneUntil>s.time?1.3:1);
    if(['bomb','missile'].includes(p.style)&&protectedByShield(s,v))amount*=.6;
    if(p.name==='Heavy Plane'&&/Stone Wall|Fortress|Port|Battleship/.test(v.name))amount*=2.25;
    if(p.name==='Stealth Bomber'&&(/Concrete|Town Hall/.test(v.name)||catalog[v.name].kind==='wonder'))amount*=2.5;
    if(p.name==='Eagle'&&armor<=6)armor*=.75;
    if(/Archer|Arrow Tower|Crossbow|Fortress/.test(p.name))amount*=v.name==='Bronze Plated Eagle'?.7:v.name==='Iron Plated Eagle'?.6:1;
-   impact(s,v,Math.max(1,amount*(v.hull===1.2&&p.style==='fire'?.8:1)-armor*(s.reconUntil>s.time&&v.owner!==s.faction?.75:1)),source,defeat);
+   const harm=Math.max(1,amount*(v.hull===1.2&&p.style==='fire'?.8:1)-armor*(s.reconUntil>s.time&&v.owner!==s.faction?.75:1));
+   impact(s,v,harm*rubbleCover(s,v,source,!p.radius),source,defeat);
   }
   if(p.style==='fire')s.fireZones.push({id:s.next++,x:p.tx,z:p.tz,start:s.time,end:s.time+6+(p.owner===s.faction&&s.tech.includes('Enhanced Napalm')?2:0)+(built(s,'Munitions & Oil Workshop',p.owner)?2:0),owner:p.owner});
  }
  s.airShots=s.airShots.filter(p=>p.end>s.time);
  for(const zone of s.fireZones){
-  const elapsed=Math.max(0,Math.min(s.time,zone.end)-Math.max(s.time-dt,zone.start));
+  const elapsed=napalmElapsed(s,zone,dt);
   if(elapsed)for(const v of objects)if(alive(v)&&!(v.fireProof>s.time)&&!isAir(v)&&hostile(s,zone.owner,v.owner)&&distance(zone,v)<=2.2)impact(s,v,14*elapsed*(v.hull===1.2?.8:1),{...zone,name:'Trained Oily Fiery Eagle'},defeat);
  }
  s.fireZones=s.fireZones.filter(z=>z.end>s.time);

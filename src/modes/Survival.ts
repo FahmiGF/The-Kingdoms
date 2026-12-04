@@ -9,10 +9,18 @@ export const crises=['Abyssal Rift Surge','The Great Blight','Khaganate Stampede
 export const royalBoons={arrows:'Extra tower arrow',road:'Stone highway speed',caravan:'Royal caravan grant'};
 export function startSurvival(s,structure){
  if(s.mode==='Endless'){s.future={};s.landmarks=[{name:'Eastern trade gate',x:s.size-2,z:s.size>>1}];
-  for(let i=0;i<12;i++)s.landmarks.push({name:'Ancient ruins',x:12+(i*37)%150,z:13+(i*51)%150});
+  for(let i=0;i<12;i++){
+   const x=s.scenario?2+(i*37)%(s.size-4):12+(i*37)%150,z=s.scenario?2+(i*51)%(s.size-4):13+(i*51)%150;
+   if(!s.scenario||!['water','cliff'].includes(s.terrain[z*s.size+x]))s.landmarks.push({name:'Ancient ruins',x,z});
+  }
   s.nextCrisis=900;s.crisisCount=0;return;}
  if(s.mode!=='Wave Defense')return;
  s.wave={number:0,phase:'Prep',until:45,kills:0,mitigated:0};s.boons={};s.roads={};s.roadVersion=1;
+ if(s.scenario){
+  s.stock={C:0,Mg:0,Cu:0,Bz:0,Al:0,T:300,S:220,G:150,F:160,I:10,A:0};
+  if(s.scenario.triggers.length)s.wave.until=s.scenario.triggers[0].at;
+  return;
+ }
  const mid=s.size>>1;
  if(s.seaMap){
   const coast=s.terrain.map((t,i)=>({x:i%s.size,z:Math.floor(i/s.size)})).filter(p=>seaCell(s,p.x,p.z)==='s'&&neighbors(p).some(n=>seaCell(s,n.x,n.z)==='l')).sort((a,b)=>distance(a,{x:mid,z:mid})-distance(b,{x:mid,z:mid}))[0];
@@ -88,6 +96,13 @@ export function updateSurvival(s,spawn,xp){
  }
  const w=s.wave;if(!w)return;
  if(!s.buildings.some(b=>b.name==='Town Hall'&&b.owner===s.faction)){s.defeated=true;return;}
+ if(s.scenario?.triggers.length){
+  if(!s.units.some(u=>u.waveUnit)&&!s.fleet?.some(u=>u.waveUnit)){
+   w.phase=s.scenarioCursor<s.scenario.triggers.length?'Prep':'Complete';
+   w.until=s.scenario.triggers[s.scenarioCursor]?.at??s.time;
+  }
+  return;
+ }
  if(w.phase==='Prep'&&s.time>=w.until){
   w.phase='Combat';w.number++;w.mutator=['Night Fog','Siege Focus','Swarm Rush'][(w.number-1)%3];
   const bosses=['Hercules','Mars','Anubis','Gatotkaca'];

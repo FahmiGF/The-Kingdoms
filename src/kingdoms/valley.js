@@ -22,6 +22,9 @@ import {distance} from './navigation.js';
 import {spells} from '../sim/SpellSystem.ts';
 import {oreDisplay} from '../render/ResourceNodeMesh.ts';
 import {valleyEnvironment,animateEstate} from '../render/CrownLighting.ts';
+import {WeatherView} from '../render/WeatherView.ts';
+import {RubbleView} from '../render/RubbleView.ts';
+import {weatherHidden} from '../sim/WeatherSystem.ts';
 import {climate,vision} from './kingdom.js';
 const T=window.THREE;
 const dDomain=o=>catalog[o.name]?.domain;
@@ -34,6 +37,8 @@ export class Valley{
   this.sun=new T.DirectionalLight(0xffe1ae,1.38);this.sun.position.set(-14,32,12);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);
   Object.assign(this.sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40});this.sun.shadow.bias=-.0006;
   this.scene.add(this.sun,new T.HemisphereLight(0xd6e6f2,0x525b38,.83));
+  this.weatherView=new WeatherView(this.scene);this.frost={value:0};
+  this.rubbleView=new RubbleView(this.scene,this.rock);
   this.models=new Map();this.materials=new Map();this.box=new T.BoxGeometry(1,1,1);this.cone=new T.ConeGeometry(1,1,5);this.roof=new T.ConeGeometry(1,1,4);this.round=new T.CylinderGeometry(1,1,1,8);
   this.strategicMap=new StrategicMap(container);this.layer=new T.Group();this.scene.add(this.layer);this.cameraController=new CameraController();this.zoom=this.cameraController.zoom;this.focus={x:10,z:10};this.menu=true;
   this.selection=new T.Mesh(new T.RingGeometry(.37,.45,28),new T.MeshBasicMaterial({color:0xffdf83,side:T.DoubleSide}));this.selection.rotation.x=-Math.PI/2;this.scene.add(this.selection);
@@ -103,9 +108,14 @@ export class Valley{
   for(let z=large?cz-36:-5;z<(large?cz+37:s.size+5);z++)for(let x=large?cx-36:-5;x<(large?cx+37:s.size+5);x++){
    const t=x<0||z<0||x>=s.size||z>=s.size?'water':s.terrain[z*s.size+x],noise=Math.abs(Math.sin(x*12.87+z*7.32));
    const band=Math.round((Math.sin(x*.34)+Math.sin(z*.27)+Math.cos((x+z)*.21)+3)*2);
-   const sea=s.seaMap&&seaCell(s,x,z),c=t==='water'?(sea==='s'?0x398b91:sea==='r'?0x557976:sea==='d'?0x17576d:0x366976):0x5c823a;
+   const sea=s.seaMap&&seaCell(s,x,z),c=t==='water'?(sea==='s'?0x398b91:sea==='r'?0x557976:sea==='d'?0x17576d:0x366976):t==='hill'?0x788c4f:0x5c823a;
    if(sea==='r')tile(this.rock,0x677c74,x,.03,z,.4,.21,.45);
    tile(this.box,c,x,-.18,z,1.002,.3,1.002);
+   if(t==='hill')tile(this.rock,0x778c4a,x,-.045,z,1.03,.28,1.02);
+   if(t==='cliff'){
+    tile(this.rock,0x8b8275,x,.6,z,1.01,1.68,1.05);
+    tile(this.rock,0x736e63,x+.12,.3,z-.19,.86,.86,.91);
+   }
    if(this.prefs?.clutter!==false&&t!=='water' && noise>(this.prefs?.terrain==='Low'?.95:.63)){
     const grass=band>7?0x81a34e:0x567b3a;
     for(let j=0;j<(this.prefs?.geometry===false?1:3);j++){const shift=Math.sin(x*19+z*8+j*4);tile(this.cone,grass,x+shift*.34,.015,z+Math.cos(shift*12+j)*.31,.028,.095,.026);}
@@ -134,11 +144,13 @@ export class Valley{
    }
    if(geo===this.box && this.prefs?.terrainTextures!==false && c===0x5c823a){
     material.onBeforeCompile=shader=>{
+     shader.uniforms.frost=this.frost;
      shader.vertexShader='varying vec2 meadow;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n meadow=(instanceMatrix*vec4(position,1.)).xz;');
-     shader.fragmentShader='varying vec2 meadow;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+     shader.fragmentShader='uniform float frost;varying vec2 meadow;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float lightPatch=.5+.18*sin(meadow.x*.64)+.16*cos(meadow.y*.53)+.12*sin((meadow.x+meadow.y)*.74);
       float blade=fract(sin(dot(floor(meadow*52.),vec2(12.98,78.23)))*43758.54);
-      diffuseColor.rgb=mix(vec3(.047,.135,.027),vec3(.15,.27,.051),lightPatch)*(.94+.10*blade);`);
+      diffuseColor.rgb=mix(vec3(.047,.135,.027),vec3(.15,.27,.051),lightPatch)*(.94+.10*blade);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.44,.55,.62),frost*(.35+.3*lightPatch));`);
     };
    }
    if(geo===this.cone && [0x3e6255,0x496b52].includes(c)){
@@ -148,7 +160,7 @@ export class Valley{
    const m=new T.InstancedMesh(geo,material,rows.length);rows.forEach(([x,y,z,w,h,d],i)=>{dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);});m.receiveShadow=true;m.castShadow=geo!==this.box;this.layer.add(m);if([0x398b91,0x17576d].includes(c))this.waterMeshes.push(m);}
  }
  visibility(s,menu){
-  if(menu||s.mode==='Sandbox'){if(this.fogTiles)this.fogTiles.visible=false;this.visibleCells=null;return;}
+  if(menu||this.spectatorFog==='View All'||s.mode==='Sandbox'&&this.spectatorFog!=='Player POV'){if(this.fogTiles)this.fogTiles.visible=false;this.visibleCells=null;return;}
   const stamp=s.navVersion+':'+Math.floor(s.time*2);if(stamp===this.fogStamp)return;this.fogStamp=stamp;
   this.visibleCells=vision(s);
   if(!this.fogTiles){this.fogTiles=new T.InstancedMesh(new T.BoxGeometry(1,.025,1),new T.MeshBasicMaterial({color:0x29382f,transparent:true,opacity:.58,depthWrite:false}),s.size*s.size);this.layer.add(this.fogTiles);}
@@ -197,6 +209,7 @@ export class Valley{
  }
  render(s,menu,now,selected){if(s!==this.state){this.state=s;this.panTarget=null;this.focus=s.seaMap?{x:s.buildings[0].x,z:s.buildings[0].z}:s.wave?{x:s.size>>1,z:s.size>>1}:{x:7,z:7};this.terrain(s);this.cameraController.reset(s.camera?.zoom,s.size);this.zoom=this.cameraController.zoom;if(s.camera&&Number.isFinite(s.camera.x)&&Number.isFinite(s.camera.z)){this.focus={x:s.camera.x,z:s.camera.z};}}
   const dt=Math.min(.05,(now-(this.lastNow||now))*.001);this.lastNow=now;this.zoom=this.cameraController.update(dt);
+  const atmosphere=climate(s);
   if(this.panTarget){const t=1-Math.exp(-5*dt);this.focus.x+=(this.panTarget.x-this.focus.x)*t;this.focus.z+=(this.panTarget.z-this.focus.z)*t;if(distance(this.focus,this.panTarget)<.05)this.panTarget=null;}
   if(this.roadsVersion!==s.navVersion){this.roadsVersion=s.navVersion;if(this.roads?.parent)this.roads.parent.remove(this.roads);this.roads=new T.Group();this.layer.add(this.roads);
    renderRoads(this,s);
@@ -211,10 +224,11 @@ export class Valley{
    if(!g){g=this.model(o);g.userData.entityName=o.name;g.userData.birth=now;this.models.set(o.id,g);}
    if(g.userData.jerseyOwner!==o.owner)setJerseyTeam(g,o.owner);
    g.userData.navVersion=s.navVersion;g.visible=!this.visibleCells||o.owner===s.faction||!!this.visibleCells[Math.round(o.z)*s.size+Math.round(o.x)];
-   if(catalog[o.name].kind==='air'&&!airVisible(s,o,s.faction))g.visible=false;
-   if(o.owner!==s.faction&&o.hiddenUntil>s.time)g.visible=false;
+   if(this.spectatorFog!=='View All'&&catalog[o.name].kind==='air'&&!airVisible(s,o,s.faction))g.visible=false;
+   if(this.spectatorFog!=='View All'&&o.owner!==s.faction&&o.hiddenUntil>s.time)g.visible=false;
    if(o.owner!==s.faction&&s.reconUntil>s.time)g.visible=true;
-   if(o.submerged&&!visibleShip(s,o,s.faction))g.visible=false;
+   if(this.spectatorFog!=='View All'&&o.submerged&&!visibleShip(s,o,s.faction))g.visible=false;
+   if(this.spectatorFog!=='View All'&&weatherHidden(s,o,s.faction))g.visible=false;
    const shot=this.cutscenes?.active;
    const featured=shot?.unit.id===o.id;
    if(featured)g.visible=true;
@@ -284,8 +298,9 @@ export class Valley{
    }
    g.scale.set(1,sy,1);if(catalog[o.name].kind==='air')animateAir(this,g,o,s,now);if(catalog[o.name].kind==='ship'){
     const active=o.route.length>0,t=now*.001+(o.id%7),waves=this.prefs?.water!==false;
-    g.rotation.y=o.heading;g.rotation.x=waves?.045*Math.sin(t*2.1):0;g.rotation.z=waves?.06*Math.cos(t*1.7):0;
-    g.position.y=(o.submerged?-.32:.02)+(waves?.05*Math.sin(t*2):0);
+    const swell=atmosphere.weather==='Rain'?1.75:1;
+    g.rotation.y=o.heading;g.rotation.x=waves?.045*swell*Math.sin(t*2.1):0;g.rotation.z=waves?.06*swell*Math.cos(t*1.7):0;
+    g.position.y=(o.submerged?-.32:.02)+(waves?.05*swell*Math.sin(t*2):0);
     const recoil=Math.max(0,1-(s.time-(o.firedAt??-100))/.4);
     animateBroadside(g,o,s.time,dt);if(o.name==='Copper War Ship'&&active)g.rotation.x+=.09;
     for(const sail of [rig?.sail0,rig?.sail1,rig?.sail2])if(sail){sail.userData.openHeight??=sail.scale.y;sail.scale.y+=(sail.userData.openHeight*(active?1:.32)-sail.scale.y)*Math.min(1,dt*4);}
@@ -348,8 +363,12 @@ export class Valley{
   const tacticalSpan=9;
   Object.assign(this.cam,{left:-tacticalSpan*aspect,right:tacticalSpan*aspect,top:tacticalSpan,bottom:-tacticalSpan,zoom:tacticalSpan/zoom});
   this.cam.updateProjectionMatrix();
-  const night=!menu&&climate(s).light==='Night';this.scene.fog.density=!menu&&climate(s).weather==='Mist'?.015:.0035;this.sun.color.setHex(night?0x9ab8df:0xffe1ae);this.scene.background.setHex(night?0x536479:0x7896a0);
-  this.sun.intensity=this.prefs?.lighting===false?1:menu?1.05:.85+.36*Math.cos(s.time*Math.PI/60);this.screenPixels.value.set(this.r.domElement.width,this.r.domElement.height);
+  const night=!menu&&atmosphere.light==='Night',weather=menu?'Clear':atmosphere.weather;
+  this.frost.value=weather==='Snow'?1:0;
+  this.sun.intensity=this.prefs?.lighting===false?1:menu?1.05:.85+.36*Math.cos(s.time*Math.PI/60);
+  this.weatherView.update(this,s,weather,now*.001,night,this.prefs?.effects!=='Low');
+  this.rubbleView.render(s,this.visibleCells,this.prefs?.effects!=='Low');
+  this.screenPixels.value.set(this.r.domElement.width,this.r.domElement.height);
   if(s.seaMap&&this.prefs.reflections!=='Off'&&now-this.reflectionTime>180){
    this.reflectionTime=now;
    this.mirrorCam??=this.cam.clone();const mirror=this.mirrorCam;mirror.copy(this.cam);mirror.position.y*=-1;mirror.up.set(0,-1,0);mirror.lookAt(x,0,z);

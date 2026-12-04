@@ -1,4 +1,6 @@
-import {spells,brew,castSpell,upgradeFactory,factoryTiers,storage} from '../sim/SpellSystem.ts';
+import {commands} from '../kingdoms/MatchCommands.js';
+const {brew,castSpell,upgradeFactory}=commands;
+import {spells,factoryTiers,storage} from '../sim/SpellSystem.ts';
 const names=Object.keys(spells);
 export function factoryControls(s,b,btn){
  if(b?.name!=='Spell Factory'||b.owner!==s.faction||b.ready)return '';

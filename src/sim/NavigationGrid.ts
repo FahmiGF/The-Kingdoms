@@ -1,4 +1,4 @@
-import {clearSegment,solid,dirs} from './NavGrid.ts';
+import {clearSegment,solid,dirs,traversalCost} from './NavGrid.ts';
 import {navigation} from '../data/navigation.ts';
 
 type Point={x:number;z:number};
@@ -43,7 +43,7 @@ export class NavigationGrid {
     for(let id=0;id<count;id++){
       const x=id%size,z=Math.floor(id/size),p={x,z};
       open[id]=Number(!solid(s,owner,x,z)&&(radius<.5||clearSegment(s,owner,p,p,undefined,radius)));
-      this.cost[id]=[1,.72,.55][s.roads?.[x+','+z]?.tier||0];
+      this.cost[id]=traversalCost(s,x,z);
     }
     for(let id=0;id<count;id++)if(open[id]){
       const x=id%size,z=Math.floor(id/size);

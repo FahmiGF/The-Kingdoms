@@ -5,12 +5,14 @@ import {catalog} from '../data/buildings.ts';
 import {grantHeroXP} from '../kingdoms/heroes.js';
 import {ships,dockNames} from '../data/ships.ts';
 import {neighbors,seaCell,seaPath,sail,navigable} from './SeaNavGrid.ts';
+import {weatherConnects,weatherHidden,weatherRange,weatherShipSpeed} from './WeatherSystem.ts';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const completed=(b)=>!b.ready&&b.hp>0;
 export const ports=(s,owner)=>s.buildings.filter(b=>b.owner===owner&&completed(b)&&['Maritime Port','Modern Naval Base'].includes(b.name));
 export const seaTradeOpen=s=>s.era>=2&&ports(s,s.faction).some(b=>b.name==='Maritime Port');
 export function visibleShip(s,u,owner){
  if(owner===s.faction&&(s.tech.includes('Global Radar Telemetry')||s.tech.includes('Magnetic Sub-Detector')&&s.fleet.some(v=>v.owner===owner&&dist(u,v)<=12)))return true;
+ if(weatherHidden(s,u,owner))return false;
  return !u.submerged||s.reconUntil>s.time&&owner===s.faction||s.buildings.some(b=>b.owner===owner&&completed(b)&&b.name==='Radar & Early-Warning Outpost'&&dist(b,u)<=18)||u.owner===owner||[...s.fleet,...s.buildings].some(v=>v.owner===owner&&completed(v)&&['Destroyer','Modern Naval Base','Radar Watchpost'].includes(v.name)&&dist(u,v)<=14);
 }
 export function coastalSite(s,d,x,z){
@@ -109,7 +111,7 @@ export function navyTick(s,dt,hostile,hit,spawn){
   if(b.name==='Maritime Port'||b.name==='Modern Naval Base')for(const u of s.fleet)if(u.owner===b.owner&&dist(u,b)<3)u.hp=Math.min(ships[u.name].hp*(u.hull||1),u.hp+15*dt*(s.buildings.some(a=>completed(a)&&a.name==='Drydock & Naval Arsenal'&&a.owner===b.owner&&dist(a,b)<=4)?2:1)*(s.shelter>s.time?1.25:1));
  }
  s.seaShots??=[];
- const coastalFire=[...s.units,...s.buildings].filter(v=>completed(v)&&catalog[v.name]?.range>2&&catalog[v.name].attack>0&&v.cool<=0&&s.fleet.some(u=>hostile(s,v.owner,u.owner)&&visibleShip(s,u,v.owner)&&dist(u,v)<=catalog[v.name].range));
+ const coastalFire=[...s.units,...s.buildings].filter(v=>completed(v)&&catalog[v.name]?.range>2&&catalog[v.name].attack>0&&v.cool<=0&&s.fleet.some(u=>hostile(s,v.owner,u.owner)&&visibleShip(s,u,v.owner)&&dist(u,v)<=weatherRange(s,v,catalog[v.name].range)));
  for(const u of [...s.fleet,...s.buildings.filter(b=>completed(b)&&b.name==='Sea Fortress'),...coastalFire]){
   const d=ships[u.name],battery=!d;
   if(u.expedition){if(u.expedition<=s.time){delete u.expedition;s.rp+=60;if(!s.relics.includes('Sunken Astrolabe'))s.relics.push('Sunken Astrolabe');}else continue;}
@@ -124,7 +126,7 @@ export function navyTick(s,dt,hostile,hit,spawn){
    const moving=u.route.length>0;
    if(!u.trade||seaTradeOpen(s)){
     const light=s.buildings.some(b=>b.name==='Coastal Lighthouse'&&completed(b)&&b.owner===u.owner&&dist(b,u)<12);
-    sail(s,u,dt*spellMove(s,u)*(u.owner===s.faction&&s.tech.includes('High-Speed Compass Navigation')?1.15:1)*(u.owner===s.faction&&s.windCallUntil>s.time?1.35:1)*(u.grossUntil>s.time&&!(u.rageUntil>s.time)?.85:1)*(s.squall&&!u.submerged?.82:1)*((u.submerged?3.6:d.speed)+(light?1:0)+(u.oathUntil>s.time?2:0))*(u.trade&&s.tailwind>s.time?1.4:1));
+    sail(s,u,dt*spellMove(s,u)*(u.owner===s.faction&&s.tech.includes('High-Speed Compass Navigation')?1.15:1)*(u.owner===s.faction&&s.windCallUntil>s.time?1.35:1)*(u.grossUntil>s.time&&!(u.rageUntil>s.time)?.85:1)*weatherShipSpeed(s,u)*((u.submerged?3.6:d.speed)+(light?1:0)+(u.oathUntil>s.time?2:0))*(u.trade&&s.tailwind>s.time?1.4:1));
     if(u.trade&&!u.route.length)deliver(s,u);
    }
    if(u.waveUnit&&!u.landed&&spawn&&!u.route.length){
@@ -139,7 +141,8 @@ export function navyTick(s,dt,hostile,hit,spawn){
   if(d||u.name==='Sea Fortress')u.cool-=dt*spellHaste(s,u);if(u.cool>0||d&&!d.attack&&!u.captain)continue;
   const gun=battery&&u.name!=='Sea Fortress'?catalog[u.name]:null;
   if(u.tactic?.kind==='Move')continue;
-  const enemies=[...s.fleet,...(battery?[]:[...s.buildings,...s.units])].filter(v=>!(v.hiddenUntil>s.time)&&hostile(s,u.owner,v.owner)&&(!v.submerged||visibleShip(s,v,u.owner))&&dist(u,v)<=(d?.range||gun?.range||(u.captain?4:13)));
+  const reach=weatherRange(s,u,d?.range||gun?.range||(u.captain?4:13));
+  const enemies=[...s.fleet,...(battery?[]:[...s.buildings,...s.units])].filter(v=>!(v.hiddenUntil>s.time)&&hostile(s,u.owner,v.owner)&&(!v.submerged||visibleShip(s,v,u.owner))&&!weatherHidden(s,v,u.owner)&&dist(u,v)<=reach);
   const target=enemies.sort((a,b)=>dist(u,a)-dist(u,b))[0];if(!target)continue;
   const aura=s.fleet.some(v=>v.owner===u.owner&&v.name==='Galleon Ship'&&dist(v,u)<=8);
   let damage=rageDamage(s,u)*((d?.attack||gun?.attack||0)+(u.captain?catalog['Escort Merchant Captain'].attack:0)||44)*(aura?1.15:1)*(u.craneUntil>s.time?1.35:1)*(u.hiddenUntil>s.time&&Math.sin(target.heading||0)*(u.x-target.x)+Math.cos(target.heading||0)*(u.z-target.z)<=0?1.4:1);
@@ -157,6 +160,7 @@ export function navyTick(s,dt,hostile,hit,spawn){
   for(const v of [...s.fleet,...s.buildings,...s.units]){
    if(!hostile(s,shot.owner,v.owner)||!(v.id===shot.target||splash&&Math.hypot(v.x-shot.tx,v.z-shot.tz)<=splash))continue;
    if(!ships[v.name]){hit(s,v,shot.damage,shot);continue;}
+   if(!weatherConnects(s,true,v))continue;
    if(s.avoidSector&&dist(v,s.avoidSector)<10&&v.owner===s.faction&&(Math.imul(shot.id,2654435761)>>>0)%10===0)continue;
    let damage=shot.damage*(v.hull===1.2&&shot.name==='Copper Bomber Ship'?.8:1);
    if(v.name==='Iron Plated War Ship'&&['Sea Fortress','Medium Ship','Copper War Ship','Wooden Tiny Boat'].includes(shot.name))damage*=.7;

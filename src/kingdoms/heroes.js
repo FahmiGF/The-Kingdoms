@@ -6,6 +6,7 @@ import {generalCast} from '../sim/CommandSystem.ts';
 import {attributes,leaders as champions} from './champions.js';
 import {catalog} from './catalog.js';
 import {clearSegment,distance} from './navigation.js';
+import {weatherDamage} from '../sim/WeatherSystem.ts';
 
 export const heroCap = s => s.tech.includes('Immortal Vanguard') ? 3 : (s.tech.includes('Pantheon Hall')||s.era>=3&&s.tech.includes('Hall of Generals')) ? 2 : s.tech.includes('Shrine of Legends') ? 1 : 0;
 
@@ -124,12 +125,12 @@ export function cast(s,u,{hostile,hit,spawn}){
  case 'Anubis':{
   const target=enemies.reduce((a,b)=>a.hp>b.hp?a:b);target.judgedUntil=s.time+8;target.judge=u.id;break;
  }
- case 'Thunderbird':for(const v of enemies.slice(0,2)){v.disruptedUntil=s.time+4;v.still=0;v.aegisUntil=0;v.shield=0;hit(s,v,power,u,true);}break;
+ case 'Thunderbird':for(const v of enemies.slice(0,2)){v.disruptedUntil=s.time+4;v.still=0;v.aegisUntil=0;v.shield=0;hit(s,v,weatherDamage(s,'Lightning',power),u,true);}break;
  case 'Sinbad':for(const v of enemies.slice(0,3)){hit(s,v,power*.7,u);s.stock.G+=4;}break;
  case 'Paul Bunyan':for(const v of enemies.filter(v=>distance(u,v)<=3)){hit(s,v,power*(catalog[v.name].kind==='unit'?1:3),u);if(catalog[v.name].kind==='unit'){const len=distance(v,u)||1;const p={x:v.x+(v.x-u.x)/len,z:v.z+(v.z-u.z)/len};if(clearSegment(s,v.owner,v,p))Object.assign(v,p);}}break;
  case 'Thor':{
   const first=enemies[0],len=distance(first,u)||1,dx=(first.x-u.x)/len,dz=(first.z-u.z)/len;
-  for(const v of enemies){const x=v.x-u.x,z=v.z-u.z;if(x*dx+z*dz>=0 && Math.abs(x*dz-z*dx)<=.8){v.stunnedUntil=s.time+2;hit(s,v,power,u,true);}}
+  for(const v of enemies){const x=v.x-u.x,z=v.z-u.z;if(x*dx+z*dz>=0 && Math.abs(x*dz-z*dx)<=.8){v.stunnedUntil=s.time+2;hit(s,v,weatherDamage(s,'Lightning',power),u,true);}}
   break;
  }
  }

@@ -122,6 +122,20 @@ export class AudioManager {
   if(['rotor','prop'].includes(group))for(let i=1;i<=3;i++)this.percussion(bus,t+i/12,.05,amp*.7,cut);
   if(group==='blade')this.tone(bus,t+.025,95,.1,amp,'sine',46);
  }
+ weatherAmbience(kind){
+  if(!this.ctx)return;
+  const t=this.ctx.currentTime;
+  if(kind==='Clear'){
+   this.percussion(this.ambient,t,1.25,.04,550);
+   this.tone(this.ambient,t+.31,1800,.14,.013,'sine',2300);
+   this.tone(this.ambient,t+.52,2350,.12,.011,'sine',1840);
+  }else if(kind==='Rain'){
+   this.percussion(this.ambient,t,3.9,.068,1900);
+   this.tone(this.ambient,t+.73,49,1.12,.09,'triangle',38);
+  }else{
+   this.percussion(this.ambient,t,3.9,kind==='Fog'?.027:.085,kind==='Fog'?220:kind==='Snow'?480:880);
+  }
+ }
  cue(name){if(!this.ctx)return;if(name==='howl'){this.tone(this.sfx,this.ctx.currentTime,330,.65,.08,'triangle',600);return;}
   if(name==='boss-stinger'){
    const t=this.ctx.currentTime;

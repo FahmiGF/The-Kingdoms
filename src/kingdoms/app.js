@@ -1,19 +1,25 @@
+import {commands,startRecording,currentRecording,recordForSave} from './MatchCommands.js';
 import {artSound} from '../data/ArtDef.ts';
 import {crownActs} from '../data/aethelgard.ts';
-import {chooseCrownEnding,crownObjective,investigateSylvanis,redeemSylvanis} from '../modes/campaign/CrownCampaign.ts';
+import {crownObjective} from '../modes/campaign/CrownCampaign.ts';
 import {CutsceneDirector} from '../render/CutsceneDirector.ts';
-import {spy,negotiate,minorDeal,court,ruler} from '../sim/DiplomacyEngine.ts';
+import {ReplayTheater} from '../ui/ReplayTheater.js';
+import {MapEditor} from '../ui/MapEditor.tsx';
+import {weatherLabels,weatherState} from '../sim/WeatherSystem.ts';
+import {canClearRubble} from '../sim/RubbleSystem.ts';
+
 import {skillsPanel,dynastyPanel} from '../ui/SkillTreeModal.tsx';
-import {learned,learn as learnHouseSkill,bindSkill,castBound,marry,heir,appoint} from '../sim/DynastySystem.ts';
-import {deployCallIn} from './sim.js';
+import {learned} from '../sim/DynastySystem.ts';
+import {MatchClock,STEP_SECONDS,encodeReplay} from '../sim/ReplayManager.ts';
+
 import {callIns} from '../data/field-command.ts';
 import {buildingCard} from '../ui/BuildingCommandCard.js';
 import {productionPopups} from '../render/ProductionPopupSystem.ts';
 import {mood} from '../sim/HappinessSystem.ts';
 import {deck,icon} from '../ui/CommandCardHUD.tsx';
-import {directive,workers} from '../sim/TacticalOrders.ts';
+import {workers} from '../sim/TacticalOrders.ts';
 import {toggleMinerals} from '../render/ResourceNodeMesh.ts';
-import {evolve,branchReady} from '../sim/IndustrySystem.ts';
+import {branchReady} from '../sim/IndustrySystem.ts';
 import {branches as frontierBranches,supernatural} from '../data/frontier.ts';
 import {missionText} from '../modes/campaign/stage1.ts';
 import {voice,resetVoice} from '../audio/VoiceOverManager.ts';
@@ -22,8 +28,8 @@ import {installTactics} from './tactical-ui.js';
 import {commanderModal,earned} from '../ui/CommanderSelectionModal.tsx';
 import {techModal,filterTree} from '../ui/TechTreeModal.tsx';
 import {diplomacyModal} from '../ui/DiplomacyModal.tsx';
-import {chooseLeader} from '../sim/CommandSystem.ts';
-import {acquireGear,loadout} from '../sim/EquipmentSystem.ts';
+
+import {loadout} from '../sim/EquipmentSystem.ts';
 import {rarities} from '../data/equipment.ts';
 import {equipmentPanel} from '../ui/CommanderEquipmentPanel.tsx';
 let inspectedHero=null;
@@ -32,20 +38,20 @@ const commandView={group:'All',name:'Admiral Yi Sun-sin'},treeView={domain:'All 
 let leaderRecord={};try{leaderRecord=JSON.parse(localStorage.getItem('kingdoms.leaders')||'{}')||{};}catch{}
 let medals=[];try{medals=JSON.parse(localStorage.getItem('kingdoms.medals')||'[]');if(!Array.isArray(medals))medals=[];}catch{}
 import {airUnits,hangars} from '../data/airUnits.ts';
-import {recruitAir,flyTo,airlift} from '../sim/AirNavLayer.ts';
-import {smeltBronze} from '../sim/MapGenerator.ts';
+
+
 import {ships,dockNames} from '../data/ships.ts';
-import {visibleShip,launchShip,shipCommand,steer,seaTradeOpen,voyage} from '../sim/NavalSystem.ts';
-import {resolveStory} from '../sim/RandomEventSystem.ts';
+import {visibleShip,seaTradeOpen} from '../sim/NavalSystem.ts';
+
 import {fleetPanel} from '../ui/Maritime.ts';
 import {advisorTip,advisorCard} from '../ui/AdvisorSystem.tsx';
 import {eventModal} from '../ui/EventModal.tsx';
 import {readSettings,saveSettings,settingsModal} from '../ui/SettingsModal.tsx';
 import {tradeModal} from '../ui/TradeModal.tsx';
 import {categories,category,updateResourceBar,worldPills} from '../ui/KingdomHUD.ts';
-import {hireEscort,trading,exchange,dispatchRoute,escort,purchase} from '../sim/TradeSystem.ts';
-import {roadPlan,lPath} from '../sim/RoadSystem.ts';
-import {royalBoons,skipPrep,chooseBoon,future,futureTechs} from '../modes/Survival.ts';
+import {trading} from '../sim/TradeSystem.ts';
+import {lPath} from '../sim/RoadSystem.ts';
+import {royalBoons,futureTechs} from '../modes/Survival.ts';
 let tradeTab=0,pinned=false;
 import {AppRouter} from '../core/AppRouter.ts';
 import {AudioManager,musicFor} from '../audio/AudioManager.ts';
@@ -63,19 +69,29 @@ function lobbyPulse(){
 }
 lobby.onmessage=e=>{if(section==='multi'&&typeof e.data?.member==='string')peers.set(e.data.member,{time:Date.now(),ready:e.data.ready===true});};
 setInterval(lobbyPulse,1500);
-import {formations,formSquad} from './formations.js';
+import {formations} from './formations.js';
 import {spellTray,factoryControls} from '../ui/SpellTrayHUD.tsx';
-import {summonHero,allocate,respec,learn,capstone} from './heroes.js';
+
 import {researchOutput} from './research.js';
 import {catalog,eras,goods,icons,factions} from './catalog.js';
-import {mobileCamp,relocateCamp,emergencyCharter,serviceBuilding,chapters,activate,spawn,newGame,tick,place,order,research,cancelResearch,nextEra,available,costFor,scholar,train,dispatch,resolveAmbush,pact} from './sim.js';
+import {mobileCamp,chapters,spawn,newGame,tick,available,costFor} from './sim.js';
 import {climate} from './kingdom.js';
 import {Valley} from './valley.js';
 import {readSlot,writeSlot,decode} from './saves.js';
 import {cells} from './navigation.js';
 import {btn,esc,stats,content} from './panels.js';
+const {
+ acquireGear,activate,airlift,allocate,appoint,cancelResearch,capstone,castBound,
+ chooseBoon,chooseCrownEnding,chooseLeader,deployCallIn,directive,dispatch,dispatchRoute,emergencyCharter,
+ escort,evolve,exchange,flyTo,formSquad,future,heir,hireEscort,
+ investigateSylvanis,launchShip,learn,marry,minorDeal,negotiate,nextEra,order,
+ pact,place,purchase,recruitAir,redeemSylvanis,relocateCamp,research,resolveAmbush,
+ resolveStory,respec,roadPlan,scholar,serviceBuilding,shipCommand,skipPrep,smeltBronze,
+ spy,startRubbleClear,steer,summonHero,train,voyage
+}=commands;
 const $=id=>document.getElementById(id);
 let techSignature="",dipSignature='';
+const matchClock=new MatchClock();
 let s=null,playing=false,section='',selected=null,tool='',cat='All',speed=1,keys=[],hint='',last=0,auto=0,ui=0,timer;
 const demo=newGame({mode:'Sandbox',size:32,free:true,era:5,opponents:2});
 for(let x=9;x<=20;x++)for(const z of [10,18])if(x!==14&&x!==15)place(demo,'Stone Wall',x,z);
@@ -84,8 +100,11 @@ for(const [n,x,z] of [['Stone Gate',14,18],['Stone Gate',14,10],['Castle Keep',1
 $('call-ins').insertAdjacentHTML('beforeend',Object.entries(callIns).map(([key,d])=>btn('field-command',d.label+' · '+d.cost+' CP',key)).join(''));
 const valley=new Valley($('valley'),clickMap);
 const cutscenes=new CutsceneDirector(document.body,prefs,audio);
+const mapEditor=new MapEditor();
+const theater=new ReplayTheater(valley,menu);
 valley.cutscenes=cutscenes;
 let sagaAnnouncement='';
+let pendingRubble=null;
 valley.configure(prefs);
 document.body.dataset.animation=prefs.animation;
 document.body.classList.toggle('upscale',prefs.upscale);
@@ -99,8 +118,8 @@ const controls=installTactics({valley,get:()=>({s,playing,section,tool,selected,
 function recent(){try{return decode(readSlot('recent'));}catch{return null;}}
 function notify(text){if(!text)return;$('notice').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('notice').textContent='',3000);if($('feedback'))$('feedback').textContent=text;}
 let restartState,elapsedSave=0,milestone='',saveBadge=0,latestSave;
-function autosave(manual=false){if(!playing||s.defeated||!s.buildings.some(b=>b.id===s.primaryHall||!s.primaryHall&&b.name==='Town Hall'&&b.owner===s.faction))return;const focus=valley.state===s?valley.focus:s.buildings.find(b=>b.id===s.primaryHall)||{x:7,z:7};s.camera={x:focus.x,z:focus.z,zoom:valley.zoom};checkpoint(s,manual).catch(()=>notify('Checkpoint storage is full'));$('saving').textContent='Auto-saving…';clearTimeout(saveBadge);saveBadge=setTimeout(()=>$('saving').textContent='',1500);}
-function save(id='recent'){if(s?.defeated)return false;try{if(id!=='recent')autosave(true);writeSlot(id,s);return true;}catch{notify('Storage unavailable. Export JSON to keep this game.');return false;}}
+function autosave(manual=false){if(!playing||s.defeated||!s.buildings.some(b=>b.id===s.primaryHall||!s.primaryHall&&b.name==='Town Hall'&&b.owner===s.faction))return;const focus=valley.state===s?valley.focus:s.buildings.find(b=>b.id===s.primaryHall)||{x:7,z:7};s.camera={x:focus.x,z:focus.z,zoom:valley.zoom};checkpoint(recordForSave(s),manual).catch(()=>notify('Checkpoint storage is full'));$('saving').textContent='Auto-saving…';clearTimeout(saveBadge);saveBadge=setTimeout(()=>$('saving').textContent='',1500);}
+function save(id='recent'){if(s?.defeated)return false;try{if(id!=='recent')autosave(true);writeSlot(id,recordForSave(s));return true;}catch{notify('Storage unavailable. Export JSON to keep this game.');return false;}}
 function close(){document.querySelector('.tree-scroll')?._linksObserver?.disconnect();valley.diplomacy=false;for(const k of ['--event-x','--event-y','--tail-x'])$('panel').style.removeProperty(k);if(section==='story'&&s?.story)s.story.deferred=true;$('panel').removeAttribute('data-panel');router.close();section='';if($('panel').open)$('panel').close();$('tooltip').hidden=true;}
 let skillFocus=null,chosenSkill=null;
 function panel(id){document.querySelector('.tree-scroll')?._linksObserver?.disconnect();valley.diplomacy=id==='diplomacy';const treeScroll=id==='tech'&&section==='tech'?document.querySelector('.tree-scroll')?.scrollTop||0:0;const [title,html]=id==='skills'?skillsPanel(s,skillFocus):id==='dynasty'?dynastyPanel(s):id==='spell-factory'?['Spell Factory',factoryControls(s,s.buildings.find(b=>b.id===selected),btn)]:id==='equipment'?equipmentPanel(s,inspectedHero,btn,esc,icon):id==='commander'?commanderModal(s,commandView,medals,content('commander',s)[1],leaderRecord):id==='tech'?techModal(s,treeView):id==='diplomacy'?diplomacyModal(s,dipView):id==='airfield'?airfieldPanel():id==='settings'?settingsModal(prefs):id==='story'?eventModal(s):id==='fleet'?fleetPanel(s,s.buildings.find(b=>b.id===selected),btn):id==='trade'?tradeModal(s,tradeTab,btn,esc):id==='events'?eventPanel():content(id,s,['index','saves'].includes(id)?recent():null);section=id;$('panel').dataset.panel=id;router.panel(id);$('title').textContent=title;$('overline').textContent=playing?s.faction+' / '+eras[s.era-1]:'The Kingdoms / War Camp';$('body').innerHTML=html+'<p id="feedback" aria-live="polite"></p>';if(!$('panel').open)$('panel').showModal();if(id==='tech'){filterTree(treeView.search);const scroller=document.querySelector('.tree-scroll');if(scroller)scroller.scrollTop=treeScroll;}if(id==='multi')lobbyPulse();if(id==='audio')document.querySelectorAll('[data-mix]').forEach(el=>el.value=audio.settings[el.dataset.mix]);}
@@ -157,10 +176,11 @@ function center(quest=false){
  const target=site||own.find(b=>b.name==='Town Hall');
  if(target)valley.focus={x:target.x,z:target.z};
 }
-function menu(){cutscenes.reset();resetVoice();if(playing){recordSurvival();save();}playing=false;router.home();close();document.body.classList.remove('playing');$('home').hidden=false;$('play').hidden=true;$('esc').hidden=true;$('status').textContent='War Camp';$('home-actions').innerHTML=btn('start','Start Game')+btn('map','Start Campaign')+btn('multi','Multiplayer')+btn('factions','Faction')+btn('continue','Continue','',!recent())+btn('saves','Load File')+btn('index','Index / Collection')+btn('credits','Credits');}
+function menu(){cutscenes.reset();resetVoice();if(playing){recordSurvival();save();const replay=currentRecording();if(replay)try{localStorage.setItem('kingdoms.lastReplay',encodeReplay(replay));}catch{notify('Replay storage is full');}}playing=false;router.home();close();document.body.classList.remove('playing');$('home').hidden=false;$('play').hidden=true;$('esc').hidden=true;$('status').textContent='War Camp';$('home-actions').innerHTML=btn('start','Start Game')+btn('map','Start Campaign')+btn('map-editor','Map Editor')+btn('replays','Spectator Theater')+btn('multi','Multiplayer')+btn('factions','Faction')+btn('continue','Continue','',!recent())+btn('saves','Load File')+btn('index','Index / Collection')+btn('credits','Credits');}
 let pendingCallIn=null;
-function begin(state){cutscenes.reset(state);sagaAnnouncement='';pendingCallIn=null;skillFocus=chosenSkill=null;spellUI.reset();controls.reset();resetVoice();restartState=state.time===0&&!state.defeated&&state.buildings.some(b=>b.id===state.primaryHall)?JSON.stringify(state):null;elapsedSave=0;milestone='';audio.nextAmbient=0;currentTip=null;$('advisor').innerHTML='';state.eventFrequency=prefs.frequency;tradeTab=0;pinned=false;s=state;playing=true;router.play(s.mode);drawer='';$('drawer').hidden=true;selected=null;tool='';cat='All';speed=1;$('search').value='';hint='Select a card to build, or select a unit and click its destination.';close();document.body.classList.add('playing');$('home').hidden=true;$('play').hidden=false;$('esc').hidden=false;auto=0;save();palette();hud();if(state.mode==='Campaign')voice('brief',prefs,audio);}
+function begin(state){matchClock.reset();cutscenes.reset(state);sagaAnnouncement='';pendingCallIn=null;pendingRubble=null;skillFocus=chosenSkill=null;spellUI.reset();controls.reset();resetVoice();restartState=state.time===0&&!state.defeated&&state.buildings.some(b=>b.id===state.primaryHall)?JSON.stringify(state):null;elapsedSave=0;milestone='';audio.nextAmbient=0;currentTip=null;$('advisor').innerHTML='';state.eventFrequency=prefs.frequency;startRecording(state,matchClock);tradeTab=0;pinned=false;s=state;playing=true;router.play(s.mode);drawer='';$('drawer').hidden=true;selected=null;tool='';cat='All';speed=1;$('search').value='';hint='Select a card to build, or select a unit and click its destination.';close();document.body.classList.add('playing');$('home').hidden=true;$('play').hidden=false;$('esc').hidden=false;auto=0;save();palette();hud();if(state.mode==='Campaign')voice('brief',prefs,audio);}
 function hud(){if(!s)return;document.body.dataset.leader=s.lead||'Admiral Yi Sun-sin';controls.refresh();$('mission').textContent=s.saga?crownObjective(s):s.era===3&&s.escortMission?'Supply caravan · '+Math.round(s.escortMission.progress*100)+'% · '+Math.ceil(s.units.find(u=>u.id===s.escortMission.id)?.hp||0)+' HP':missionText(s);$('status').textContent=(s.saga?crownActs[s.era-1].title:s.mode==='Campaign'?chapters[s.era-1][0]:s.mode)+' · '+eras[s.era-1];const o=[...s.air,...(s.fleet||[]),...s.units,...s.buildings].find(v=>v.id===selected);
+ $('weather-label').textContent=weatherLabels[weatherState(s)];
  const info=s.victory?'Civilization victory · Aether Citadel complete':s.defeated?'Kingdom defeated · open the menu to load or start again':s.hallLost?'Rebuild the Town Hall within '+Math.ceil(60-s.hallLost)+'s':o?o.name+' · '+Math.ceil(o.hp)+' HP · '+(o.order||(airUnits[o.name]?o.y.toFixed(1)+' tiles altitude':'')|| (o.ready>0?Math.ceil(o.ready)+'s remaining':'Complete'))+(o.owner===s.faction&&o.ready===0&&(catalog[o.name].culture||o.name==='Town Hall')?' · '+researchOutput(s,o).toFixed(2)+' RP/s before kingdom modifiers · '+(catalog[o.name].culture||0)+' Culture/s':''):hint;
  $('command-points').textContent=(s.cp||0)+' CP';
  for(const button of $('call-ins').querySelectorAll('[data-act=field-command]'))button.disabled=(s.cp||0)<callIns[button.dataset.value].cost;
@@ -182,6 +202,7 @@ function hud(){if(!s)return;document.body.dataset.leader=s.lead||'Admiral Yi Sun
   const d=ships[o.name];crest+=' '+(d.berths?btn('ship-command','Embark '+o.passengers.length+'/'+d.berths,'embark')+btn('ship-command','Land','land'):'')+(o.name==='Submarine'?btn('ship-command',o.submerged?'Surface':'Submerge','dive'):'')+(o.name==='Caravel Explorer'?btn('ship-command','Expedition','explore'):'');
  }
  if(o?.owner===s.faction){
+  if(canClearRubble(o)&&Object.keys(s.rubble||{}).length)crest+=btn('clear-rubble','Clear rubble · 5s',o.id);
   if(!o.ready&&hangars.includes(o.name))crest+=btn('airfield','Recruit aircraft');
   if(!o.ready&&o.name==='Iron Smeltery')crest+=btn('smelt','Smelt 10 Bronze');
   if(!o.ready&&o.name==='Anti-Air Flak Tower')crest+=o.sam?' · SAM online':btn('service','Upgrade to SAM','SAM');
@@ -222,15 +243,17 @@ function palette(){const cats=s.seaMap?[...categories,'Maritime']:categories;
  const list=Object.values(catalog).filter(d=>(available(s,d)||pinned&&d.name==='Trading Outpost')&&(cat==='All'||category(d)===cat));
  if(cat==='Terrain'&&s.mode==='Sandbox')for(const n of ['grass','forest','stone','iron','water'])list.push({name:n,kind:'terrain',cost:{},seconds:0});
  keys=[];$('rail').innerHTML=list.filter(d=>d.name.toLowerCase().includes($('search').value.toLowerCase())).map((d,i)=>{if(i<9)keys.push(d.name);return `<button class="card build-card ${tool===d.name?'on':''}" data-act="tool" data-value="${esc(d.name)}"><b><em>${icon(d.name)||icons[d.kind]||'◇'}</em>${esc(d.name)}</b><span>${Object.entries(costFor(s,d)).map(([k,n])=>n+k).join('　')||'Paint terrain'}　${d.seconds?d.seconds+'s':'Instant'}</span></button>`;}).join('')||'<span class="muted">No available actions in this category.</span>';}
-function clickMap(x,z,button,airId,e){if(!playing||$('panel').open)return;if(pendingCallIn){if(button===0)notify(deployCallIn(s,pendingCallIn,{x,z}));pendingCallIn=null;hud();return;}if(spellUI.click(x,z,button)){hud();return;}if(controls.click(x,z,button,e,airId))return;if(!tool&&button===0&&airId){selected=airId;const u=s.air.find(a=>a.id===airId);if(u)for(const n of [u.name,u.owner])if(!s.seen.includes(n))s.seen.push(n);hud();return;}const tx=Math.round(x),tz=Math.round(z);if(tx<0||tz<0||tx>=s.size||tz>=s.size)return;
+function clickMap(x,z,button,airId,e){if(!playing||$('panel').open)return;if(pendingCallIn){if(button===0)notify(deployCallIn(s,pendingCallIn,{x,z}));pendingCallIn=null;hud();return;}
+ if(pendingRubble){if(button===0)notify(startRubbleClear(s,s.units.find(u=>u.id===pendingRubble),{x,z}));pendingRubble=null;hud();return;}
+ if(spellUI.click(x,z,button)){hud();return;}if(controls.click(x,z,button,e,airId))return;if(!tool&&button===0&&airId){selected=airId;const u=s.air.find(a=>a.id===airId);if(u)commands.discover(s,u.name,u.owner);hud();return;}const tx=Math.round(x),tz=Math.round(z);if(tx<0||tz<0||tx>=s.size||tz>=s.size)return;
  const selectedAir=s.air.find(u=>u.id===selected);
  const selectedShip=s.fleet?.find(u=>u.id===selected);
  if(button===2){hint=selectedAir?flyTo(s,selectedAir,tx,tz):selectedShip?steer(s,selectedShip,{x:tx,z:tz}):order(s,s.units.find(u=>u.id===selected),tx,tz);notify(hint);}
  else if(tool==='Relocate camp'){hint=relocateCamp(s,selected,tx,tz);notify(hint);if(hint.endsWith(' relocated'))tool='';}
  else if(tool){if(catalog[tool])hint=place(s,tool,tx,tz);else if(s.mode==='Sandbox'){
  if(s.navgrid[tx+','+tz]||s.units.some(u=>Math.hypot(u.x-tx,u.z-tz)<1)){notify('Choose unoccupied terrain');return;}
- s.terrain[tz*s.size+tx]=tool;s.navVersion++;valley.terrain(s);hint='Terrain painted';}if(hint.endsWith(' placed'))audio.cue('placement');notify(hint);}
- else{const o=s.fleet?.find(u=>visibleShip(s,u,s.faction)&&Math.hypot(u.x-x,u.z-z)<.8)||s.units.find(u=>Math.hypot(u.x-x,u.z-z)<.72)||s.buildings.find(b=>cells(b).some(([a,c])=>Math.abs(a-x)<.65&&Math.abs(c-z)<.65));if(o&&(!valley.visibleCells||o.owner===s.faction||valley.visibleCells[tz*s.size+tx])){selected=o.id;for(const n of [o.name,o.owner])if(!s.seen.includes(n))s.seen.push(n);if(o.name==="Traveler's Guildhall"&&o.owner===s.faction)panel('trips');}else if(selected)hint=selectedAir?flyTo(s,selectedAir,tx,tz):selectedShip?steer(s,selectedShip,{x:tx,z:tz}):order(s,s.units.find(u=>u.id===selected),tx,tz);}hud();}
+ commands.paintTerrain(s,tx,tz,tool);valley.terrain(s);hint='Terrain painted';}if(hint.endsWith(' placed'))audio.cue('placement');notify(hint);}
+ else{const o=s.fleet?.find(u=>visibleShip(s,u,s.faction)&&Math.hypot(u.x-x,u.z-z)<.8)||s.units.find(u=>Math.hypot(u.x-x,u.z-z)<.72)||s.buildings.find(b=>cells(b).some(([a,c])=>Math.abs(a-x)<.65&&Math.abs(c-z)<.65));if(o&&(!valley.visibleCells||o.owner===s.faction||valley.visibleCells[tz*s.size+tx])){selected=o.id;commands.discover(s,o.name,o.owner);if(o.name==="Traveler's Guildhall"&&o.owner===s.faction)panel('trips');}else if(selected)hint=selectedAir?flyTo(s,selectedAir,tx,tz):selectedShip?steer(s,selectedShip,{x:tx,z:tz}):order(s,s.units.find(u=>u.id===selected),tx,tz);}hud();}
 $('body').addEventListener('dragstart',e=>{const b=e.target.closest('[data-skill][draggable="true"]');if(b)e.dataTransfer.setData('text/plain',b.dataset.value);});
 $('body').addEventListener('dragover',e=>{if(e.target.closest('[data-slot]'))e.preventDefault();});
 $('body').addEventListener('drop',e=>{
@@ -239,14 +262,23 @@ $('body').addEventListener('drop',e=>{
 });
 function action(a,v){
  if(cutscenes.active)return;
+ if(a==='replays'&&!playing){$('home').hidden=true;theater.open(localStorage.getItem('kingdoms.lastReplay'));return;}
+ if(a==='map-editor'){
+  panel('map-editor');
+  mapEditor.mount($('body'),(scenario,options)=>begin(newGame({...options,scenario,free:options.mode==='Sandbox'})));
+  return;
+ }
+ if(a==='clear-rubble'&&playing){
+  const worker=s.units.find(u=>u.id===Number(v)&&u.owner===s.faction);
+  if(canClearRubble(worker)){pendingRubble=worker.id;pendingCallIn=null;notify('Choose a rubble tile to clear');}
+  return;
+ }
  if(a==='spy'||a==='royal-deal'||a==='minor-deal'||a==='reparations'){
   let message;
   if(a==='spy')message=spy(s,v);
   if(a==='royal-deal'){const [f,type]=v.split('|');message=negotiate(s,f,type,spawn);}
   if(a==='minor-deal'){const [id,op]=v.split('/');message=minorDeal(s,+id,op,spawn);}
-  if(a==='reparations'&&ruler(s,v).ultimatum&&s.stock.G>=40){
-   s.stock.G-=40;ruler(s,v).ultimatum=false;court(s).ledger=court(s).ledger.filter(g=>!(g.injured===v&&g.offender===s.faction));message='Reparations paid';
-  }
+  if(a==='reparations')message=commands.reparations(s,v);
   panel('diplomacy');notify(message);return;
  }
  if(a==='skills'||a==='dynasty'){if(!playing)return;skillFocus=Number(v)||selected;chosenSkill=null;panel(a);return;}
@@ -257,8 +289,8 @@ function action(a,v){
  if(['learn-skill','bind-skill','cast-skill'].includes(a)){
   const [id,arg]=String(v).split('/'),u=s.units.find(h=>h.id===+id&&h.owner===s.faction);
   if(a==='cast-skill'){notify(castBound(s,u,+arg));hud();return;}
-  if(a==='learn-skill'){if(learned(u,arg)||learnHouseSkill(u,arg))chosenSkill=v;}
-  else if(chosenSkill?.split('/')[0]===id&&bindSkill(u,chosenSkill.split('/')[1],+arg))chosenSkill=null;
+  if(a==='learn-skill'){if(learned(u,arg)||commands.houseSkill(s,u,arg))chosenSkill=v;}
+  else if(chosenSkill?.split('/')[0]===id&&commands.bindSkill(s,u,chosenSkill.split('/')[1],+arg))chosenSkill=null;
   skillFocus=+id;panel('skills');return;
  }
  if(a==='field-command'&&playing&&callIns[v]){pendingCallIn=v;notify(callIns[v].label+' · choose a point on the battlefield');return;}
@@ -266,7 +298,7 @@ function action(a,v){
  if(a==='gear-craft'||a==='gear-equip'){const [id,slot,tier]=v.split('|').map(Number);const result=acquireGear(s,id,slot,tier,a==='gear-craft');inspectedHero=id;panel('equipment');notify(result);hud();return;}
  if(playing&&a==='spell-factory'){panel(a);return;}
  if(playing&&spellUI.action(a,v,selected)){hud();if(section==='spell-factory')panel('spell-factory');return;}
- if(a==='restart-match'){begin(restartState?decode(restartState):newGame(s.startOptions||{mode:s.mode,faction:s.faction,era:s.era,size:s.size,free:s.free,seaMap:s.seaMap}));return;}if(a==='latest-match'){if(latestSave)begin(latestSave.state);return;}if(a==='stage-two'){s.stageVictory=false;s.era=2;close();autosave();hud();return;}
+ if(a==='restart-match'){begin(restartState?decode(restartState):newGame(s.startOptions||{mode:s.mode,faction:s.faction,era:s.era,size:s.size,free:s.free,seaMap:s.seaMap}));return;}if(a==='latest-match'){if(latestSave)begin(latestSave.state);return;}if(a==='stage-two'){commands.stageTwo(s);close();autosave();hud();return;}
  if((section==='defeat'||section==='stage-win')&&a==='close')return;
  audio.cue(a==='build'?artSound('Build'):a==='tool'?artSound(v):'ui');
  if(a==='story'&&s.story){valley.panTarget={x:s.story.x,z:s.story.z};s.story.deferred=false;panel('story');return;}
@@ -317,27 +349,27 @@ function action(a,v){
  if(a==='voyage'){const [id,dest]=v.split('|').map(Number);const msg=voyage(s,s.fleet.find(u=>u.id===id),s.buildings.find(b=>b.id===dest));panel('trade');notify(msg);return;}
  if(a==='trade'){if(seaTradeOpen(s)&&!trading(s)){tradeTab=4;panel('trade');return;}if(!s.tradeUnlocked&&!trading(s)){pinned=true;openBuild('Trade','Trading Outpost');notify('Construct a Trading Outpost (50T, 30S, 25G) to unlock trade');}else panel('trade');return;}
  if(a==='trade-tab'){tradeTab=+v;panel('trade');return;}
- if(a==='quantity'){s.tradeQuantity=+v;panel('trade');return;}
+ if(a==='quantity'){commands.policy(s,'tradeQuantity',+v);panel('trade');return;}
  if(a==='quest-pan'||a==='center'){close();center(a==='quest-pan');if(s.wave&&a==='quest-pan'&&!pinned&&trading(s))panel('events');return;}
  if(a==='roads'){close();openBuild('Roads');return;}
  if(a==='borders'){valley.borders=!valley.borders;close();return;}
- if(a==='endless'||a==='waves'){begin(newGame({mode:a==='endless'?'Endless':'Wave Defense',neutralDensity:$('neutral-density').value,seaMap:a==='waves'&&$('sea-map').value!=='Land valley'?'The Abyssal Ring Sea':$('sea-map').value,faction:$('faction').value}));center();return;}
+ if(a==='endless'||a==='waves'){begin(newGame({mode:a==='endless'?'Endless':'Wave Defense',neutralDensity:$('neutral-density').value,seaMap:a==='waves'&&$('sea-map').value!=='Land valley'?'The Abyssal Ring Sea':$('sea-map').value,faction:$('faction').value,weatherMode:$('weather-mode')?.value}));center();return;}
  if(a==='build'||a==='armies'){drawer=drawer===a?'':a;$('drawer').hidden=!drawer;$('build-content').hidden=drawer!=='build';$('army-content').hidden=drawer!=='armies';if(drawer!=='build')tool='';hud();return;}
  if(a==='mute'){prefs.muted=!audio.settings.muted;saveSettings(localStorage,prefs);audio.set('muted',prefs.muted);notify(audio.settings.muted?'Audio muted':'Audio on');return;}
  if(a==='ready'){ready=!ready;lobbyPulse();return;}
- if(a==='talent'){s.commander??=[];if(['Stewardship','Scholarship','Field Medicine','Trailcraft'].includes(v)&&!s.commander.includes(v)&&s.commander.length<s.era-1)s.commander.push(v);panel('commander');return;}
+ if(a==='talent'){commands.talent(s,v);panel('commander');return;}
 
  if(['realm-map','inbox','settings','events','multi','factions','pause','map','audio','commander','quests','start','wiki','credits','index','saves','tech','heroes','trips','ledger','diplomacy'].includes(a)){panel(a);return;}
  let msg;
  switch(a){
  case 'menu':menu();return;case 'continue':{const g=recent();if(g)begin(g);return;}
- case 'close':close();return;case 'campaign':begin(newGame({campaign:'aethelgard'}));return;
- case 'foothills':begin(newGame());return;
- case 'sandbox':begin(newGame({mode:'Sandbox',neutralDensity:$('neutral-density').value,seaMap:$('sea-map').value,faction:$('faction').value,era:eras.indexOf($('era').value)+1,size:+$('size').value,opponents:+$('opponents').value,free:$('free').value==='Free build'}));return;
+ case 'close':close();return;case 'campaign':begin(newGame({campaign:'aethelgard',weatherMode:$('weather-mode')?.value}));return;
+ case 'foothills':begin(newGame({weatherMode:$('weather-mode')?.value}));return;
+ case 'sandbox':begin(newGame({mode:'Sandbox',neutralDensity:$('neutral-density').value,seaMap:$('sea-map').value,faction:$('faction').value,era:eras.indexOf($('era').value)+1,size:+$('size').value,opponents:+$('opponents').value,free:$('free').value==='Free build',weatherMode:$('weather-mode')?.value}));return;
  case 'store':if(save(v)){panel('saves');notify('Slot '+v+' saved');}return;
  case 'load':try{begin(decode(readSlot(v)));}catch(e){notify(e.message);}return;
  case 'import':$('import-file').click();return;
- case 'export':{const state=s||recent();if(!state)return;const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='The-Kingdoms.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
+ case 'export':{const state=s||recent();if(!state)return;const url=URL.createObjectURL(new Blob([JSON.stringify(recordForSave(state),null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='The-Kingdoms.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
  case 'charter':msg=emergencyCharter(s);break;
  case 'relocate':tool='Relocate camp';notify('Choose a new campsite');return;
  case 'evolve':msg=evolve(s,selected,v);break;
@@ -345,7 +377,7 @@ function action(a,v){
  case 'cancel-research':msg=cancelResearch(s,v);break;
  case 'research':msg=research(s,v);break;case 'advance':{const previous=s.era;msg=nextEra(s);if(s.saga&&s.era!==previous){close();autosave();hud();}break;}case 'scholar':msg=scholar(s);break;
  case 'learn':case 'capstone':{const [id,name]=v.split('|');msg=(a==='learn'?learn:capstone)(s,+id,name);break;}
- case 'tribute':if(s.tribute&&s.stock.G>=25){s.stock.G-=25;s.tribute=false;s.relations['Draconic Order']=Math.min(100,s.relations['Draconic Order']+15);msg='Tribute accepted';}break;
+ case 'tribute':msg=commands.tribute(s);break;
  case 'skip':msg=skipPrep(s);break;
  case 'boon':msg=chooseBoon(s,v);break;
  case 'future':msg=future(s,v);break;
@@ -354,7 +386,7 @@ function action(a,v){
  case 'escort':{const [id,u]=v.split('|');msg=escort(s,+id,+u);break;}
  case 'broker':msg=purchase(s,v,spawn);break;
  case 'exchange':{const [k,side]=v.split('|');msg=exchange(s,k,s.tradeQuantity||10,side==='buy');break;}
- case 'boost':{const b=s.buildings.find(b=>b.id===+v&&b.owner===s.faction);if(b&&s.stock.G>=10&&(b.ready>0||b.upgradeLeft>0||s.projects.length)){s.stock.G-=10;if(b.ready>0)b.ready=Math.max(.01,b.ready-5);else if(b.upgradeLeft>0)b.upgradeLeft=Math.max(.01,b.upgradeLeft-5);else s.rp+=5;msg='Boost applied';}else msg='Requires 10 Gold';break;}
+ case 'boost':msg=commands.boost(s,+v);break;
  case 'ability':msg=activate(s,+v);break;
  case 'formation':msg=formSquad(s,s.units.find(u=>u.id===selected),v);break;
  case 'summon':msg=summonHero(s,v,spawn);break;
@@ -377,19 +409,19 @@ document.addEventListener('change',e=>{const field=e.target.dataset.pref;if(fiel
   if(field==='windowMode'){document.body.classList.toggle('borderless',prefs.windowMode==='Borderless');if(prefs.windowMode!=='Windowed')document.documentElement.requestFullscreen?.().catch(()=>notify('Fullscreen unavailable'));else if(document.fullscreenElement)document.exitFullscreen();}
   if(['master','music','sfx','ambient','ui','voice'].includes(field))audio.set(field,prefs[field]/100);
   if(field==='muted')audio.set('muted',prefs.muted);
-  if(s){s.eventFrequency=prefs.frequency;if(!prefs.advisor)audio.stopVoice();hud();}
+  if(s){if(s.eventFrequency!==prefs.frequency)commands.policy(s,'eventFrequency',prefs.frequency);if(!prefs.advisor)audio.stopVoice();hud();}
   document.body.classList.toggle('upscale',prefs.upscale);saveSettings(localStorage,prefs);if(!['advisor','advisorMode','autoPause','frequency','voice','master','music','sfx','ui','ambient','muted','vsync','fps','windowMode'].includes(field))valley.configure(prefs);
   document.body.dataset.animation=prefs.animation;
   const advanced=$('body').querySelector('details')?.open;panel('settings');$('body').querySelector('details').open=advanced;return;
- }const k=e.target.id;if(k==='quantity'){s.tradeQuantity=+e.target.value;panel('trade');return;}if(['tax','rations'].includes(k))s[k]=e.target.value;if(['Economic','Military','Civic'].includes(k))s.policies[k]=e.target.value;});
+ }const k=e.target.id;if(k==='quantity'){commands.policy(s,'tradeQuantity',+e.target.value);panel('trade');return;}if(['tax','rations','Economic','Military','Civic'].includes(k))commands.policy(s,k,e.target.value);});
 $('search').oninput=palette;$('left').onclick=()=>$('rail').scrollBy({left:-370});$('right').onclick=()=>$('rail').scrollBy({left:370});
 $('import-file').onchange=async e=>{const f=e.target.files[0];try{if(f){if(f.size>5e6)throw Error('Save exceeds 5 MB');begin(decode(await f.text()));notify('Save imported');}}catch(err){notify(err.message);}e.target.value='';};
 function tip(e){const b=e.target.closest('.card');if(!b||!catalog[b.dataset.value])return;const t=$('tooltip'),d=catalog[b.dataset.value];t.textContent=d.name+' · '+stats(d)+' · Hotkey '+(keys.includes(d.name)?keys.indexOf(d.name)+1:'—');t.hidden=false;const r=b.getBoundingClientRect();t.style.left=Math.max(4,Math.min(r.left,innerWidth-t.offsetWidth-5))+'px';t.style.top=(r.top-t.offsetHeight-7)+'px';}
 $('rail').onpointerover=tip;$('rail').onfocusin=tip;$('rail').onpointerout=$('rail').onfocusout=()=>$('tooltip').hidden=true;
-document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='m'&&!e.repeat&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){action('mute');if(section==='settings')panel('settings');return;}if(e.key==='Escape'){e.preventDefault();if(pendingCallIn){pendingCallIn=null;return;}if(['defeat','stage-win'].includes(section))return;if($('panel').open)close();else if(playing&&($('drawer').hidden===false||tool)){drawer='';tool='';$('drawer').hidden=true;hint='Select a unit or building';hud();}else if(playing)panel('pause');return;}if(!playing||$('panel').open||['INPUT','SELECT'].includes(e.target.tagName))return;const key=e.key.toLowerCase();
+document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='m'&&!e.repeat&&!['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){action('mute');if(section==='settings')panel('settings');return;}if(e.key==='Escape'){e.preventDefault();if(pendingCallIn||pendingRubble){pendingCallIn=pendingRubble=null;return;}if(['defeat','stage-win'].includes(section))return;if($('panel').open)close();else if(playing&&($('drawer').hidden===false||tool)){drawer='';tool='';$('drawer').hidden=true;hint='Select a unit or building';hud();}else if(playing)panel('pause');return;}if(!playing||$('panel').open||['INPUT','SELECT'].includes(e.target.tagName))return;const key=e.key.toLowerCase();
  if(key==='g'){action('trade');return;}if(['k','q','e','o'].includes(key)){panel(({k:'commander',q:'quests',e:'trips',o:'settings'})[key]);return;}
  const formation=Object.keys(formations).find(n=>formations[n].key===e.key.toUpperCase());if(formation)action('formation',formation);if(e.key.toLowerCase()==='h')panel('heroes');if(e.key.toLowerCase()==='t')panel('tech');if(drawer==='build'&&keys[+e.key-1])action('tool',keys[+e.key-1]);});
-$('panel').oncancel=e=>{e.preventDefault();if(!['defeat','stage-win'].includes(section))close();};window.addEventListener('pagehide',()=>{if(playing){recordSurvival();save();}});
+$('panel').oncancel=e=>{e.preventDefault();if(!['defeat','stage-win'].includes(section))close();};window.addEventListener('pagehide',()=>{if(playing){recordSurvival();save();const replay=currentRecording();if(replay)try{localStorage.setItem('kingdoms.lastReplay',encodeReplay(replay));}catch{notify('Replay storage is full');}}});
 menu();function nextFrame(){
  if(prefs.vsync)requestAnimationFrame(frame);
  else setTimeout(()=>frame(performance.now()),prefs.fps==='Disabled'?4:Math.max(1,1000/parseInt(prefs.fps)-1));
@@ -404,19 +436,22 @@ function frame(now){if(prefs.fps!=='Disabled'&&now-last<1000/parseInt(prefs.fps)
  if(playing){observeCutscenes();cutscenes.advance(dt);}
  let cinematic=!!cutscenes.active;
  if(playing){if((s.defeated||s.stageVictory)&&!['defeat','stage-win'].includes(section)){const defeat=s.defeated;close();section=defeat?'defeat':'stage-win';$('title').textContent=defeat?(s.lossReason||'Your Town Hall has fallen — Defeat'):'Victory · Foothills secured';$('body').innerHTML='<p>'+Math.floor(s.time)+' seconds survived · '+(s.enemiesDefeated||0)+' enemies defeated · Era '+s.era+' · Waves '+(s.mission?.wave||s.wave?.number||0)+'</p>'+(defeat?btn('restart-match','Restart')+btn('latest-match','Latest save','',true):btn('stage-two','Continue to Stage 2'))+btn('menu','Return to menu');$('panel').showModal();audio.cue(defeat?'defeat':'victory');voice(defeat?'defeat':'victory',prefs,audio);if(defeat){latestSave=null;latest().then(entry=>{if(section==='defeat'&&entry){latestSave=entry;const b=document.querySelector('[data-act=latest-match]');b.disabled=false;b.textContent='Latest save · '+new Date(entry.time).toLocaleTimeString()+' · Era '+entry.state.era;}});}else autosave();}
- for(let left=cinematic||s.stageVictory||s.defeated?0:section==='story'&&prefs.autoPause?0:dt*speed;left>1e-8;left-=.1){
-  tick(s,Math.min(.1,left));
-  if(observeCutscenes()){cinematic=true;break;}
+ if(!cinematic&&!s.stageVictory&&!s.defeated&&!(section==='story'&&prefs.autoPause)){
+  matchClock.advance(dt*speed,()=>{
+   tick(s,STEP_SECONDS);
+   if(observeCutscenes())cinematic=true;
+   return !cinematic&&!s.stageVictory&&!s.defeated;
+  });
  }
  auto+=dt;if(!cinematic)ui+=dt;if(!s.defeated&&!s.stageVictory){elapsedSave+=speed&&!cinematic?dt:0;const stamp=[s.era,s.escortMission?.done,s.wave?.number,s.wave?.phase,s.mission?.phase,s.mission?.wave,s.saga?.phase].join('/');if(stamp!==milestone||prefs.autosave!=='Off'&&elapsedSave>=60*parseInt(prefs.autosave)){milestone=stamp;elapsedSave=0;autosave();}}
  if(!cinematic&&!section&&['Complete','Choice','Ended'].includes(s.saga?.phase)&&sagaAnnouncement!==s.era+'/'+s.saga.phase){
   sagaAnnouncement=s.era+'/'+s.saga.phase;panel('quests');
  }
  if(auto>5){const lead=s.units.find(u=>u.owner===s.faction&&u.name===s.lead&&u.hero);if(lead&&lead.hero.level>(Number(leaderRecord[s.lead])||0)){leaderRecord[s.lead]=lead.hero.level;localStorage.setItem('kingdoms.leaders',JSON.stringify(leaderRecord));}const gained=earned(s).filter(v=>!medals.includes(v));if(gained.length){medals.push(...gained);localStorage.setItem('kingdoms.medals',JSON.stringify(medals));}recordSurvival();auto=0;}if(ui>.7){if(s.story&&!s.story.deferred&&prefs.frequency!=='Off'&&!section)action('story');if(!['stage-win','defeat'].includes(section))refreshOpenPanel();if(s.wave?.phase==='Boon'&&!section)panel('events');if($('rail').dataset.techCount!==String(s.tech.length)){palette();$('rail').dataset.techCount=s.tech.length;}hud();if(section==='trips'){const t=document.createElement('template');t.innerHTML=content('trips',s)[1];const html=t.content.querySelector('#traveler-list').innerHTML;if($('traveler-list').innerHTML!==html)$('traveler-list').innerHTML=html;}if(section==='tech'){const signature=JSON.stringify([s.tech.length,s.projects.map(p=>[p.name,Math.ceil(p.remaining)])]);if(signature!==techSignature&&document.activeElement?.id!=='tech-search'){techSignature=signature;panel('tech');palette();}}if($('live-rp'))$('live-rp').textContent=Math.floor(s.rp)+' RP';ui=0;}}
- if(playing&&!cinematic&&s.time>=(audio.nextAmbient||0)){audio.cue('ambient');audio.nextAmbient=s.time+4;}audio.era=s?.era||1;audio.setMusicState(cinematic?'BOSS_WAVE':musicFor(s,playing));
+ if(playing&&!cinematic&&s.time>=(audio.nextAmbient||0)){audio.weatherAmbience(weatherState(s));audio.nextAmbient=s.time+4;}audio.era=s?.era||1;audio.setMusicState(cinematic?'BOSS_WAVE':musicFor(s,playing));
  if(playing&&s.mission?.boss&&!s.generalAnnounced){s.generalAnnounced=true;voice('boss',prefs,audio);}if(playing&&s.escortMission&&!s.caravanAnnounced){s.caravanAnnounced=true;voice('caravan',prefs,audio);}if(playing&&s.combatAlert==='Town Hall under attack'&&s.time-s.lastDamageTime<.5)voice('siege',prefs,audio);
  if(playing&&s.audioEvents?.length){for(const cue of s.audioEvents.splice(0))typeof cue==='string'?audio.cue(cue):audio.weapon(cue.group,Math.hypot(cue.x-valley.focus.x,cue.z-valley.focus.z),(cue.x-valley.focus.x)/16);}
- spellUI.draw();valley.render(playing?s:demo,!playing,now,selected);
+ spellUI.draw();const spectator=theater.frame(dt);valley.render(spectator||(playing?s:demo),!playing&&!spectator,now,playing?selected:null);
  if(playing)productionPopups(s,valley,$('production-popups'));
  if(section==='story'&&s.story){
   const dialog=$('panel'),point=new THREE.Vector3(s.story.x,.6,s.story.z).project(valley.cam);

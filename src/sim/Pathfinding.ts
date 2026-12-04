@@ -1,7 +1,9 @@
 import {navigationGrid} from './NavigationGrid.ts';
 import {navigation,unitRadius} from '../data/navigation.ts';
 import {catalog} from '../data/buildings.ts';
-import {solid,dirs,clearSegment,key,distance,radius} from './NavGrid.ts';
+import {solid,dirs,clearSegment,key,distance,radius,traversalCost} from './NavGrid.ts';
+import {weatherGroundSpeed} from './WeatherSystem.ts';
+import {rubbleSpeed} from './RubbleSystem.ts';
 export * from './NavGrid.ts';
 export function path(s,owner,start,target){
  const cheapest=s.roadVersion?0.55:1;
@@ -20,7 +22,7 @@ export function path(s,owner,start,target){
   if(n.k===goal){const route=[];let p=n;while(p.k!==startKey){route.unshift({x:p.x,z:p.z});p=prev.get(p.k);}
    if(!route.length&&distance(start,{x:tx,z:tz})>.02)route.push({x:tx,z:tz});return route;}
   for(const [dx,dz] of dirs){
-   const x=n.x+dx,z=n.z+dz,k=key(x,z),g=n.g+Math.hypot(dx,dz)*([1,.72,.55][s.roads?.[k]?.tier||0]);
+   const x=n.x+dx,z=n.z+dz,k=key(x,z),g=n.g+Math.hypot(dx,dz)*traversalCost(s,x,z);
    if(g>=(cost.get(k)??Infinity)||solid(s,owner,x,z))continue;
    if(dx&&dz&&(solid(s,owner,n.x+dx,n.z)||solid(s,owner,n.x,n.z+dz)))continue;
    if(!clearSegment(s,owner,n.k===startKey?start:n,{x,z}))continue;
@@ -81,7 +83,7 @@ export function separate(s,u,dt){
  if(dx||dz){const p={x:u.x+dx,z:u.z+dz};if(clearSegment(s,u.owner,u,p))Object.assign(u,p);}
 }
 export function advance(s,u,dt,speed){
- let budget=dt*speed;
+ let budget=dt*speed*weatherGroundSpeed(s,u)*rubbleSpeed(s,u);
  while(budget>0&&u.route.length){
   const p=u.route[0],d=distance(u,p),f=d?Math.min(1,budget/d):1;
   const next={x:u.x+(p.x-u.x)*f,z:u.z+(p.z-u.z)*f};
