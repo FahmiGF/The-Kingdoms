@@ -48,16 +48,18 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelector('[data-replay=file]').value===''")
     # Import a seeded match with a founding commander to exercise the tracking camera.
     options={'mode':'Sandbox','size':24,'opponents':0,'faction':'Humans','free':True,'initialSeed':291,'weatherMode':'Harsh'}
-    fixture=['kingdoms.replay.1',options,400,['chooseLeader'],[[0,0,0,['Admiral Yi Sun-sin',{'$callback':0},{'$callback':1}]]],[]]
+    fixture=['kingdoms.replay.1',options,3600,['chooseLeader'],[[0,0,0,['Admiral Yi Sun-sin',{'$callback':0},{'$callback':1}]]],[]]
     r('file').set_input_files({'name':'commander.json','mimeType':'application/json','buffer':json.dumps(fixture).encode()})
     page.wait_for_function("replayView.state.lead==='Admiral Yi Sun-sin'")
     r('camera').select_option('Free Cam')
     page.evaluate("replayView.focus={x:20,z:20}")
     r('camera').select_option('Follow Hero')
     page.wait_for_function("(()=>{const h=replayView.state.units.find(u=>u.hero);return Math.hypot(replayView.focus.x-h.x,replayView.focus.z-h.z)<.15})()")
+    r('speed').select_option('1')
     r('play').click()
     page.wait_for_function("replayView.state.time>1")
     r('play').click()
+    page.wait_for_function("document.querySelector('[data-replay=play]').textContent==='Play'")
     elapsed=page.evaluate("replayView.state.time")
     page.wait_for_timeout(250)
     assert page.evaluate("replayView.state.time")==elapsed
