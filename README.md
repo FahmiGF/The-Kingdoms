@@ -4,6 +4,8 @@ The Kingdoms is a browser RTS with a five-era campaign, ten factions, mythologic
 
 ## Run locally
 
+On Windows, extract the download and double-click **Start The Kingdoms.bat** to open War Camp in your browser. The [startup guide](how%20to%20start.txt) covers first launch and troubleshooting.
+
 Use Node.js 24 or later.
 
 ```sh

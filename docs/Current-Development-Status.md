@@ -1,6 +1,8 @@
 # The Kingdoms development handoff
 
-The final completion masterplan remains the project scope. Run the game with `npm start` and open `http://127.0.0.1:5173/`. The repository is `FahmiGF/The-Kingdoms`.
+On Windows, double-click **Start The Kingdoms.bat** in the extracted game folder. The launcher opens War Camp and supports both the source checkout and the packaged build. [How to start](../how%20to%20start.txt)
+
+The final completion masterplan remains the project scope. From a terminal, run the game with `npm start` and open `http://127.0.0.1:5173/`. The repository is `FahmiGF/The-Kingdoms`.
 
 | Phase | Status | Evidence |
 | --- | --- | --- |

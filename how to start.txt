@@ -1,0 +1,22 @@
+THE KINGDOMS FOR WINDOWS
+
+1. If you downloaded a ZIP, choose Extract All and open the extracted folder.
+2. Install Node.js 24 or newer from https://nodejs.org/ if needed.
+3. Double-click "Start The Kingdoms.bat". From the source download, the first
+   launch needs internet to install game dependencies. The packaged game
+   already includes those dependencies.
+4. War Camp opens in your default browser. If the browser stays closed, open
+   http://127.0.0.1:5173/ yourself once the launcher displays the address.
+5. Keep the launcher window open while playing. Close it to stop the server.
+   To play again, double-click the same file.
+
+If the launcher reports that port 5173 is in use by another application,
+close the application using that port or, in Command Prompt in this folder,
+run these two lines to use port 5190:
+
+  set PORT=5190
+  "Start The Kingdoms.bat"
+
+On macOS or Linux, install Node.js 24 or newer and open a terminal in the game
+folder. For the source download, run npm ci once. Run npm start, then open
+http://127.0.0.1:5173/. Press Ctrl+C in that terminal to stop the game.

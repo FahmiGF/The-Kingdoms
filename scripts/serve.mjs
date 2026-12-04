@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {spawn} from 'node:child_process';
 import {serveMultiplayer} from './multiplayer-server.mjs';
 import {browserModule} from './browser-module.mjs';
 import { readFile,readdir } from 'node:fs/promises';
@@ -61,7 +62,29 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-serveMultiplayer(server);
+const openOnLaunch = process.platform === 'win32' && process.argv.includes('--open');
+const gameUrl = `http://${host}:${port}/`;
+function openGame() {
+  const browser = spawn('rundll32.exe', ['url.dll,FileProtocolHandler', gameUrl], {detached:true, stdio:'ignore', windowsHide:true});
+  browser.once('error', () => console.log('Open ' + gameUrl + ' in your browser.'));
+  browser.unref();
+}
+server.once('error', async error => {
+  if (openOnLaunch && error.code === 'EADDRINUSE') {
+    try {
+      const response = await fetch(gameUrl, {signal:AbortSignal.timeout(2500), redirect:'error'});
+      if (response.ok && await response.text() === await readFile(path.join(root, 'sandbox.html'), 'utf8')) {
+        console.log('The Kingdoms is already running at ' + gameUrl);
+        openGame();
+        return;
+      }
+    } catch {}
+    console.error('Port ' + port + ' is in use. See "how to start.txt" to choose another port.');
+  } else console.error(error.message);
+  process.exitCode = 1;
+});
 server.listen(port, host, () => {
-  console.log(`Goblin Den listening on ${host}:${port}`);
+  serveMultiplayer(server);
+  console.log('The Kingdoms is ready at ' + gameUrl);
+  if (openOnLaunch) openGame();
 });
