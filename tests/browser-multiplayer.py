@@ -8,7 +8,7 @@ with sync_playwright() as pw:
     errors=[]
     for page in pages:
         page.on('pageerror',lambda error: errors.append(str(error)))
-        page.goto(os.getenv('KINGDOMS_URL','http://127.0.0.1:5173/'))
+        page.goto(os.getenv('KINGDOMS_URL','http://127.0.0.1:5173/'), wait_until='commit')
         if page is pages[0]:
             page.evaluate('''async()=>{const {awardSeason}=await import('/src/data/SeasonalEpochs.ts');awardSeason(localStorage,'TEST',10,false);}''')
             page.locator('[data-act=season]').click()

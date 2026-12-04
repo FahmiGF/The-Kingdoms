@@ -452,7 +452,11 @@ function frame(now){if(prefs.fps!=='Disabled'&&now-last<1000/parseInt(prefs.fps)
  if(playing&&!cinematic&&s.time>=(audio.nextAmbient||0)){audio.weatherAmbience(weatherState(s));audio.nextAmbient=s.time+4;}audio.era=s?.era||1;audio.setMusicState(cinematic?'BOSS_WAVE':musicFor(s,playing));
  if(playing&&s.mission?.boss&&!s.generalAnnounced){s.generalAnnounced=true;voice('boss',prefs,audio);}if(playing&&s.escortMission&&!s.caravanAnnounced){s.caravanAnnounced=true;voice('caravan',prefs,audio);}if(playing&&s.combatAlert==='Town Hall under attack'&&s.time-s.lastDamageTime<.5)voice('siege',prefs,audio);
  if(playing&&s.audioEvents?.length){for(const cue of s.audioEvents.splice(0))typeof cue==='string'?audio.cue(cue):audio.weapon(cue.group,Math.hypot(cue.x-valley.focus.x,cue.z-valley.focus.z),(cue.x-valley.focus.x)/16);}
- spellUI.draw();const spectator=multiplayer.frame(now)||theater.frame(dt);valley.render(spectator||(playing?s:demo),!playing&&!spectator,now,playing?selected:null);
+ spellUI.draw();const spectator=multiplayer.frame(now)||theater.frame(dt);
+ // Keep the last camp frame behind a lobby dialog while players negotiate a room.
+ if(playing||spectator||!$('panel').open||valley.state!==demo){
+  valley.render(spectator||(playing?s:demo),!playing&&!spectator,now,playing?selected:null);
+ }
  if(playing)productionPopups(s,valley,$('production-popups'));
  if(section==='story'&&s.story){
   const dialog=$('panel'),point=new THREE.Vector3(s.story.x,.6,s.story.z).project(valley.cam);
