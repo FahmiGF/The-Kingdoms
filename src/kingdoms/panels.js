@@ -75,7 +75,7 @@ function campaignTrail(){
  return '<ol class="stage-trail" aria-label="Grand Campaign stages">'+stages.map((stage,i)=>{
   const id=i+1,row=Math.floor(i/5),column=row%2?5-i%5:i%5+1;
   const region=stage.boss?'Milestone':stage.sea?'Sea':[9,13].includes(id)?'Sky':'Land';
-  const state=id<unlocked?'complete':id===unlocked?'current':'locked';
+  const state=id<unlocked?'stage-complete':id===unlocked?'stage-current':'stage-locked';
   return '<li class="'+state+'" data-region="'+region+'" style="--row:'+(row+1)+';--column:'+column+'" title="'+esc(stage.objective)+'">'+
    '<button data-act="grand-stage" data-value="'+id+'" aria-label="Stage '+id+' · '+esc(stage.title)+'" '+(id>unlocked?'disabled':'')+'>'+
    '<i>'+id+'</i><b>'+esc(stage.title)+'</b><small>'+region+'</small></button></li>';

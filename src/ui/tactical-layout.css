@@ -94,7 +94,7 @@ body:has(.battle-cutscene:not([hidden])) #play{visibility:hidden}
 .stage-trail button,.stage-trail button:disabled{display:flex;align-items:center;flex-direction:column;gap:.25rem;width:100%;min-height:110px;padding:.6rem .25rem;border:0;background:none;color:#2c1d0c;opacity:1}
 .stage-trail button i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:2px solid #704e0e;background:#d3b78d;color:#2c1d0c;font:700 16px Georgia,serif}
 .stage-trail li[data-region=Sea] i{background:#a5c9c4}.stage-trail li[data-region=Sky] i{background:#bccce5}.stage-trail li[data-region=Milestone] i{border-radius:7px;background:#624231;color:#ffdb88}
-.stage-trail li.current i,.stage-trail li.complete i{background:#1c504a;border-color:#ffd13b;color:white}
+.stage-trail li.stage-current i,.stage-trail li.stage-complete i{background:#1c504a;border-color:#ffd13b;color:white}
 .stage-trail button b{font:600 14px/1.15 Georgia,serif;text-wrap:balance;background:#e3c9a3dd;border-radius:4px;padding:0 .12em}
 .stage-trail button small{letter-spacing:.05em;color:#513a23;font:11px 'Segoe UI',sans-serif}.stage-brief{font-size:14px}
 @media(max-width:600px){.stage-trail{display:flex;flex-direction:column}.stage-trail li::before,.stage-trail li::after{display:none}.stage-trail li:not(:last-child){border-left:2px solid var(--route);margin-left:22px}.stage-trail button,.stage-trail button:disabled{flex-direction:row;min-height:45px;text-align:left}.stage-trail li:not(:last-child) button{margin-left:-22px}.stage-trail small{margin-left:auto}}
