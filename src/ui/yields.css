@@ -7,3 +7,5 @@
 #production-popups{position:fixed;inset:0;pointer-events:none}#production-popups>span{position:absolute;transform:translate(-50%,-100%);background:#0e1825df;border-radius:5px;padding:3px 5px;white-space:nowrap;font:600 12px system-ui}#production-popups em{color:#ff9990}
 @media(max-width:740px){#resource-bar{gap:2px;padding:2px;font-size:10px}#resource-bar .yield-pill{padding:2px 3px;gap:1px}#resource-bar .yield-pill i{width:13px;height:13px}}
 @media(max-width:525px){#resource-bar{height:auto;min-height:36px;flex-wrap:wrap;justify-content:flex-start}#realm{margin-top:57px}}
+
+.yield-counter img{width:16px;height:16px;vertical-align:middle}

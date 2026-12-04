@@ -27,6 +27,7 @@ export function updateResourceBar(el,s){
  function sync(current,fresh){
   if(current.nodeType===Node.TEXT_NODE){if(current.data!==fresh.data)current.data=fresh.data;return;}
   if(fresh.getAttribute('style')!==current.getAttribute('style')&&fresh.hasAttribute('style'))current.setAttribute('style',fresh.getAttribute('style'));
+  if(fresh.tagName==='IMG'&&current.getAttribute('src')!==fresh.getAttribute('src'))current.setAttribute('src',fresh.getAttribute('src'));
   if(fresh.title&&current.title!==fresh.title)current.title=fresh.title;
   fresh.childNodes.forEach((child,i)=>sync(current.childNodes[i],child));
  }

@@ -42,4 +42,3 @@ with sync_playwright() as pw:
     assert not errors,errors
     assert count>=73,count
     print(f'Imported and checked {count} Blender GLBs, their LOD meshes, maps and 128px icons.')
-

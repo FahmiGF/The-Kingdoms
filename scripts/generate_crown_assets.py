@@ -483,4 +483,3 @@ for label,members in families:
     for o in list(bpy.context.scene.objects):bpy.data.objects.remove(o,do_unlink=True)
     bpy.ops.outliner.orphans_purge(do_recursive=True)
     materials.clear()
-

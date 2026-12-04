@@ -21,6 +21,6 @@ export function ribbon(s,popCap){
  const slots=1+2*s.buildings.filter(b=>b.owner===s.faction&&!b.ready&&b.name==='Grand Bazaar').length+ships;
  return pill('RP','Research')+pill('culture','Culture')+happiness+pill('G','Gold')+pill('F','Food')+pill('T','Timber')+pill('S','Stone')+pill('A','Mana (Aether)')+
  '<span class="yield-counter" title="Citadel tier">Citadel '+citadelAges[citadelTier(s.era)-1]+'</span>'+
- '<span class="yield-pill metals" tabindex="0" aria-label="Metals"><i>⚙</i><b>Metals</b><span class="metal-tray">'+['Cu','Bz','I','C','Mg','Al'].map(k=>'<span>'+goods[k]+' <b>'+format(stock[k])+'</b> <sup>'+signed(rates[k])+'</sup></span>').join('')+'</span></span>'+
- '<span class="yield-counter" title="Active trade routes">⇄ '+trade+'/'+slots+'</span><span class="yield-counter" title="Population">♟ '+s.units.filter(u=>u.owner===s.faction).length+'/'+popCap+'</span>';
+ '<span class="yield-pill metals" tabindex="0" aria-label="Metals"><i>'+badge('Metals')+'</i><b>Metals</b><span class="metal-tray">'+['Cu','Bz','I','C','Mg','Al'].map(k=>'<span>'+goods[k]+' <b>'+format(stock[k])+'</b> <sup>'+signed(rates[k])+'</sup></span>').join('')+'</span></span>'+
+ '<span class="yield-counter" title="Active trade routes">'+badge('Trade')+' '+trade+'/'+slots+'</span><span class="yield-counter" title="Population">'+badge('Population')+' '+s.units.filter(u=>u.owner===s.faction).length+'/'+popCap+'</span>';
 }
