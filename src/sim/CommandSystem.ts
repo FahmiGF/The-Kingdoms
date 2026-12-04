@@ -1,3 +1,4 @@
+import {maxHealth} from './EquipmentSystem.ts';
 import {leaders} from '../data/heroes.ts';
 import {built,generals} from '../data/command.ts';
 import {catalog} from '../data/buildings.ts';
@@ -16,7 +17,7 @@ export function chooseLeader(s,name,spawn,progress){
   if([...(s.fleet||[]),...s.air].some(v=>v.passengers?.some(p=>p.name===name))||[...s.heroQuests,...s.fallenHeroes].some(p=>p.unit.name===name))return 'Commander is away from the kingdom';
   const spot=[[0,1],[1,0],[-1,0],[0,-1],[2,1]].map(([dx,dz])=>({x:hall.x+dx,z:hall.z+dz})).find(p=>clearSegment(s,s.faction,p,p)&&!s.units.some(v=>distance(v,p)<.55));
   if(!spot)return 'Clear a tile near the Town Hall';
-  unit=spawn(s,name,spot.x,spot.z,s.faction);unit.hero=progress();
+  unit=spawn(s,name,spot.x,spot.z,s.faction);unit.hero=progress();unit.hp=maxHealth(unit);
  }
  s.lead=name;if(!s.seen.includes(name))s.seen.push(name);
  if(name==='Saladin')for(const f in s.relations)if(f!==s.faction)s.relations[f]=Math.min(100,s.relations[f]+25);
@@ -43,7 +44,7 @@ export function generalCast(s,u,spawn){
  case 'Saladin':
   for(const v of near){
    if(catalog[v.name].kind!=='unit'||v.hp<=0)continue;
-   const maxHP=catalog[v.name].hp+25*(v.hero?.allocated.VIT||0);
+   const maxHP=maxHealth(v);
    v.hp=Math.min(maxHP,v.hp+maxHP*.25);v.burn=0;v.fireProof=s.time+8;
   }
   break;
@@ -59,7 +60,7 @@ export function supportTick(s,dt){
    }
    const heal=u.name==='Field Medic',targets=heal?s.units:s.buildings;
    for(const v of targets)if(v.owner===u.owner&&distance(v,u)<=2.8&&(heal||/Wall|Gate|Ballista|Catapult/.test(v.name))){
-    const max=v.maxHP||catalog[v.name].hp+(v.hero?.allocated.VIT||0)*25;
+    const max=v.maxHP||maxHealth(v);
     if(v.hp>0&&v.hp<max)v.hp=Math.min(max,v.hp+(heal?14:18)*dt);
     if(heal){v.fireProof=s.time+(s.tech.includes('Field Medic Antidotes')?4:.25);v.burn=0;}
    }

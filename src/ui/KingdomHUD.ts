@@ -1,7 +1,9 @@
+import {ribbon} from './TopResourceBar.tsx';
 import {catalog,goods} from '../data/buildings.ts';
 import {owned,trading} from '../sim/TradeSystem.ts';
-export const categories=['All','Roads','Fortifications','Trade','Economy','Cultural & Tech','Military','Air','Faction'];
+export const categories=['All','Roads','Fortifications','Trade','Economy','Decorations','Cultural & Tech','Military','Air','Faction'];
 export function category(d){
+ if(d.kind==='decoration')return 'Decorations';
  if(d.name==='Drydock & Naval Arsenal')return 'Maritime';
  if(d.name==='Radar & Early-Warning Outpost')return 'Fortifications';
  if(d.name==='Grand Customs House')return 'Trade';
@@ -17,20 +19,15 @@ export function category(d){
  return 'Economy';
 }
 export function capacity(s){return owned(s,'Town Hall').length*6+owned(s,'Goblin Den').length*4+owned(s,'Hut').length*3+owned(s,'Windmill & Granary').length*12+(s.tech.includes('Mechanized Logistics')?30:0);}
-let sample=null;
-export function resourceBar(s){
- const stock={...s.stock,RP:s.rp},rates={};
- if(sample?.s===s&&s.time>sample.time)for(const k of Object.keys(stock))rates[k]=(stock[k]-sample.stock[k])/(s.time-sample.time);
- else Object.assign(rates,sample?.s===s?sample.rates:{});
- sample={s,time:s.time,stock,rates};
- return [['F','✿'],['T','♧'],['S','◆'],['G','●'],['RP','✧']].map(([k,i])=>'<span title="'+(rates[k]||0).toFixed(2)+'/s net · roads +1/+2 speed · '+(trading(s)?'trade open':'trade locked')+'"><i>'+i+'</i> '+(goods[k]||'RP')+' <b>'+Math.floor(stock[k])+'</b></span>').join('')+'<span class="metals" tabindex="0">Metals ▾<span class="metal-tray">'+['Cu','Bz','I','Al','C','Mg'].map(k=>'<span>'+ (k==='I'?'Fe':k)+' <b>'+Math.floor(stock[k])+'</b> · '+(rates[k]||0).toFixed(1)+'/s</span>').join('')+'</span></span><span>♟ Pop <b>'+s.units.filter(u=>u.owner===s.faction).length+'/'+capacity(s)+'</b></span>';
-}
+export const resourceBar=s=>ribbon(s,capacity(s));
 // Keep the interactive tray mounted while the HUD updates live balances.
 export function updateResourceBar(el,s){
  const next=document.createElement('template');next.innerHTML=resourceBar(s);
  if(!el.childElementCount){el.append(next.content);return;}
  function sync(current,fresh){
   if(current.nodeType===Node.TEXT_NODE){if(current.data!==fresh.data)current.data=fresh.data;return;}
+  if(fresh.getAttribute('style')!==current.getAttribute('style')&&fresh.hasAttribute('style'))current.setAttribute('style',fresh.getAttribute('style'));
+  if(fresh.tagName==='IMG'&&current.getAttribute('src')!==fresh.getAttribute('src'))current.setAttribute('src',fresh.getAttribute('src'));
   if(fresh.title&&current.title!==fresh.title)current.title=fresh.title;
   fresh.childNodes.forEach((child,i)=>sync(current.childNodes[i],child));
  }

@@ -1,6 +1,8 @@
+import {foodWork,carryCapacity} from './EconomySystem.ts';
+import {mood} from './HappinessSystem.ts';
 import {catalog} from '../data/buildings.ts';
 import {path,clearSegment,distance} from '../kingdoms/navigation.js';
-export const workers=u=>['Gatherer','Prospector'].includes(u.name);
+export const workers=u=>['Basic Worker','Gatherer','Prospector'].includes(u.name);
 export const resources={T:'Wood',S:'Stone',I:'Iron',Cu:'Copper',Bz:'Bronze',G:'Gold',Al:'Aluminium',F:'Food',C:'Coal',Mg:'Magnetite'};
 function approach(s,u,p){
  const adjacent=[[0,0],[0,1],[1,0],[0,-1],[-1,0]].map(([x,z])=>({x:Math.round(p.x)+x,z:Math.round(p.z)+z})).sort((a,b)=>distance(u,a)-distance(u,b));
@@ -27,6 +29,7 @@ export function tacticalTick(s,u,dt,hostile){
  if(t.kind==='Formation Move'){if(!s.squads.some(q=>q.members.includes(u.id)&&q.route.length)&&!u.route.length)delete u.tactic;return;}
  if(['Hold','Stop'].includes(t.kind)){u.route=[];u.goal=null;u.order=t.kind;return;}
  if(t.kind==='Gather'){
+  if(['Tend','Forage'].includes(t.resource)){foodWork(s,u,dt,approach);return;}
   if(u.route.length)return;
   if(!t.node){const choices=nodes(s).filter(p=>!s.camps?.some(c=>!c.cleared&&c.x===p.x&&c.z===p.z)&&(!p.owner||p.owner===u.owner)&&(t.resource==='Auto'||p.k===t.resource)&&(p.k!=='Al'||s.era>=5)).sort((a,b)=>distance(u,a)-distance(u,b));
    t.node=choices.find(p=>(!p.metal||s.veins.some(v=>v.x===p.x&&v.z===p.z&&(v.remaining??1500)>0))&&approach(s,u,p));if(!t.node){delete u.tactic;u.order='No reachable deposit';}return;}
@@ -37,7 +40,7 @@ export function tacticalTick(s,u,dt,hostile){
    t.depot=depots.find(b=>approach(s,u,b))?.id;t.returning=!!t.depot;
   }else{
    const depot=s.buildings.find(b=>b.id===t.depot);
-   if(depot&&distance(u,depot)<=2){const vein=s.veins.find(v=>v.x===t.node.x&&v.z===t.node.z&&v.metal===t.node.k);const amount=vein?Math.min(5,vein.remaining??1500):5;if(vein)vein.remaining=(vein.remaining??1500)-amount;s.stock[t.node.k]+=amount*(depot.name==='Frontier Outpost'?1.2:1);t.work=0;t.returning=false;t.node=null;}else{t.returning=false;}
+   if(depot&&distance(u,depot)<=2){const vein=s.veins.find(v=>v.x===t.node.x&&v.z===t.node.z&&v.metal===t.node.k);const amount=vein?Math.min(carryCapacity(s,u),vein.remaining??1500):carryCapacity(s,u);if(vein)vein.remaining=(vein.remaining??1500)-amount;s.stock[t.node.k]+=amount*mood(s.happiness).output*(depot.name==='Frontier Outpost'?1.2:1);t.work=0;t.returning=false;t.node=null;}else{t.returning=false;}
   }
   return;
  }

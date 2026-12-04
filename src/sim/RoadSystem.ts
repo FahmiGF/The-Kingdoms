@@ -8,13 +8,13 @@ export function lPath(a,b){
  return points;
 }
 export function roadPlan(s,name,points,commit=false){
- const d=catalog[name],tier=name==='Stone Road'?2:1,cost={},tiles=[];
+ const d=catalog[name],tier=name==='Stone Road'?2:1,cost:Record<string,number>={},tiles=[];
  if(d?.kind!=='road'||d.era>s.era||!s.free&&!s.tech.includes(d.tech)&&!s.tech.includes(tier===1?'Wooden Roads':'Paved Roads'))return {message:'Research the road technology first'};
  for(const {x,z} of points){
   const key=x+','+z,old=s.roads?.[key],id=s.navgrid[key];
-  if(!Number.isInteger(x)||!Number.isInteger(z)||x<1||z<1||x>=s.size-1||z>=s.size-1||s.terrain[z*s.size+x]==='water'||id!=null&&!s.buildings.some(b=>b.id===id&&catalog[b.name].kind==='gate'&&b.owner===s.faction))return {message:'Road requires open land or a friendly gate'};
+  if(!Number.isInteger(x)||!Number.isInteger(z)||x<1||z<1||x>=s.size-1||z>=s.size-1||s.terrain[z*s.size+x]==='water'||id!=null&&!s.buildings.some(b=>b.id===id&&['gate','decoration'].includes(catalog[b.name].kind)&&b.owner===s.faction))return {message:'Road requires open land or a friendly gate'};
   if(old?.pending||old?.tier>=tier||tiles.includes(key))continue;
-  tiles.push(key);if(tier===2&&tiles.length<=(s.freePaving||0))continue;for(const [k,n] of Object.entries(old?.tier===1?{S:4}:d.cost))cost[k]=(cost[k]||0)+n;
+  tiles.push(key);if(tier===2&&tiles.length<=(s.freePaving||0))continue;for(const [k,n] of Object.entries<number>(old?.tier===1?{S:4}:d.cost))cost[k]=(cost[k]||0)+n;
  }
  if(s.lead==='Genghis Khan')for(const k in cost)cost[k]=Math.ceil(cost[k]*.6);
  if(cost.S&&s.faction==='Dwarves')cost.S=Math.ceil(cost.S*.85);
@@ -28,5 +28,5 @@ export function roadPlan(s,name,points,commit=false){
  return {tiles,cost,message:tiles.length+' tiles · '+(price||'Existing road')};
 }
 export function finishRoads(s){
- for(const r of Object.values(s.roads||{}))if(r.pending&&r.end<=s.time){r.tier=r.pending;delete r.pending;delete r.end;s.roadVersion=(s.roadVersion||0)+1;s.navVersion++;}
+ for(const r of Object.values<{pending?:number;end?:number;tier:number}>(s.roads||{}))if(r.pending&&r.end<=s.time){r.tier=r.pending;delete r.pending;delete r.end;s.roadVersion=(s.roadVersion||0)+1;s.navVersion++;}
 }

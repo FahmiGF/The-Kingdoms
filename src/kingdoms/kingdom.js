@@ -1,3 +1,5 @@
+import {mood} from '../sim/HappinessSystem.ts';
+import {accrue} from '../sim/ProductionSystem.ts';
 import {catalog} from './catalog.js';
 import {path,advance,distance,clearSegment} from './navigation.js';
 export function climate(s){
@@ -62,16 +64,16 @@ export function governance(s,dt){
  if(!s.domain||s.domainVersion!==s.navVersion){s.domain=claims(s);s.domainVersion=s.navVersion;if(!s.stoneRing&&enclosedHall(s)){s.stoneRing=true;s.score+=8;s.history.unshift('First stone circuit · +8 era score');}}
  const r=s.domain.resources;
  const industry=s.tech.includes('Industrial Metallurgy')?1.4:1;
- const boost=(s.happiness>75?1.2:s.happiness<30?.7:1)*(1+.1*s.units.reduce((n,u)=>n+(u.hero?.learned?.['Inspiring Presence']||0),0));
+ const boost=mood(s.happiness).output*(1+.1*s.units.reduce((n,u)=>n+(u.hero?.learned?.['Inspiring Presence']||0),0));
  s.stock.I+=r.iron*.018*dt*boost*industry;s.stock.S+=r.stone*.025*dt*boost*industry;s.stock.T+=r.forest*.021*dt*boost*(s.tech.includes('Foraging & Axes')?1.25:1);
  if(s.faction!=='Spirits')s.stock.F=Math.max(0,s.stock.F-dt*s.units.filter(u=>u.owner===s.faction).length*({Half:.004,Normal:.008,Double:.016}[s.rations]));
  else s.stock.G=Math.max(0,s.stock.G-dt*.01*s.units.filter(u=>u.owner===s.faction).length);
  for(const f of s.domain.friction)s.relations[f]=Math.max(-100,s.relations[f]-dt*.035);
  for(const b of s.buildings){
   if(b.owner!==s.faction||b.ready>0)continue;
-  if(b.name==='Infernal Forge'&&s.stock.I>=.2*dt&&s.stock.G>=.2*dt){s.stock.I-=.2*dt;s.stock.G-=.2*dt;s.stock.A+=.4*dt;}
-  if(b.name==='Arcane Sanctum')s.rp+=dt*.5;
-  if(b.name==='Moonbloom Conservatory')s.happiness=Math.min(100,s.happiness+dt*.35);
+  if(b.name==='Infernal Forge'&&s.stock.I>=.2*dt&&s.stock.G>=.2*dt){s.stock.I-=.2*dt;s.stock.G-=.2*dt;accrue(s,b,'A',.4*dt*mood(s.happiness).output);}
+  if(b.name==='Arcane Sanctum')accrue(s,b,'RP',dt*.5*mood(s.happiness).output);
+
  }
  tradeRoutes(s,dt);
 }

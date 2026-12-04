@@ -11,7 +11,7 @@ export function updateUnitAnimation(g,u,time,dt,maxSpeed){
  r.torso.rotation.x=moving?(running?.34:.12):0;
  const floating=['Spirits','Fairies'].includes(u.owner);
  r.root.position.y=floating?.34+Math.sin(phase*3.6)*.12:moving?Math.abs(stride)*(running?.19:.12):0;
- for(const [name,sign] of [['legL',1],['legR',-1],['armL',-.8],['armR',.8],['legFL',1],['legFR',-1],['legBL',-1],['legBR',1]])
+ for(const [name,sign] of [['legL',1],['legR',-1],['armL',-.8],['armR',.8],['legFL',1],['legFR',-1],['legBL',-1],['legBR',1]] as const)
   if(r[name])r[name].rotation.x=moving?sign*stride*(running?.85:.58):0;
  r.armL.rotation.y=0;
  if(u.formation==='Shielded'&&!moving){r.torso.scale.y=.9;r.armL.rotation.set(-.6,.55,0);}

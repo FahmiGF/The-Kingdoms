@@ -1,5 +1,5 @@
 // Stable research IDs preserve campaigns and saved queues from previous eras.
-export const commandResearch=[
+export const commandResearch: [string,string,number,string,number][]=[
  ["Foraging & Axes","Foraging & Sawmills",1,"Production",20],
  ["Wooden Roads","Wooden Roads (+1 Spd)",1,"Production",25],
  ["Surface Panning","Copper & Gold Panning",1,"Production",30],

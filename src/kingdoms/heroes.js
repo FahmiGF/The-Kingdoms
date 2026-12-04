@@ -1,3 +1,4 @@
+import {maxHealth} from '../sim/EquipmentSystem.ts';
 import {launch} from '../sim/ProjectileSystem.ts';
 import {cue} from '../sim/events.ts';
 import {built,generals} from '../data/command.ts';
@@ -24,7 +25,7 @@ export function summonHero(s,name,spawn) {
   .find(p=>clearSegment(s,s.faction,p,p) && s.units.every(u=>distance(u,p)>.5));
  if (!spot) return 'Clear space around the shrine';
  const u=spawn(s,name,spot.x,spot.z,s.faction);
- u.hero=newHeroProgress();
+ u.hero=newHeroProgress();u.hp=maxHealth(u);
  return name+' summoned';
 }
 
@@ -53,7 +54,7 @@ export function respec(s,id) {
  if(built(s,'Hall of Generals')){u.hero.skills=u.hero.level-1;u.hero.learned={};}
  u.hero.points=3*(u.hero.level-1);
  for(const key of attributes)u.hero.allocated[key]=0;
- u.hp=Math.min(u.hp,catalog[u.name].hp);
+ u.hp=Math.min(u.hp,maxHealth(u));
  return 'Attribute points refunded';
 }
 export function reviveHeroes(s,dt) {
@@ -67,7 +68,7 @@ export function reviveHeroes(s,dt) {
   if(!pos)continue;
   const u=record.unit;
   delete u.formation;u.charge=0;u.still=0;
-  Object.assign(u,pos,{hp:catalog[u.name].hp+25*u.hero.allocated.VIT,route:[],order:'Idle',goal:null,breach:null,cool:0,slow:0});
+  Object.assign(u,pos,{hp:maxHealth(u),route:[],order:'Idle',goal:null,breach:null,cool:0,slow:0});
   s.units.push(u);
  }
  s.fallenHeroes=s.fallenHeroes.filter(record=>!s.units.includes(record.unit));
@@ -105,7 +106,7 @@ export function cast(s,u,{hostile,hit,spawn}){
  case 'Guan Yu':for(const v of enemies.filter(v=>distance(u,v)<3)){hit(s,v,95,u);if(v.hp<=0)u.charge=4;}break;
  case 'King Arthur':for(const v of allies.filter(v=>v.formation==='Shielded'))v.radianceUntil=s.time+10;s.happiness=Math.min(100,s.happiness+5);break;
  case 'Quetzalcoatl':for(const v of allies)v.windUntil=s.time+10;break;
- case 'Amaterasu':for(const v of allies)v.hp=Math.min(catalog[v.name].hp+25*(v.hero?.allocated.VIT||0),v.hp+180);for(const v of enemies.filter(v=>['Undead Legion','Demons'].includes(v.owner)))hit(s,v,power,u,true);break;
+ case 'Amaterasu':for(const v of allies)v.hp=Math.min(maxHealth(v),v.hp+180);for(const v of enemies.filter(v=>['Undead Legion','Demons'].includes(v.owner)))hit(s,v,power,u,true);break;
  case 'Hermes':for(const v of allies)v.wingedUntil=s.time+10;break;
  case 'Athena':for(const v of allies){v.aegisUntil=s.time+10;v.shield=300*(1+.025*u.hero.allocated.WIS);}break;
  case 'Mars':for(const v of allies)v.imperialUntil=s.time+10;break;

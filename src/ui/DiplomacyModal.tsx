@@ -12,7 +12,7 @@ const crests=['♜','☗','❧','♨','✧','✿','⚒','☠','➶','♞'];
 const face=f=>leaders[Object.keys(factions).indexOf(f)]||'Odin';
 export function diplomacyModal(s,view){
  const all=ranks(s),own=all.find(r=>r.f===s.faction),sites=f=>s.buildings.filter(b=>b.owner===f&&!b.ready&&['Town Hall','Castle Keep','Maritime Port'].includes(b.name)).length;
- const rows=all.filter(r=>r!==own).map(r=>({...r,known:s.contacts?.includes(r.f),deal:s.contacts?.includes(r.f)?agreement(s,r.f):null,attitude:s.relations[r.f],sites:sites(r.f),treaty:s.treaties[r.f]}));
+ const rows=all.filter(r=>r!==own).map(r=>({...r,trade:0,known:s.contacts?.includes(r.f),deal:s.contacts?.includes(r.f)?agreement(s,r.f):null,attitude:s.relations[r.f],sites:sites(r.f),treaty:s.treaties[r.f]}));
  for(const row of rows)row.trade=row.deal?.total||0;
  rows.sort((a,b)=>Number(b.known)-Number(a.known)||(a.known?(String(a[view.sort]??'').localeCompare(String(b[view.sort]??''),undefined,{numeric:true}))*view.dir:0));
  const quick=row=>row.known&&row.treaty!=='War'&&(row.treaty!=='Trade'&&!row.deal.reason||!treatyBlock(s,row.f,'Pact'));

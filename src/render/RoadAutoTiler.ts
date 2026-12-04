@@ -1,7 +1,7 @@
 import {roadAt} from '../sim/RoadSystem.ts';
 export function roadMask(s,x,z){return [[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]].reduce((m,[dx,dz,bit])=>m|(roadAt(s,x+dx,z+dz)?bit:0),0);}
 export function renderRoads(v,s){
- for(const [key,r] of Object.entries(s.roads||{})){
+ for(const [key,r] of Object.entries<{tier:number}>(s.roads||{})){
   if(!r.tier)continue;
   const [x,z]=key.split(',').map(Number),mask=roadMask(s,x,z),color=r.tier===2?0x96968a:0x976843;
   if([3,6,9,12].includes(mask)){

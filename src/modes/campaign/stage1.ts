@@ -1,4 +1,5 @@
 import {clearSegment,routeOrder,distance} from '../../kingdoms/navigation.js';
+import {awardGear} from '../../sim/EquipmentSystem.ts';
 export function startFoothills(s,spawn){
  const hall=s.buildings.find(b=>b.id===s.primaryHall);
  for(const dx of [-2,-1,0,1])spawn(s,'Gatherer',hall.x+dx,hall.z-2,s.faction);
@@ -22,9 +23,9 @@ export function foothills(s,spawn,hostile){
   if(!u.route.length||distance(u,u.watchPos||u)<.2&&u.cool<=0)routeOrder(s,u,goal,f=>hostile(s,u.owner,f));
   u.watchAt=s.time+4;u.watchPos={x:u.x,z:u.z};
  }
- if(m.phase==='General'&&(!rival||!live.length)){m.phase='Won';s.stageVictory=true;return;}
+ if(m.phase==='General'&&(!rival||!live.length)){awardGear(s,2);m.phase='Won';s.stageVictory=true;return;}
  if(live.length||s.time<m.next)return;
- if(!rival){m.phase='Won';s.stageVictory=true;return;}
+ if(!rival){awardGear(s,2);m.phase='Won';s.stageVictory=true;return;}
  const boss=m.wave>=2;
  const spots=[];for(let z=1;z<s.size-1;z++)for(let x=1;x<s.size-1;x++){const p={x,z};if(distance(p,rival)<6&&clearSegment(s,rival.owner,p,p)&&!s.units.some(u=>distance(u,p)<.8))spots.push(p);}
  spots.sort((a,b)=>distance(a,hall)-distance(b,hall));if(!spots.length)return;

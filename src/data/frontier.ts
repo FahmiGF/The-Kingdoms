@@ -24,7 +24,7 @@ for(const b of branches){
  const base=industry[b.factory];industry[b.shrine]={...base,name:b.shrine,magicOnly:true};
  for(const name of [b.tower,b.spire])industry[name]={...base,name,upgrade:true,kind:'tower',parent:'Arrow Tower',requires:name===b.tower?b.factory:b.shrine,attack:b.key==='Chemical'?42:b.key==='Electrical'?34:18,period:1.5,range:11,seconds:0,cost:{S:30,G:25}};
 }
-export const clans=[
+export const clans: [string,string,string[],Record<string,number>,number,number][]=[
  ['White Barbarians','Mg',['White Barbarian Raider','White Barbarian Huntmaster','Frost Wolf','Frost Wolf','Frost Wolf'],{G:120},45,150],
  ['Cinder Brigands','C',['Torch Raider','Copper-Shield Thug','Ash Hound'],{G:90,C:60},35,60],
  ['Ancient Bronze Sentinels','Bz',['Bronze Automaton','Ruin Stalker'],{Bz:100},75,75],
@@ -40,4 +40,4 @@ for(const [name,hp,armor,speed,attack,range,domain='land'] of [
 for(const [name] of clans)industry[name+' Camp']={name:name+' Camp',kind:'landmark',era:1,hp:500,armor:5,summoned:true,frontier:true,cost:{},attack:0,seconds:0};
 const neutralNames=new Set(clans.map(([name])=>name));
 export const neutralOwner=f=>neutralNames.has(f);
-export const frontTech=[['Coal Mining',2,55,'Stone Quarrying'],['Copper Smelting',2,65,'Timbercraft'],['Lodestone Extraction',3,115,'Coal Mining'],['Steam & Electricity',4,180,'Copper Smelting'],['Bauxite Electrolysis',5,250,'Steam & Electricity']];
+export const frontTech: [string,number,number,string][]=[['Coal Mining',2,55,'Stone Quarrying'],['Copper Smelting',2,65,'Timbercraft'],['Lodestone Extraction',3,115,'Coal Mining'],['Steam & Electricity',4,180,'Copper Smelting'],['Bauxite Electrolysis',5,250,'Steam & Electricity']];

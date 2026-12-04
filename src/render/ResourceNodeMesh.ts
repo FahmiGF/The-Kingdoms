@@ -39,7 +39,7 @@ function animateOre(v,group,vein,time){
  }
 }
 export function oreDisplay(v,s,now,menu){
- const canvas=document.getElementById('resource-map'),overlay=document.getElementById('ore-labels');
+ const canvas=document.querySelector<HTMLCanvasElement>('#resource-map'),overlay=document.getElementById('ore-labels');
  if(menu){canvas.hidden=true;overlay.replaceChildren();return;}
  canvas.hidden=false;
  if(v.nextOreFrame>now)return;v.nextOreFrame=now+150;

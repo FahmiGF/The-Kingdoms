@@ -61,7 +61,7 @@ export function installTactics({valley,get,select,setTool,hud,notify,action,plac
  if(pin&&['enter',' ','r','escape'].includes(k))plan(k==='r'?'rotate':k==='escape'?'cancel':'confirm');
  else if(/^[1-5]$/.test(k)&&(e.ctrlKey||groups[k])){if(e.ctrlKey)groups[k]=ids.slice();else selectAll(groups[k]);}
  else if(ids.length&&k==='tab'){selectAll([...ids.slice(1),ids[0]]);}
- else if(ids.length){const cmd=gather?({w:'T',s:'S',i:'I',c:'Cu',b:'Bz',g:'G',l:'Al',f:'F',a:'Auto',escape:'Back',o:'C',m:'Mg'})[k]:({m:'Move',s:'Stop',h:'Hold',a:'Attack Nearby',p:'Patrol',g:'Gather',z:'Wedge',x:'Loose',c:'Shielded',q:'Ability'})[k];if(!cmd)return;command(cmd);}else return;
+ else if(ids.length){const cmd=gather?({w:'T',s:'S',i:'I',c:'Cu',b:'Bz',g:'G',l:'Al',d:'F',f:'Tend',u:'Forage',a:'Auto',escape:'Back',o:'C',m:'Mg'})[k]:({m:'Move',s:'Stop',h:'Hold',a:'Attack Nearby',p:'Patrol',g:'Gather',z:'Wedge',x:'Loose',c:'Shielded',q:'Ability'})[k];if(!cmd)return;command(cmd);}else return;
  e.preventDefault();e.stopImmediatePropagation();},true);
  return {reset,refresh,click,draw};
 }

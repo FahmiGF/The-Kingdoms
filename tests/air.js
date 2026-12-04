@@ -22,13 +22,13 @@ for(const extra of [...['Campaign','Sandbox','Endless','Wave Defense'].map(mode=
   const v=s.veins.find(p=>p.metal===metal&&!s.units.some(u=>Math.hypot(u.x-p.x,u.z-p.z)<1));
   build(s,m.mine,v.x,v.z);
  }
- tick(s,.25);tick(reference,.25);
- for(const [k,m] of Object.entries(minerals))assert.ok(Math.abs(s.stock[k]-reference.stock[k]-.25*m.yield)<1e-7);
+ for(let i=0;i<40;i++){tick(s,.25);tick(reference,.25);}
+ for(const [k,m] of Object.entries(minerals))assert.ok(Math.abs(s.stock[k]-reference.stock[k]-10*m.yield)<1e-7);
  for(const [era,expected] of [[1,1.5],[2,3]]){
   const mineGame=game({era}),control=decode(JSON.stringify(mineGame));
   const vein=mineGame.veins.find(v=>v.metal==='Cu'&&!mineGame.units.some(u=>Math.hypot(u.x-v.x,u.z-v.z)<1));
-  build(mineGame,'Copper Mine',vein.x,vein.z);tick(mineGame,.25);tick(control,.25);
-  assert.equal(mineGame.stock.Cu-control.stock.Cu,expected*.25);
+  build(mineGame,'Copper Mine',vein.x,vein.z);for(let i=0;i<40;i++){tick(mineGame,.25);tick(control,.25);}
+  assert.equal(mineGame.stock.Cu-control.stock.Cu,expected*10);
  }
  const old=game();old.format='kingdoms.8';delete old.stock.Cu;delete old.air;delete old.veins;
  assert.equal(decode(JSON.stringify(old)).stock.Cu,0);

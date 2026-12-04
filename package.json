@@ -1,19 +1,24 @@
 {
   "name": "goblin-den",
-  "version": "1.2.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "description": "The Kingdoms RTS and Goblin Den sandbox",
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "test": "node tests/scenarios.js && node tests/kingdoms.js && node tests/expansion.js && node tests/overhaul.js && node tests/logistics.js && node tests/sea.js && node tests/air.js && node tests/command.js && node tests/rts.js && node tests/frontier.js",
+    "test": "node tests/scenarios.js && node tests/kingdoms.js && node tests/expansion.js && node tests/overhaul.js && node tests/logistics.js && node tests/sea.js && node tests/air.js && node tests/command.js && node tests/rts.js && node tests/frontier.js && node tests/spells.js && node tests/economy.js && node tests/equipment.js",
     "sim:balance": "node scripts/balance.mjs",
-    "build": "node scripts/build.mjs"
+    "build": "npm run typecheck && node scripts/build.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "three": "0.128.0"
   },
   "engines": {
     "node": ">=24"
+  },
+  "devDependencies": {
+    "@types/three": "^0.128.0",
+    "typescript": "^5.9.3"
   }
 }

@@ -11,6 +11,7 @@ export function attackSound(s,source,impact=false){
  else if(/Ballista/.test(n))group='ballista';
  else if(/Catapult|Artillery/.test(n))group='siege';
  else if(/Mage|Druid|Warlock|Thunder|Thor|Weaver/.test(n))group='magic';
+ else if(n==='Slinger')group='sling';
  else if(/Archer|Crossbow|Tower|Fortress|Town Hall/.test(n))group='bow';
  s.audioEvents??=[];if(s.audioEvents.length<48)s.audioEvents.push({group,x:source.x,z:source.z});
 }

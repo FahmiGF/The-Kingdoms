@@ -1,3 +1,6 @@
+import {spellMove,spellHaste,rageDamage} from './SpellSystem.ts';
+import {rangedCorps} from '../data/units.ts';
+import {launch} from './ProjectileSystem.ts';
 import {protectedByShield} from './IndustrySystem.ts';
 import {attackSound} from '../audio/CombatSound.ts';
 import {built} from '../data/command.ts';
@@ -29,8 +32,11 @@ export function recruitAir(s,name,base,owner=s.faction){
  const d=airUnits[name];if(!d||!base||!s.buildings.includes(base)||!alive(base)||base.owner!==owner||base.name!==hangars[d.era-1]||s.era<d.era)return 'Complete the required air facility';
  if(name==='Stealth Bomber'&&s.air.filter(u=>u.owner===owner&&u.name===name).length>=3)return 'Stealth Bomber cap reached (3/3)';
  if(owner===s.faction&&!s.free){
-  if(Object.entries(d.cost).some(([k,n])=>s.stock[k]<n))return 'Insufficient recruitment materials';
-  for(const [k,n] of Object.entries(d.cost))s.stock[k]-=n;
+  const hides=name==='Swift Leather Owl'&&s.leather>=5;
+  const cost=hides?{...d.cost,G:Math.max(0,d.cost.G-5)}:d.cost;
+  if(Object.entries<number>(cost).some(([k,n])=>s.stock[k]<n))return 'Insufficient recruitment materials';
+  for(const [k,n] of Object.entries<number>(cost))s.stock[k]-=n;
+  if(hides)s.leather-=5;
  }
  const altitude=d.frame==='bird'?5.2:d.frame==='jet'?8:6.4;
  const u={id:s.next++,name,owner,x:base.x,z:base.z,y:altitude,heading:0,bank:0,hp:d.hp,cool:0,goal:null,station:{x:base.x,z:base.z},passengers:[]};
@@ -53,7 +59,7 @@ export function airlift(s,u,load){
 }
 function move(s,u,d,target,dt){
  const base=u.goal||target||u.station;
- const speed=d.speed*(u.hordeUntil>s.time?1.25:1)*(u.owner===s.faction&&s.windCallUntil>s.time?1.35:1)*(s.buildings.some(b=>b.owner===u.owner&&b.name===hangars[3]&&alive(b))?1.1:1)*(u.grossUntil>s.time?.85:1);
+ const speed=d.speed*spellMove(s,u)*(u.hordeUntil>s.time?1.25:1)*(u.owner===s.faction&&s.windCallUntil>s.time?1.35:1)*(s.buildings.some(b=>b.owner===u.owner&&b.name===hangars[3]&&alive(b))?1.1:1)*(u.grossUntil>s.time&&!(u.rageUntil>s.time)?.85:1);
  let point=base;
  if(fixed(u)&&distance(u,base)<4){
   if(u.goal)u.goal=null;
@@ -89,7 +95,7 @@ function shoot(s,u,v,power,style,radius=0,offset=0){
  if(u.grossUntil>s.time&&(Math.imul(s.next+Math.floor(s.time*10),2654435761)>>>0)%5===0)return;
  const px=clamp(v.x+offset*Math.sin(u.heading??0),0,s.size-1),pz=clamp(v.z+offset*Math.cos(u.heading??0),0,s.size-1);
  const travel=style==='bullet'?.12:style==='dive'?.15:.45;
- s.airShots.push({id:s.next++,source:u.id,owner:u.owner,name:u.name,target:v.id,x:u.x,z:u.z,y:u.y??1,tx:px,tz:pz,ty:v.y??.3,power,style,radius,start:s.time,end:s.time+travel});
+ s.airShots.push({id:s.next++,source:u.id,owner:u.owner,name:u.name,target:v.id,x:u.x,z:u.z,y:u.y??1,tx:px,tz:pz,ty:v.y??.3,power:power*rageDamage(s,u),style,radius,start:s.time,end:s.time+travel});
  attackSound(s,u);u.firedAt=s.time;
 }
 function attack(s,u,v,d){
@@ -111,10 +117,11 @@ export function airTick(s,dt,hostile,defeat){
  if(!s.air.length&&!s.airShots.length&&!s.fireZones.length)return;
  const objects=all(s);
  for(const u of s.air){
+  if(u.stunnedUntil>s.time)continue;
   const d=airUnits[u.name],enemies=objects.filter(v=>alive(v)&&!(v.hiddenUntil>s.time)&&hostile(s,u.owner,v.owner)&&airVisible(s,v,u.owner)&&(!v.submerged||visibleShip(s,v,u.owner))&&distance(u,v)<=Math.max(7,d.range+3)&&(!(d.frame==='plane'&&d.range<=4.5||['Heavy Plane','Stealth Bomber','Trained Oily Fiery Eagle','Pigeon'].includes(u.name))||!isAir(v)));
   enemies.sort((a,b)=>distance(u,a)-distance(u,b));const t=u.tactic;if(t?.kind==='Patrol'&&t.goal&&distance(u,t.back?t.home:t.goal)<4){t.back=!t.back;const p=t.back?t.home:t.goal;flyTo(s,u,p.x,p.z);}if(t?.kind==='Move'&&!u.goal)delete u.tactic;
   const target=u.tactic?.kind==='Move'?null:enemies[0];
-  move(s,u,d,['Hold','Stop'].includes(t?.kind)?null:target,dt);u.cool-=dt;
+  move(s,u,d,['Hold','Stop'].includes(t?.kind)?null:target,dt);u.cool-=dt*spellHaste(s,u);
   if(target&&distance(u,target)<=d.range){
    if(u.cool<=0){attack(s,u,target,d);u.cool=d.period;}
    if(u.name==='Apache'&&!(u.missileAt>s.time)){shoot(s,u,target,115*(/Tank|Fortress|Artillery|Battleship/.test(target.name)?2:1),'missile');u.missileAt=s.time+4;}
@@ -122,7 +129,7 @@ export function airTick(s,dt,hostile,defeat){
  }
  for(const b of objects){
   if(isAir(b)||!alive(b))continue;
-  const flak=b.name==='Anti-Air Flak Tower',eligible=flak||b.name==='Anti-Air Gunner'||/Archer|Elven Mage|Ballista|Arrow Tower|Fortress|Cruiser|Crossbow/.test(b.name);
+  const flak=b.name==='Anti-Air Flak Tower',eligible=flak||b.name==='Anti-Air Gunner'||/Archer|Slinger|Elven Mage|Ballista|Arrow Tower|Fortress|Cruiser|Crossbow/.test(b.name);
   if(!eligible)continue;
   if(flak)b.cool-=dt;
   if(b.cool>0)continue;
@@ -130,6 +137,7 @@ export function airTick(s,dt,hostile,defeat){
   const v=s.air.find(u=>hostile(s,b.owner,u.owner)&&airVisible(s,u,b.owner)&&distance(b,u)<=range);
   if(!v)continue;
   const damage=b.name==='Anti-Air Gunner'?d.attack*2.1*(b.owner===s.faction&&s.tech.includes('Radar-Guided Anti-Air')?1.25:1):flak?(b.sam?65:40)*2.2:b.name==='Sea Fortress'?44:d.attack;
+  if(rangedCorps[b.name]){launch(s,b,v,damage,b.name);b.cool=d.period;continue;}
   shoot(s,b,v,damage,flak&&b.sam?'missile':'bullet');b.cool=flak?1.8:d.period;
  }
  for(const p of s.airShots){
@@ -137,8 +145,8 @@ export function airTick(s,dt,hostile,defeat){
   const source=objects.find(v=>v.id===p.source)||p;
   for(const v of objects){
    if(!alive(v)||!hostile(s,p.owner,v.owner)||(p.radius?(isAir(v)||Math.hypot(v.x-p.tx,v.z-p.tz)>p.radius):v.id!==p.target))continue;
-   if(p.name==='Pigeon')v.grossUntil=s.time+3.5;
-   let amount=p.power,armor=((catalog[v.name].armor||0)+(v.sam?5:0))*(v.plating||1)*(v.craneUntil>s.time?1.3:1);
+   if(p.name==='Pigeon'&&!(v.rageUntil>s.time))v.grossUntil=s.time+3.5;
+   let amount=p.power,armor=(v.corrodedUntil>s.time?.5:1)*((catalog[v.name].armor||0)+(v.sam?5:0))*(v.plating||1)*(v.craneUntil>s.time?1.3:1);
    if(['bomb','missile'].includes(p.style)&&protectedByShield(s,v))amount*=.6;
    if(p.name==='Heavy Plane'&&/Stone Wall|Fortress|Port|Battleship/.test(v.name))amount*=2.25;
    if(p.name==='Stealth Bomber'&&(/Concrete|Town Hall/.test(v.name)||catalog[v.name].kind==='wonder'))amount*=2.5;

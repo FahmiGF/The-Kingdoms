@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {browserModule} from './browser-module.mjs';
 import { readFile,readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,7 +51,7 @@ const server = http.createServer(async (req, res) => {
     const data = await readFile(filePath);
     const type = contentTypes[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
     res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
-    res.end(data);
+    res.end(browserModule(filePath,data));
   } catch (err) {
     const notFound = err.code === 'ENOENT' || err.code === 'EISDIR';
     res.writeHead(notFound ? 404 : 500, { 'Content-Type': 'text/plain' });

@@ -1,3 +1,7 @@
+import {seedFood} from '../sim/EconomySystem.ts';
+import {spells} from '../sim/SpellSystem.ts';
+import {gearItem} from '../data/equipment.ts';
+import {ownsGear} from '../sim/EquipmentSystem.ts';
 import {neutralOwner} from '../data/frontier.ts';
 import {leaders} from '../data/heroes.ts';
 import {shipCap} from '../data/command.ts';
@@ -51,6 +55,11 @@ export function decode(raw){
   if(u.name==='Stealth Bomber'){const n=(bomberCounts.get(u.owner)||0)+1;if(n>3)fail();bomberCounts.set(u.owner,n);}
   holds.push(...u.passengers);if(u.captain){if(u.captain.name!=='Escort Merchant Captain'||u.captain.owner!==u.owner)fail();holds.push(u.captain);}
  }
+ if(s.gearRewards!=null&&(!Array.isArray(s.gearRewards)||s.gearRewards.length!==5||s.gearRewards.some(n=>!Number.isSafeInteger(n)||n<0)))fail();
+ if(s.armory!=null){
+  if(typeof s.armory!=='object'||Array.isArray(s.armory))fail();
+  for(const [name,masks] of Object.entries(s.armory))if(!gearItem(name,0,0)||!Array.isArray(masks)||masks.length!==4||masks.some(mask=>!Number.isInteger(mask)||mask<1||mask>31||!(mask&1)))fail();
+ }
  const units=[...holds,...s.units,...s.fallenHeroes.map(r=>r.unit),...s.heroQuests.map(q=>q.unit)];
  s.projects ??= []; s.culture ??= 0; s.translations ??= [];
  if(!finite(s.culture)||s.culture<0||!Array.isArray(s.projects)||s.projects.length>2||!Array.isArray(s.translations)||s.translations.some(n=>!s.relics.includes(n)))fail();
@@ -100,6 +109,8 @@ export function decode(raw){
   if(!u.waveUnit&&!!u.hero!==!!catalog[u.name].hero)fail();
   if(!u.hero)continue;
   const h=u.hero;
+  if(h.loadout!=null&&(!Array.isArray(h.loadout)||h.loadout.length!==4||h.loadout.some((tier,slot)=>!gearItem(u.name,slot,tier)||!ownsGear(s,u.name,slot,tier))))fail();
+  if(h.volleyCount!=null&&(!Number.isSafeInteger(h.volleyCount)||h.volleyCount<0))fail();
   if(!Number.isInteger(h.level)||h.level<1||h.level>20||!finite(h.xp)||h.xp<0||!Number.isInteger(h.points)||h.points<0||!Number.isInteger(h.skills)||h.skills<0)fail();
   let spent=0;
   for(const [name,level] of Object.entries(h.learned||{})){
@@ -115,6 +126,12 @@ export function decode(raw){
  for(const t of s.trips)if(!Number.isInteger(t.i)||t.i<0||t.i>2||!finite(t.end)||!s.travelers.some(u=>u.id===t.traveler))fail();
  if(s.tech.some(n=>!techs.some(t=>t.name===n))||s.seen.some(n=>typeof n!=='string')||s.history.some(n=>typeof n!=='string')||s.caravans.some(c=>!Object.hasOwn(factions,c.owner)||!finite(c.progress)))fail();
  for(const c of s.caravans)if(c.x!=null&&(!point(c)||!Array.isArray(c.route)||c.route.length>s.size**2||!c.route.every(point)))fail();
+ s.activeGearBurn=false;
+ for(const v of [...units,...s.buildings,...s.fleet,...s.air]){
+  const burn=v.gearBurn;if(!burn)continue;
+  if(!finite(burn.until)||!finite(burn.dps)||burn.dps<=0||burn.dps>18||!Number.isSafeInteger(burn.source)||!Object.hasOwn(factions,burn.owner))fail();
+  s.activeGearBurn=true;
+ }
  delete s.audioEvents;
  if(s.commander&&(!Array.isArray(s.commander)||s.commander.length>4||s.commander.some(k=>!['Stewardship','Scholarship','Field Medicine','Trailcraft'].includes(k))))fail();
  for(const k of ['bossUntil','nextBoss','lastDamageTime'])if(s[k]!=null&&!finite(s[k]))fail();
@@ -124,7 +141,10 @@ export function decode(raw){
  if(s.camps!=null&&(!Array.isArray(s.camps)||s.camps.length>16||s.mode==='Campaign'&&s.camps.length||s.camps.some(c=>!point(c)||!neutralOwner(c.name)||!Number.isInteger(c.id)||!Array.isArray(c.ids))))fail();
  if(s.veins.some(v=>v.remaining!=null&&(!finite(v.remaining)||v.remaining<0)))fail();
  if(s.branchUnlocks&&(!Array.isArray(s.branchUnlocks)||s.branchUnlocks.some(n=>!Object.hasOwn(catalog,n))))fail();
- delete s.domain;delete s.domainVersion;refreshGrid(s);return s;
+ if(s.spellStock&&(!Array.isArray(s.spellStock)||s.spellStock.length>8||s.spellStock.some(n=>!Object.hasOwn(spells,n))))fail();
+ if(s.spellZones&&(!Array.isArray(s.spellZones)||s.spellZones.length>8||s.spellZones.some(q=>!q||!Object.hasOwn(spells,q.name)||!finite(q.x)||!finite(q.z)||!finite(q.start))))fail();
+ if(s.buildings.some(b=>b.brewing&&(!Object.hasOwn(spells,b.brewing.name)||!finite(b.brewing.end))))fail();
+ delete s.domain;delete s.domainVersion;refreshGrid(s);seedFood(s);return s;
 }
 export function writeSlot(id,s){const raw=JSON.stringify(s);localStorage.setItem(prefix+id,raw);if(id!=='recent')localStorage.setItem(prefix+'recent',raw);}
 

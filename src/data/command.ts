@@ -1,4 +1,4 @@
-const officers=[
+const officers: [string,string,string,string,number[],string,string][]=[
  ['Admiral Yi Sun-sin','Korea · Joseon','Naval Admiral','Grand Naval Admiral',[13,12,19,15,18,19],'Crane Wing Formation','Turtle Ship Doctrine'],
  ['Sun Tzu','China','Land General','Master Strategist',[9,12,20,10,17,20],'Art of War','Know Thy Enemy'],
  ['Gajah Mada','Indonesia · Majapahit','Naval Admiral','Archipelago Unifier',[16,13,15,16,19,15],'Palapa Oath','Nusantara Maritime Empire'],

@@ -1,3 +1,4 @@
+import {browserModule} from '../scripts/browser-module.mjs';
 import assert from 'node:assert/strict';
 import {newGame,place,tick,spawn} from '../src/kingdoms/sim.js';
 import {decode} from '../src/kingdoms/saves.js';
@@ -9,7 +10,7 @@ import {eventTick,resolveStory} from '../src/sim/RandomEventSystem.ts';
 import {registerHooks} from 'node:module';
 import {readFileSync} from 'node:fs';
 // The browser loads these native ES modules with the server's JavaScript MIME type.
-registerHooks({load(url,context,next){return url.endsWith('.tsx')?{format:'module',shortCircuit:true,source:readFileSync(new URL(url),'utf8')}:next(url,context);}});
+registerHooks({load(url,context,next){return url.endsWith('.tsx')?{format:'module',shortCircuit:true,source:browserModule(url,readFileSync(new URL(url)))}:next(url,context);}});
 const {readSettings,saveSettings}=await import('../src/ui/SettingsModal.tsx');
 const {advisorTip}=await import('../src/ui/AdvisorSystem.tsx');
 const {eventModal}=await import('../src/ui/EventModal.tsx');

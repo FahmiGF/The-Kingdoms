@@ -20,8 +20,8 @@ export function advisorTip(s,p,record,current=null){
  const active=smart.filter(([id])=>id==='air'?s.air?.some(u=>s.treaties[u.owner]==='War'):id==='points'?s.units.some(u=>u.owner===s.faction&&u.hero?.points>=3):id==='archers'?s.units.filter(u=>s.treaties[u.owner]==='War'&&/Archer/.test(u.name)).length>=3:s.fleet?.some(u=>u.submerged&&u.owner!==s.faction&&[...s.buildings,...s.fleet].some(a=>a.owner===s.faction&&['Destroyer','Modern Naval Base','Radar Watchpost'].includes(a.name)&&Math.hypot(a.x-u.x,a.z-u.z)<=14)));
  if(p.advisorMode==='Full Tutorial'&&(s.mode==='Campaign'||s.seaMap)){
   const built=name=>s.buildings.some(b=>b.name===name&&b.owner===s.faction&&!b.ready);
-  const done={support:s.era<2||built('Hall of Generals'),diplomat:s.era<4||built('Diplomatic Embassy'),ore:built('Copper Mine'),roost:s.air?.some(u=>u.owner===s.faction),foundations:built('Wooden Wall')&&built('Wooden Gate')&&Object.values(s.roads||{}).some(r=>r.tier),
-   trade:built('Trading Outpost')&&s.caravans.some(c=>c.cargo),scholars:built('Library')&&s.units.some(u=>u.hero&&Object.values(u.hero.allocated).some(n=>n>0)),
+  const done={support:s.era<2||built('Hall of Generals'),diplomat:s.era<4||built('Diplomatic Embassy'),ore:built('Copper Mine'),roost:s.air?.some(u=>u.owner===s.faction),foundations:built('Wooden Wall')&&built('Wooden Gate')&&Object.values<{tier:number}>(s.roads||{}).some(r=>r.tier),
+   trade:built('Trading Outpost')&&s.caravans.some(c=>c.cargo),scholars:built('Library')&&s.units.some(u=>u.hero&&Object.values<number>(u.hero.allocated).some(n=>n>0)),
    sea:!s.seaMap||built('Maritime Port')&&s.fleet.some(u=>u.owner===s.faction&&u.name==='Trading Boat'),tactics:s.squads.some(q=>q.formation==='Shielded')};
   active.push(...lessons.filter(t=>!done[t[0]]));
  }

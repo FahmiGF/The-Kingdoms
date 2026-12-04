@@ -44,7 +44,8 @@ export function hireEscort(s,id,spawn){
  if(!trading(s)||!c||c.escorts.length>=4||s.stock.G<15||s.treaties['Steppe Nomads']==='War')return 'Nomad escort unavailable';
  s.stock.G-=15;const u=spawn(s,'Steppe Lancer',c.x,c.z,s.faction);u.escort=c.id;u.hiredEscort=true;c.escorts.push(u.id);return 'Nomad escort hired';
 }
-export const broker={ 'Expedition Map':40,'Research Codex':65,'Mercenary Contract':90,'Hero Relic':120 };
+import {awardGear} from './EquipmentSystem.ts';
+export const broker={ 'Equipment Chest':80,'Royal Equipment Chest':300, 'Expedition Map':40,'Research Codex':65,'Mercenary Contract':90,'Hero Relic':120 };
 export const cycle=s=>Math.floor(s.time/180);
 export function purchase(s,item,spawn){
  if(item==='Hero Relic'&&s.relics.includes('Caravan Seal'))return 'Caravan Seal already owned';
@@ -52,6 +53,8 @@ export function purchase(s,item,spawn){
  s.broker??={};if(s.broker[item]===cycle(s))return 'Sold out until next refresh';
  const p=dock(s,owned(s,'Trading Outpost')[0]);if(!p)return 'Clear the outpost entrance';
  s.stock.G-=broker[item];s.broker[item]=cycle(s);
+ if(item==='Equipment Chest')awardGear(s,1);
+ if(item==='Royal Equipment Chest'||item==='Hero Relic')awardGear(s,3);
  if(item==='Expedition Map')s.expeditionMap=true;
  if(item==='Research Codex')s.rp+=40;
  if(item==='Mercenary Contract')for(let i=0;i<3;i++)spawn(s,'Spearman',p.x,p.z,s.faction);

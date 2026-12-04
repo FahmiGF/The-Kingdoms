@@ -18,7 +18,8 @@ export function arc(p,t){
 export function updateShots(s,hit){
  for(const p of s.shots||[]){
   if(p.impact||p.end>s.time)continue;p.impact=true;
-  const all=[...s.units,...s.buildings],target=all.find(v=>v.id===p.target),source=all.find(v=>v.id===p.source)||{id:p.source,name:p.kind,owner:p.owner,x:p.x,z:p.z};
+  const all=[...s.units,...s.buildings,...s.air,...(s.fleet||[])],target=all.find(v=>v.id===p.target),source=all.find(v=>v.id===p.source)||{id:p.source,name:p.kind,owner:p.owner,x:p.x,z:p.z};
+  if(/Archer|Crossbow|Arrow Tower|Fortress|Town Hall/.test(p.kind)&&p.owner!==s.faction&&s.spellZones?.some(q=>q.name==='Whirlwind'&&Math.hypot(q.x-p.tx,q.z-p.tz)<=3.8)&&((Math.imul(p.id,2654435761)>>>0)%2===0))continue;
   if(p.kind==='Armored Tank'){for(const v of all)if(v.owner!==p.owner&&s.treaties[p.owner===s.faction?v.owner:p.owner]==='War'&&Math.hypot(v.x-p.tx,v.z-p.tz)<=2)hit(s,v,p.damage*(/Concrete/.test(v.name)?2:1),source);continue;}
   if(p.kind==='Stone Catapult'){
    for(const v of all.filter(v=>v.owner!==p.owner&&Math.hypot(v.x-p.tx,v.z-p.tz)<=2.6))hit(s,v,p.damage*(v.ready!==undefined?2.5:1),source,true);

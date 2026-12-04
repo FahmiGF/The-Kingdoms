@@ -1,5 +1,6 @@
 export const dockNames=['Tribal Landing','Maritime Port','Medieval Shipyard','Medieval Shipyard','Modern Naval Base'];
-const rows=[
+interface ShipOptions {sonar?:number;cargo?:number;berths?:number;cap?:number;salvo?:number;splash?:number;summoned?:boolean}
+const rows: [string,number,Record<string,number>,number,number,number,number,number,number,ShipOptions?][]=[
  ['Raft',1,{T:20},80,1,2.6,0,0,1,{berths:3}],
  ['Wooden Tiny Boat',1,{T:35,F:10},135,2,3.8,8,5,1.6,{berths:4}],
  ['Wooden Plated Copper Boat',2,{T:55,G:25,S:15},290,6,3.6,16,6,1.4],
@@ -21,7 +22,7 @@ const rows=[
  ['Modern Cargo Freighter',5,{I:120,G:130},1100,11,4.3,0,0,1,{cargo:750}],
  ['Aircraft Carrier',5,{I:340,G:380,S:140},2900,19,3.9,110,24,5,{cap:2}]
 ];
-export const ships=Object.fromEntries(rows.map(([name,era,cost,hp,armor,speed,attack,range,period,extra])=>
+export const ships: Record<string, ShipOptions & {name:string;era:number;cost:Record<string,number>;hp:number;armor:number;speed:number;attack:number;range:number;period:number;kind:string;naval:boolean;seconds?:number}>=Object.fromEntries(rows.map(([name,era,cost,hp,armor,speed,attack,range,period,extra])=>
  [name,{name,era,cost,hp,armor,speed,attack,range,period,kind:'ship',naval:true,seconds:0,...extra}]));
 // New metallurgy costs are additive to the Sea Update's existing hull costs.
 for(const [name,amount] of Object.entries({'Wooden Plated Copper Boat':15,'Copper War Ship':25,'Copper Bomber Ship':35}))ships[name].cost.Cu=amount;

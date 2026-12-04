@@ -1,6 +1,6 @@
 # The Kingdoms
 
-The Kingdoms is a browser RTS with a five-era campaign, ten factions, mythological heroes and squad formations. The v1.2 hub runs at **http://127.0.0.1:5173/**. Starting a campaign, opening the collection, and returning to intermission keep the same URL and canvas.
+The Kingdoms is a browser RTS with a five-era campaign, ten factions, mythological heroes and squad formations. The v1.4 hub runs at **http://127.0.0.1:5173/**. Starting a campaign, opening the collection, and returning to intermission keep the same URL and canvas.
 
 ## Run locally
 
@@ -12,6 +12,14 @@ npm start
 ```
 
 Press **Esc** for the menu, **K** for commander skills, **O** for settings, **G** for trade, **E** for expeditions, **Q** for quests and **M** to mute. The Build drawer contains the searchable palette. Select a friendly unit to enable eligible commands in Armies. Hero and research panels also open with **H** and **T**. The multiplayer lobby shares presence and readiness between same-origin browser tabs. Networked matches are outside this build.
+
+## Spells, food and commander equipment
+
+Train a Basic Worker at the Town Hall. Select the worker and press **G**, then **U** to forage or **F** to tend farms and hunting camps. Staffed production buildings deposit their output every ten simulation seconds. The ribbon shows net rates per second. Decorations improve happiness, which raises production to 110% above 80 happiness or reduces it to 85% below 65.
+
+Research Arcane Brewing and build a Spell Factory to brew five tactical spells. Select a prepared spell, click the battlefield to cast, or press Esc to cancel. Train Slingers, Archers and Crossbowmen at their listed trainers. Open **Heroes → Equipment** to inspect, craft and equip a named hero’s four slots.
+
+The [v1.3 PRD](docs/PRD-v1.3.md) covers ranged combat, foraging and the Blender asset pipeline. The [v1.4 PRD](docs/PRD-v1.4.md) covers equipment, decorations, happiness and the yield ribbon.
 
 ## RTS controls and the frontier
 

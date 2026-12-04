@@ -1,5 +1,6 @@
 import {commission} from '../sim/NavalSystem.ts';
 import {neighbors,navigable,seaCell,seaPath} from '../sim/SeaNavGrid.ts';
+import {awardGear} from '../sim/EquipmentSystem.ts';
 import {newHeroProgress} from '../kingdoms/heroes.js';
 import {catalog} from '../data/buildings.ts';
 import {routeOrder,clearSegment,distance} from '../sim/Pathfinding.ts';
@@ -48,7 +49,7 @@ export function chooseBoon(s,key){
  s.boons[key]=(s.boons[key]||0)+1;if(key==='caravan'){s.stock.G+=75;s.stock.S+=25;}
  s.wave.phase='Prep';s.wave.until=s.time+45;return royalBoons[key];
 }
-function assault(s,spawn,n,owner,bossName){
+function assault(s,spawn,n,owner,bossName=null){
  const hall=s.buildings.find(b=>b.owner===s.faction&&b.name==='Town Hall');if(!hall)return;
  if(owner===s.faction)owner=s.faction==='Demons'?'Goblins':'Demons';s.treaties[owner]='War';
  if(s.seaMap){
@@ -62,7 +63,7 @@ function assault(s,spawn,n,owner,bossName){
   }return;
  }
  const mid=s.size>>1,gates=[[mid,2],[s.size-3,mid],[mid,s.size-3],[2,mid]];
- const types=Object.values(catalog).filter(d=>d.owner===owner&&d.kind==='unit'&&d.era<=Math.max(1,Math.ceil(n/4)));
+ const types=Object.values<{owner?:string;kind:string;era:number;name:string}>(catalog).filter(d=>d.owner===owner&&d.kind==='unit'&&d.era<=Math.max(1,Math.ceil(n/4)));
  for(let i=0;i<Math.min((4+n*2)*(s.wave?.mutator==='Swarm Rush'?1.5:1),120);i++){
   const [cx,cz]=gates[i%Math.min(4,1+Math.floor(n/3))],p={x:cx+(i%3)-1,z:cz+(Math.floor(i/3)%3)-1};
   if(!clearSegment(s,owner,p,p))continue;
@@ -89,6 +90,7 @@ export function updateSurvival(s,spawn,xp){
   const bosses=['Hercules','Mars','Anubis','Gatotkaca'];
   assault(s,spawn,w.number,['Goblins','Steppe Nomads','Demons','Undead Legion'][(w.number-1)%4],w.number%5===0?bosses[(w.number/5-1)%4]:null);
  }else if(w.phase==='Combat'&&!s.units.some(u=>u.waveUnit)&&!s.fleet?.some(u=>u.waveUnit)){
+  if(w.number%5===0)awardGear(s,w.number>=15?3:2);
   w.phase='Boon';s.bossUntil=0;s.rp+=30+w.number*5;for(const u of s.units.filter(u=>u.hero&&u.owner===s.faction))xp(s,u,35);
  }
 }
