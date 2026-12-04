@@ -1,3 +1,4 @@
+import {teamColor} from '../ui/Accessibility.ts';
 import {minerals} from '../data/resources.ts';
 const styles={G:['Au','#ffcf48','◆'],C:['C','#25272b','●'],Bz:['Bz','#cd7f32','■'],Cu:['Cu','#e06424','●'],Al:['Al','#dce6f0','⬢'],Mg:['Mg','#8477ff','★'],I:['Fe','#80878b','▲']};
 let held=false,toggled=false;
@@ -59,13 +60,13 @@ export function oreDisplay(v,s,now,menu){
  }
  for(const group of [s.buildings,s.units,s.air,s.fleet||[]]){
   for(const entity of group){
-   if(entity.owner!==s.faction||entity.hp<=0)continue;
+   if(entity.hp<=0||(entity.owner!==s.faction&&!v.models.get(entity.id)?.visible))continue;
    const x=entity.x*scale,y=entity.z*scale;
    if(group===s.buildings){
-    ctx.fillStyle=entity.name==='Town Hall'?'#FFD166':'#F2F5F8';
+    ctx.fillStyle=teamColor(entity.owner);
     ctx.fillRect(x-2,y-2,4,4);
    }else{
-    ctx.fillStyle='#2EC4B6';ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=teamColor(entity.owner);ctx.beginPath();if(entity.owner===s.faction)ctx.arc(x,y,2,0,Math.PI*2);else{ctx.moveTo(x,y-3);ctx.lineTo(x+3,y+2);ctx.lineTo(x-3,y+2);}ctx.fill();
    }
    const age=s.time-entity.hitAt;
    if(entity.lastHit>0&&age>=0&&age<3){

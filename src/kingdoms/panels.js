@@ -40,7 +40,7 @@ export function content(id,s,recent){
  case 'realm-map':return ['Realm',btn('roads','Build roads')+btn('borders','Show / hide borders')+btn('center','Center on Town Hall')+btn('trips','Traveler expeditions')];
  case 'inbox':return ['Diplomacy & trade inbox',(s.tribute?btn('tribute','Pay tribute · 25 Gold'):'')+s.history.map(n=>'<p>'+esc(n)+'</p>').join('')+btn('diplomacy','Open diplomacy')];
  case 'factions':return ['Faction showcase',Object.entries(factions).map(([n,f])=>`<div class="tile"><h3>${n}</h3><p>${f[0]} · ${f[2]}</p></div>`).join('')];
- case 'multi':return ['Multiplayer lobby','<p>Local lobby · open this hub in another tab on the same browser to join.</p><div id="members"></div>'+btn('ready','Toggle ready')];
+ case 'multi':return ['Multiplayer lobby',''];
  case 'settings':return ['Settings',btn('audio','Music and sound')+btn('speed','Change game speed')];
  case 'pause':return ['Menu',btn('close','Resume')+btn('wiki','Official Fandom')+btn('index','Index / Collection')+btn('saves','Save / Load')+btn('settings','Settings')+btn('speed','Change game speed')+btn('menu','Return to intermission')];
  case 'quests':return s.saga?crownQuests(s):['Quests',s.mode==='Campaign'?`<h3>${chapters[s.era-1][0]}</h3><p>${chapters[s.era-1][1]}</p>`:'<p>Sandbox · advance the Town Hall and complete the Aether Citadel.</p>'];

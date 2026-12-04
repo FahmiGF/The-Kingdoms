@@ -1,9 +1,11 @@
+import {palettes,keySettings} from './Accessibility.ts';
 const levels=['Low','Medium','High','Ultra'];
 const groups: [string,[string,string,string[]|boolean|number,number?][]][]=[
  ['Gameplay & Advisor',[
  ['autosave','Periodic auto-save',['2m','1m','5m','Off']],['commanderVoice','Commander voice over',true],['skipSeenCutscenes','Auto-skip previously seen cutscenes',false],['advisor','Advisor hints',true],['advisorMode','Advisor mode',['Full Tutorial','Contextual Hints Only','Disabled']],['frequency','Random events',['Standard','Rare','Chaotic','Off']],['autoPause','Auto-pause on event',true]]],
  ['Display & Performance',[
  ['resolution','Render resolution',['Native (100%)','1920×1080','1600×900','1280×720','75% Scale']],['upscale','UI upscaling',false],['windowMode','Window mode',['Windowed','Borderless','Full Screen']],['performance','Performance impact',2,3],['memory','Memory impact',2,3]]],
+ ['Accessibility',[['palette','Team and minimap colors',palettes],['uiScale','Interface scale',['100%','85%','90%','95%','105%','110%','115%','120%','125%','130%']]]],
  ['Advanced Graphics',[
  ['vsync','Vertical sync',true],['fps','Frame limiter',['Disabled','30 FPS','60 FPS','120 FPS','144 FPS']],['aa','Anti-aliasing',['FXAA','Off','MSAA 4X','MSAA 8X']],['textures','High-resolution assets',true],['effects','Visual effects',['High','Medium','Low']]]],
  ['Lighting & Shadows',[
@@ -30,7 +32,7 @@ export function settingsModal(p){
    else input='<span><input data-pref="'+k+'" type="range" min="0" max="'+max+'" value="'+p[k]+'"><output>'+(max===3?levels[p[k]]:p[k]+'%')+'</output></span>';
    return '<label>'+label+input+'</label>';
   }).join('');
-  return '<section><h3>'+name+'</h3>'+controls+(name==='Gameplay & Advisor'?'<button data-act="reset-tips">Reset completed advisor tips</button>':'')+'</section>';
+  return '<section><h3>'+name+'</h3>'+controls+(name==='Accessibility'?keySettings():'')+(name==='Gameplay & Advisor'?'<button data-act="reset-tips">Reset completed advisor tips</button>':'')+'</section>';
  }
  return ['Settings','<div class="chart-settings"><div class="compass-rose" aria-hidden="true"><i></i><b>N</b></div>'+groups.slice(0,2).map(group).join('')+'<details><summary><span class="expand-label">Show advanced options</span><span class="collapse-label">Hide advanced options</span></summary>'+groups.slice(2,-1).map(group).join('')+'</details>'+group(groups.at(-1))+'</div>'];
 }

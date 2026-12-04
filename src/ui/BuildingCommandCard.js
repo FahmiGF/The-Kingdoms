@@ -1,3 +1,4 @@
+import {keyLabel} from './Accessibility.ts';
 import {commandRows} from '../data/CommandCard.ts';
 
 const keys=commandRows.flat();
@@ -36,11 +37,11 @@ export function buildingCard(root,building,html,page=0) {
     const button=assigned.get(key);
     if(button){
       button.dataset.cardKey=key;
-      const label=document.createElement('kbd');label.textContent=key;
+      const label=document.createElement('kbd');label.textContent=keyLabel(key);
       button.append(' ',label);card.append(button);
     }else{
       const empty=document.createElement('span');empty.className='empty-command';
-      empty.textContent=key;card.append(empty);
+      empty.textContent=keyLabel(key);card.append(empty);
     }
   }
   const info=document.createElement('div');info.className='lead';

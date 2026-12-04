@@ -2,9 +2,9 @@ const lines={brief:'Hold the valley, Commander! Fortify the crossings and protec
 let last=-Infinity,generation=0,clip,timer;const unavailable=new Set();const recordings=fetch('/public/assets/audio/vo/manifest.json').then(r=>r.json()).catch(()=>({}));
 export function resetVoice(){generation++;last=-Infinity;clip?.pause();window.speechSynthesis?.cancel();clearTimeout(timer);document.getElementById('subtitle').textContent='';}
 export async function voice(id,prefs,audio){
- const now=performance.now();if(!prefs.commanderVoice||!lines[id]||now-last<6500&&!['victory','defeat'].includes(id))return;
- resetVoice();last=now;const token=generation,label=document.getElementById('subtitle');label.replaceChildren();const portrait=document.createElement('img');portrait.src='/public/assets/portraits/'+encodeURIComponent((document.body.dataset.leader||'Admiral Yi Sun-sin').toLowerCase().replaceAll(' ','-'))+'.png';portrait.alt='';label.append(portrait,document.createTextNode(lines[id]));timer=setTimeout(()=>label.textContent='',3800);
- if(audio.settings.muted||!audio.settings.voice||!audio.settings.master)return;
+ const now=performance.now();if(!lines[id]||now-last<6500&&!['victory','defeat'].includes(id))return;
+ resetVoice();last=now;const token=generation,label=document.getElementById('subtitle');label.replaceChildren();const portrait=document.createElement('img');portrait.src='/public/assets/portraits/'+encodeURIComponent((document.body.dataset.leader||'Admiral Yi Sun-sin').toLowerCase().replaceAll(' ','-'))+'.png';portrait.alt='';label.append(portrait,document.createTextNode(lines[id]));timer=setTimeout(()=>label.textContent='',Math.max(3000,Math.min(7500,lines[id].length*65)));
+ if(!prefs.commanderVoice||audio.settings.muted||!audio.settings.voice||!audio.settings.master)return;
  if((await recordings)[id]&&!unavailable.has(id)&&audio.ctx){try{const r=await fetch('/public/assets/audio/vo/'+id+'.ogg');if(!r.ok)throw Error();const buffer=await audio.ctx.decodeAudioData(await r.arrayBuffer());if(token!==generation)return;const src=audio.ctx.createBufferSource();src.buffer=buffer;src.connect(audio.voice);src.start();clip={pause:()=>{try{src.stop();}catch{}}};return;}catch{unavailable.add(id);}}
  if(token!==generation||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(lines[id]);u.pitch=.82;u.rate=.95;u.volume=audio.settings.voice*audio.settings.master;window.speechSynthesis.speak(u);
 }

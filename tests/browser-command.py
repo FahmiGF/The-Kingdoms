@@ -1,6 +1,7 @@
 """Run against npm start. Verify the three command screens, mixer, and 25 GLBs."""
 import subprocess
 from playwright.sync_api import sync_playwright
+from browser_runtime import launch_browser
 fixture = """
 import {newGame,spawn,place} from './src/kingdoms/sim.js';
 import {recon} from './src/sim/Diplomacy.ts';
@@ -10,7 +11,7 @@ s.treaties[f.owner]='Neutral';place(s,'Trading Outpost',10,10);recon(s);console.
 """
 save=subprocess.check_output(['node','--input-type=module','-e',fixture])
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
+    browser=launch_browser(pw)
     page=browser.new_page(viewport={'width':1440,'height':920})
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
@@ -18,7 +19,8 @@ with sync_playwright() as pw:
     page.goto('http://127.0.0.1:5173/')
     page.wait_for_selector('[data-act=start]')
     page.locator('#import-file').set_input_files({'name':'command.json','mimeType':'application/json','buffer':save})
-    page.locator('[data-act=commander]').first.click()
+    page.wait_for_selector('body.playing',state='attached')
+    page.keyboard.press('k')
     assert page.locator('.medallion').count()==28
     page.locator('[data-act=cmd-filter][data-value="Naval Admiral"]').click()
     page.locator('[data-act=cmd-view][data-value="Admiral Yi Sun-sin"]').click()
@@ -30,7 +32,7 @@ with sync_playwright() as pw:
     page.locator('#tech-search').fill('bauxite')
     assert page.locator('.tech-node:visible').count()>0
     page.keyboard.press('Escape')
-    page.locator('[data-act=diplomacy]').first.click()
+    page.locator('#tools [data-act=diplomacy]').click()
     assert 'Undiscovered' in page.locator('.diplomat').inner_text()
     page.locator('.deal-icon').filter(has_text='Possible').first.hover()
     assert 'Expected Profit:' in page.locator('.deal-icon:hover em').inner_text()

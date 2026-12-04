@@ -1,3 +1,6 @@
+import {seasonPanel,selectRegalia} from '../ui/SeasonPanel.js';
+import {setPalette,loadBindings,remap} from '../ui/Accessibility.ts';
+import {MultiplayerLobby} from '../ui/MultiplayerLobby.js';
 import {commands,startRecording,currentRecording,recordForSave} from './MatchCommands.js';
 import {artSound} from '../data/ArtDef.ts';
 import {crownActs} from '../data/aethelgard.ts';
@@ -55,20 +58,14 @@ import {royalBoons,futureTechs} from '../modes/Survival.ts';
 let tradeTab=0,pinned=false;
 import {AppRouter} from '../core/AppRouter.ts';
 import {AudioManager,musicFor} from '../audio/AudioManager.ts';
-const prefs=readSettings(localStorage);
+const prefs=readSettings(localStorage);loadBindings(localStorage);
+function applyAccessibility(){setPalette(prefs.palette);document.documentElement.style.setProperty('--interface-scale',String(parseInt(prefs.uiScale)/100));}
+applyAccessibility();
 let currentTip=null,tipRecord=[];
 try{tipRecord=JSON.parse(localStorage.getItem('kingdoms.tips')||'[]');}catch{}
 const router=new AppRouter(),audio=new AudioManager();
 for(const event of ['pointerdown','keydown'])window.addEventListener(event,()=>audio.unlock(),{once:true});
-const lobby=new BroadcastChannel('kingdoms-lobby'),member=crypto.randomUUID().slice(0,6),peers=new Map();let ready=false,drawer='';
-function lobbyPulse(){
- if(section!=='multi')return;
- const now=Date.now();peers.set(member,{ready,time:now});lobby.postMessage({member,ready});
- for(const [id,p] of peers)if(now-p.time>5000)peers.delete(id);
- $('members').textContent=[...peers].map(([id,p])=>id+' · '+(p.ready?'Ready':'Preparing')).join(' | ');
-}
-lobby.onmessage=e=>{if(section==='multi'&&typeof e.data?.member==='string')peers.set(e.data.member,{time:Date.now(),ready:e.data.ready===true});};
-setInterval(lobbyPulse,1500);
+let drawer='';
 import {formations} from './formations.js';
 import {spellTray,factoryControls} from '../ui/SpellTrayHUD.tsx';
 
@@ -101,6 +98,7 @@ $('call-ins').insertAdjacentHTML('beforeend',Object.entries(callIns).map(([key,d
 const valley=new Valley($('valley'),clickMap);
 const cutscenes=new CutsceneDirector(document.body,prefs,audio);
 const mapEditor=new MapEditor();
+const multiplayer=new MultiplayerLobby(valley,()=>{close();$("home").hidden=true;},menu);
 const theater=new ReplayTheater(valley,menu);
 valley.cutscenes=cutscenes;
 let sagaAnnouncement='';
@@ -118,11 +116,11 @@ const controls=installTactics({valley,get:()=>({s,playing,section,tool,selected,
 function recent(){try{return decode(readSlot('recent'));}catch{return null;}}
 function notify(text){if(!text)return;$('notice').textContent=text;clearTimeout(timer);timer=setTimeout(()=>$('notice').textContent='',3000);if($('feedback'))$('feedback').textContent=text;}
 let restartState,elapsedSave=0,milestone='',saveBadge=0,latestSave;
-function autosave(manual=false){if(!playing||s.defeated||!s.buildings.some(b=>b.id===s.primaryHall||!s.primaryHall&&b.name==='Town Hall'&&b.owner===s.faction))return;const focus=valley.state===s?valley.focus:s.buildings.find(b=>b.id===s.primaryHall)||{x:7,z:7};s.camera={x:focus.x,z:focus.z,zoom:valley.zoom};checkpoint(recordForSave(s),manual).catch(()=>notify('Checkpoint storage is full'));$('saving').textContent='Auto-saving…';clearTimeout(saveBadge);saveBadge=setTimeout(()=>$('saving').textContent='',1500);}
+function autosave(manual=false){if(!playing||s.defeated||!s.buildings.some(b=>b.id===s.primaryHall||!s.primaryHall&&b.name==='Town Hall'&&b.owner===s.faction))return;const focus=valley.state===s?valley.focus:s.camera||s.buildings.find(b=>b.id===s.primaryHall)||{x:7,z:7};s.camera={x:focus.x,z:focus.z,zoom:valley.state===s?valley.zoom:s.camera?.zoom??9};checkpoint(recordForSave(s),manual).catch(()=>notify('Checkpoint storage is full'));$('saving').textContent='Auto-saving…';clearTimeout(saveBadge);saveBadge=setTimeout(()=>$('saving').textContent='',1500);}
 function save(id='recent'){if(s?.defeated)return false;try{if(id!=='recent')autosave(true);writeSlot(id,recordForSave(s));return true;}catch{notify('Storage unavailable. Export JSON to keep this game.');return false;}}
 function close(){document.querySelector('.tree-scroll')?._linksObserver?.disconnect();valley.diplomacy=false;for(const k of ['--event-x','--event-y','--tail-x'])$('panel').style.removeProperty(k);if(section==='story'&&s?.story)s.story.deferred=true;$('panel').removeAttribute('data-panel');router.close();section='';if($('panel').open)$('panel').close();$('tooltip').hidden=true;}
 let skillFocus=null,chosenSkill=null;
-function panel(id){document.querySelector('.tree-scroll')?._linksObserver?.disconnect();valley.diplomacy=id==='diplomacy';const treeScroll=id==='tech'&&section==='tech'?document.querySelector('.tree-scroll')?.scrollTop||0:0;const [title,html]=id==='skills'?skillsPanel(s,skillFocus):id==='dynasty'?dynastyPanel(s):id==='spell-factory'?['Spell Factory',factoryControls(s,s.buildings.find(b=>b.id===selected),btn)]:id==='equipment'?equipmentPanel(s,inspectedHero,btn,esc,icon):id==='commander'?commanderModal(s,commandView,medals,content('commander',s)[1],leaderRecord):id==='tech'?techModal(s,treeView):id==='diplomacy'?diplomacyModal(s,dipView):id==='airfield'?airfieldPanel():id==='settings'?settingsModal(prefs):id==='story'?eventModal(s):id==='fleet'?fleetPanel(s,s.buildings.find(b=>b.id===selected),btn):id==='trade'?tradeModal(s,tradeTab,btn,esc):id==='events'?eventPanel():content(id,s,['index','saves'].includes(id)?recent():null);section=id;$('panel').dataset.panel=id;router.panel(id);$('title').textContent=title;$('overline').textContent=playing?s.faction+' / '+eras[s.era-1]:'The Kingdoms / War Camp';$('body').innerHTML=html+'<p id="feedback" aria-live="polite"></p>';if(!$('panel').open)$('panel').showModal();if(id==='tech'){filterTree(treeView.search);const scroller=document.querySelector('.tree-scroll');if(scroller)scroller.scrollTop=treeScroll;}if(id==='multi')lobbyPulse();if(id==='audio')document.querySelectorAll('[data-mix]').forEach(el=>el.value=audio.settings[el.dataset.mix]);}
+function panel(id){document.querySelector('.tree-scroll')?._linksObserver?.disconnect();valley.diplomacy=id==='diplomacy';const treeScroll=id==='tech'&&section==='tech'?document.querySelector('.tree-scroll')?.scrollTop||0:0;const [title,html]=id==='season'?seasonPanel():id==='skills'?skillsPanel(s,skillFocus):id==='dynasty'?dynastyPanel(s):id==='spell-factory'?['Spell Factory',factoryControls(s,s.buildings.find(b=>b.id===selected),btn)]:id==='equipment'?equipmentPanel(s,inspectedHero,btn,esc,icon):id==='commander'?commanderModal(s,commandView,medals,content('commander',s)[1],leaderRecord):id==='tech'?techModal(s,treeView):id==='diplomacy'?diplomacyModal(s,dipView):id==='airfield'?airfieldPanel():id==='settings'?settingsModal(prefs):id==='story'?eventModal(s):id==='fleet'?fleetPanel(s,s.buildings.find(b=>b.id===selected),btn):id==='trade'?tradeModal(s,tradeTab,btn,esc):id==='events'?eventPanel():content(id,s,['index','saves'].includes(id)?recent():null);section=id;$('panel').dataset.panel=id;router.panel(id);$('title').textContent=title;$('overline').textContent=playing?s.faction+' / '+eras[s.era-1]:'The Kingdoms / War Camp';$('body').innerHTML=html+'<p id="feedback" aria-live="polite"></p>';if(!$('panel').open)$('panel').showModal();if(id==='tech'){filterTree(treeView.search);const scroller=document.querySelector('.tree-scroll');if(scroller)scroller.scrollTop=treeScroll;}if(id==='multi')multiplayer.mount($('body'));if(id==='audio')document.querySelectorAll('[data-mix]').forEach(el=>el.value=audio.settings[el.dataset.mix]);}
 function airfieldPanel(){
  const base=s.buildings.find(b=>b.id===selected);
  const stationed=s.air.filter(u=>u.owner===s.faction&&hangars[airUnits[u.name].era-1]===base?.name);
@@ -176,7 +174,7 @@ function center(quest=false){
  const target=site||own.find(b=>b.name==='Town Hall');
  if(target)valley.focus={x:target.x,z:target.z};
 }
-function menu(){cutscenes.reset();resetVoice();if(playing){recordSurvival();save();const replay=currentRecording();if(replay)try{localStorage.setItem('kingdoms.lastReplay',encodeReplay(replay));}catch{notify('Replay storage is full');}}playing=false;router.home();close();document.body.classList.remove('playing');$('home').hidden=false;$('play').hidden=true;$('esc').hidden=true;$('status').textContent='War Camp';$('home-actions').innerHTML=btn('start','Start Game')+btn('map','Start Campaign')+btn('map-editor','Map Editor')+btn('replays','Spectator Theater')+btn('multi','Multiplayer')+btn('factions','Faction')+btn('continue','Continue','',!recent())+btn('saves','Load File')+btn('index','Index / Collection')+btn('credits','Credits');}
+function menu(){cutscenes.reset();resetVoice();if(playing){recordSurvival();save();const replay=currentRecording();if(replay)try{localStorage.setItem('kingdoms.lastReplay',encodeReplay(replay));}catch{notify('Replay storage is full');}}playing=false;router.home();close();document.body.classList.remove('playing');$('home').hidden=false;$('play').hidden=true;$('esc').hidden=true;$('status').textContent='War Camp';$('home-actions').innerHTML=btn('start','Start Game')+btn('map','Start Campaign')+btn('map-editor','Map Editor')+btn('replays','Spectator Theater')+btn('multi','Multiplayer')+btn('season','Seasonal Epochs')+btn('factions','Faction')+btn('continue','Continue','',!recent())+btn('saves','Load File')+btn('index','Index / Collection')+btn('credits','Credits');}
 let pendingCallIn=null;
 function begin(state){matchClock.reset();cutscenes.reset(state);sagaAnnouncement='';pendingCallIn=null;pendingRubble=null;skillFocus=chosenSkill=null;spellUI.reset();controls.reset();resetVoice();restartState=state.time===0&&!state.defeated&&state.buildings.some(b=>b.id===state.primaryHall)?JSON.stringify(state):null;elapsedSave=0;milestone='';audio.nextAmbient=0;currentTip=null;$('advisor').innerHTML='';state.eventFrequency=prefs.frequency;startRecording(state,matchClock);tradeTab=0;pinned=false;s=state;playing=true;router.play(s.mode);drawer='';$('drawer').hidden=true;selected=null;tool='';cat='All';speed=1;$('search').value='';hint='Select a card to build, or select a unit and click its destination.';close();document.body.classList.add('playing');$('home').hidden=true;$('play').hidden=false;$('esc').hidden=false;auto=0;save();palette();hud();if(state.mode==='Campaign')voice('brief',prefs,audio);}
 function hud(){if(!s)return;document.body.dataset.leader=s.lead||'Admiral Yi Sun-sin';controls.refresh();$('mission').textContent=s.saga?crownObjective(s):s.era===3&&s.escortMission?'Supply caravan · '+Math.round(s.escortMission.progress*100)+'% · '+Math.ceil(s.units.find(u=>u.id===s.escortMission.id)?.hp||0)+' HP':missionText(s);$('status').textContent=(s.saga?crownActs[s.era-1].title:s.mode==='Campaign'?chapters[s.era-1][0]:s.mode)+' · '+eras[s.era-1];const o=[...s.air,...(s.fleet||[]),...s.units,...s.buildings].find(v=>v.id===selected);
@@ -243,7 +241,7 @@ function palette(){const cats=s.seaMap?[...categories,'Maritime']:categories;
  const list=Object.values(catalog).filter(d=>(available(s,d)||pinned&&d.name==='Trading Outpost')&&(cat==='All'||category(d)===cat));
  if(cat==='Terrain'&&s.mode==='Sandbox')for(const n of ['grass','forest','stone','iron','water'])list.push({name:n,kind:'terrain',cost:{},seconds:0});
  keys=[];$('rail').innerHTML=list.filter(d=>d.name.toLowerCase().includes($('search').value.toLowerCase())).map((d,i)=>{if(i<9)keys.push(d.name);return `<button class="card build-card ${tool===d.name?'on':''}" data-act="tool" data-value="${esc(d.name)}"><b><em>${icon(d.name)||icons[d.kind]||'◇'}</em>${esc(d.name)}</b><span>${Object.entries(costFor(s,d)).map(([k,n])=>n+k).join('　')||'Paint terrain'}　${d.seconds?d.seconds+'s':'Instant'}</span></button>`;}).join('')||'<span class="muted">No available actions in this category.</span>';}
-function clickMap(x,z,button,airId,e){if(!playing||$('panel').open)return;if(pendingCallIn){if(button===0)notify(deployCallIn(s,pendingCallIn,{x,z}));pendingCallIn=null;hud();return;}
+function clickMap(x,z,button,airId,e){if(multiplayer.click(x,z,button,e))return;if(!playing||$('panel').open)return;if(pendingCallIn){if(button===0)notify(deployCallIn(s,pendingCallIn,{x,z}));pendingCallIn=null;hud();return;}
  if(pendingRubble){if(button===0)notify(startRubbleClear(s,s.units.find(u=>u.id===pendingRubble),{x,z}));pendingRubble=null;hud();return;}
  if(spellUI.click(x,z,button)){hud();return;}if(controls.click(x,z,button,e,airId))return;if(!tool&&button===0&&airId){selected=airId;const u=s.air.find(a=>a.id===airId);if(u)commands.discover(s,u.name,u.owner);hud();return;}const tx=Math.round(x),tz=Math.round(z);if(tx<0||tz<0||tx>=s.size||tz>=s.size)return;
  const selectedAir=s.air.find(u=>u.id===selected);
@@ -262,6 +260,8 @@ $('body').addEventListener('drop',e=>{
 });
 function action(a,v){
  if(cutscenes.active)return;
+ if(a==='season'){panel('season');return;}
+ if(a==='regalia'){selectRegalia(v).then(()=>{if(section==='season')panel('season');});return;}
  if(a==='replays'&&!playing){$('home').hidden=true;theater.open(localStorage.getItem('kingdoms.lastReplay'));return;}
  if(a==='map-editor'){
   panel('map-editor');
@@ -356,7 +356,7 @@ function action(a,v){
  if(a==='endless'||a==='waves'){begin(newGame({mode:a==='endless'?'Endless':'Wave Defense',neutralDensity:$('neutral-density').value,seaMap:a==='waves'&&$('sea-map').value!=='Land valley'?'The Abyssal Ring Sea':$('sea-map').value,faction:$('faction').value,weatherMode:$('weather-mode')?.value}));center();return;}
  if(a==='build'||a==='armies'){drawer=drawer===a?'':a;$('drawer').hidden=!drawer;$('build-content').hidden=drawer!=='build';$('army-content').hidden=drawer!=='armies';if(drawer!=='build')tool='';hud();return;}
  if(a==='mute'){prefs.muted=!audio.settings.muted;saveSettings(localStorage,prefs);audio.set('muted',prefs.muted);notify(audio.settings.muted?'Audio muted':'Audio on');return;}
- if(a==='ready'){ready=!ready;lobbyPulse();return;}
+
  if(a==='talent'){commands.talent(s,v);panel('commander');return;}
 
  if(['realm-map','inbox','settings','events','multi','factions','pause','map','audio','commander','quests','start','wiki','credits','index','saves','tech','heroes','trips','ledger','diplomacy'].includes(a)){panel(a);return;}
@@ -402,8 +402,9 @@ function action(a,v){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)action(b.dataset.act,b.dataset.value);});
 document.addEventListener('input',e=>{const field=e.target;if(field.id==='tech-search'){treeView.search=field.value;filterTree(field.value);return;}if(field.dataset.pref&&field.type==='range'){if(['master','music','sfx','ambient','ui','voice'].includes(field.dataset.pref))audio.set(field.dataset.pref,Number(field.value)/100);const label=field.parentElement.querySelector('output');if(label)label.textContent=field.max==='3'?['Low','Medium','High','Ultra'][+field.value]:field.value+'%';}if(e.target.dataset.mix){const k=e.target.dataset.mix;audio.set(k,Number(e.target.value));prefs[k]=Math.round(Number(e.target.value)*100);saveSettings(localStorage,prefs);}});
-document.addEventListener('change',e=>{const field=e.target.dataset.pref;if(field){
+document.addEventListener('change',e=>{if(e.target.dataset.bind){remap(localStorage,e.target.dataset.bind,e.target.value);const slot=e.target.dataset.bind;panel('settings');$('body').querySelector('details').open=true;$('body').querySelector('[data-bind="'+slot+'"]').focus();if(playing)hud();return;}const field=e.target.dataset.pref;if(field){
   const v=e.target;prefs[field]=v.type==='checkbox'?v.checked:v.type==='range'?+v.value:v.value;
+  if(field==='palette'||field==='uiScale')applyAccessibility();
   if(field==='advisorMode')prefs.advisor=prefs.advisorMode!=='Disabled';
   if(field==='advisor'&&prefs.advisor&&prefs.advisorMode==='Disabled')prefs.advisorMode='Full Tutorial';
   if(field==='windowMode'){document.body.classList.toggle('borderless',prefs.windowMode==='Borderless');if(prefs.windowMode!=='Windowed')document.documentElement.requestFullscreen?.().catch(()=>notify('Fullscreen unavailable'));else if(document.fullscreenElement)document.exitFullscreen();}
@@ -422,7 +423,7 @@ document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='m'&&!e.repeat&
  if(key==='g'){action('trade');return;}if(['k','q','e','o'].includes(key)){panel(({k:'commander',q:'quests',e:'trips',o:'settings'})[key]);return;}
  const formation=Object.keys(formations).find(n=>formations[n].key===e.key.toUpperCase());if(formation)action('formation',formation);if(e.key.toLowerCase()==='h')panel('heroes');if(e.key.toLowerCase()==='t')panel('tech');if(drawer==='build'&&keys[+e.key-1])action('tool',keys[+e.key-1]);});
 $('panel').oncancel=e=>{e.preventDefault();if(!['defeat','stage-win'].includes(section))close();};window.addEventListener('pagehide',()=>{if(playing){recordSurvival();save();const replay=currentRecording();if(replay)try{localStorage.setItem('kingdoms.lastReplay',encodeReplay(replay));}catch{notify('Replay storage is full');}}});
-menu();function nextFrame(){
+menu();multiplayer.resume();function nextFrame(){
  if(prefs.vsync)requestAnimationFrame(frame);
  else setTimeout(()=>frame(performance.now()),prefs.fps==='Disabled'?4:Math.max(1,1000/parseInt(prefs.fps)-1));
 }
@@ -451,7 +452,7 @@ function frame(now){if(prefs.fps!=='Disabled'&&now-last<1000/parseInt(prefs.fps)
  if(playing&&!cinematic&&s.time>=(audio.nextAmbient||0)){audio.weatherAmbience(weatherState(s));audio.nextAmbient=s.time+4;}audio.era=s?.era||1;audio.setMusicState(cinematic?'BOSS_WAVE':musicFor(s,playing));
  if(playing&&s.mission?.boss&&!s.generalAnnounced){s.generalAnnounced=true;voice('boss',prefs,audio);}if(playing&&s.escortMission&&!s.caravanAnnounced){s.caravanAnnounced=true;voice('caravan',prefs,audio);}if(playing&&s.combatAlert==='Town Hall under attack'&&s.time-s.lastDamageTime<.5)voice('siege',prefs,audio);
  if(playing&&s.audioEvents?.length){for(const cue of s.audioEvents.splice(0))typeof cue==='string'?audio.cue(cue):audio.weapon(cue.group,Math.hypot(cue.x-valley.focus.x,cue.z-valley.focus.z),(cue.x-valley.focus.x)/16);}
- spellUI.draw();const spectator=theater.frame(dt);valley.render(spectator||(playing?s:demo),!playing&&!spectator,now,playing?selected:null);
+ spellUI.draw();const spectator=multiplayer.frame(now)||theater.frame(dt);valley.render(spectator||(playing?s:demo),!playing&&!spectator,now,playing?selected:null);
  if(playing)productionPopups(s,valley,$('production-popups'));
  if(section==='story'&&s.story){
   const dialog=$('panel'),point=new THREE.Vector3(s.story.x,.6,s.story.z).project(valley.cam);

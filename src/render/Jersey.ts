@@ -1,3 +1,4 @@
+import {teamColor} from '../ui/Accessibility.ts';
 import {factions} from '../data/factions.ts';
 
 const T=window.THREE;
@@ -32,9 +33,9 @@ function variant(original,part,owner){
  if(!area||!Object.hasOwn(factions,owner))return original;
  let cache=variants.get(original);
  if(!cache){cache=new Map();variants.set(original,cache);}
- const key=owner+'|'+area;
+ const key=teamColor(owner)+'|'+area;
  if(cache.has(key))return cache.get(key);
- const mat=original.clone(),palette=new T.Color(factions[owner][1] as string).convertSRGBToLinear();
+ const mat=original.clone(),palette=new T.Color(teamColor(owner)).convertSRGBToLinear();
  const trim=palette.clone().lerp(new T.Color(0xffe6a4).convertSRGBToLinear(),.65);
  const mapped=area!=='primary'&&area!=='trim';
  const mask=mapped?maskTexture(area):null;

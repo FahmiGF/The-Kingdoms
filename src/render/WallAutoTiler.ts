@@ -3,7 +3,9 @@ export function wallMask(s,x,z){
  let mask=0;
  for(const [dx,dz,bit] of [[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]]){
   const id=s.navgrid[(x+dx)+','+(z+dz)];
-  if(id!=null&&s.buildings.some(b=>b.id===id&&['wall','gate'].includes(catalog[b.name].kind)))mask|=bit;
+  if(id==null)continue;
+  const adjacent=s.navBuildings?.get(id)??s.buildings.find(b=>b.id===id);
+  if(adjacent&&['wall','gate'].includes(catalog[adjacent.name].kind))mask|=bit;
  }
  return mask;
 }

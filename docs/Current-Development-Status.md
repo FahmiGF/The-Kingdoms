@@ -10,13 +10,26 @@ The final completion masterplan remains the project scope. Run the game with `np
 | 4. Diplomacy and Renown | Gate passed | `8500e09`. Browser checks cover offer math, broken-pact Reliability and revealed Hidden Agendas. |
 | 5. Blender and ArtDef | Gate passed | `9daed1c`. Blender MCP exported 117 Realm models and 36 animated rigs. Atlas, silhouette, LOD, browser recolor and production-build checks passed. |
 | 6. Aethelgard campaign and cinematics | Gate passed | `4078d8a`. All five Act bosses, Mythic Hero arrivals and milestone boss entrances passed browser checks. The simulation suite covers all three endings, saves, succession and Malakor’s three phases. |
-| 7. Weather, rubble, maps and replays | Gate passed | `tests/world-depth.js` checks combat modifiers and rubble physics. `tests/browser-map-editor.py` covers authoring, export/import, a timed boss and save recovery across four modes. `tests/browser-replay.py` covers a recorded battlefield order, rewind, pause, fog, hero tracking, import and export. |
-| 8. Multiplayer and production release | Pending | Start after the Phase 7 verification gate. Multiplayer reconnect and sync, seasonal progression, accessibility, stress QA, full CI and the release push remain. |
+| 7. Weather, rubble, maps and replays | Gate passed in `9f2c93e` | `tests/world-depth.js` checks combat modifiers and rubble physics. `tests/browser-map-editor.py` covers authoring, export/import, a timed boss and save recovery across four modes. `tests/browser-replay.py` covers a recorded battlefield order, rewind, pause, fog, hero tracking, import and export. |
+| 8. Multiplayer and production release | Local release gates passed | Four WebSocket clients reached identical final state after 30 wall-clock minutes. Packaged browser, production build, cosmetic store and hardware performance checks passed. Hosted CI results are available in [Release checks](https://github.com/FahmiGF/The-Kingdoms/actions/workflows/release.yml). |
 
-## Resuming development
+## Replay verification
 
 A full 30-minute match ran at 20 Hz with 3,600 selection orders. Playback reproduced the identical final world state and the exported input log occupied 125,617 bytes. The full simulation suite and production build passed, including validation of 387 models.
 
-Resume with Phase 8. Replace the local lobby with authoritative four-player WebSocket rooms and verify 30 minutes of sync, reconnect and bot takeover. Finish cosmetic-only seasonal progression, accessibility, the 240-actor GPU stress gate and CI. Push the release after all Phase 8 gates pass.
+## Phase 8 release checks · December 4, 2026
+
+| Check | Result |
+| --- | --- |
+| Simulation and production build | `npm test` passed. `npm run build` passed TypeScript checks and validated 387 models. Separate asset checks verified 117 Realm models, 36 animated rigs, six distinct silhouettes and 309 HUD entries across two atlas pages. |
+| Four-player network simulation | Four independent WebSocket clients reached the same world hash after 36,000 ticks in the accelerated run. A dropped player received a bot and reclaimed the seat. A deliberately divergent client recovered from a server snapshot. The reconnect boundary test accepted 59.999 seconds and rejected 60 seconds. |
+| Cosmetic store | Seasonal marks buy crests. The release test checks that every store item contains only a crest and price and that equipping a crest preserves the simulated world hash. |
+| Hardware performance | At 1280 × 800 on a GeForce RTX 3050 Laptop GPU, the packaged game averaged 118.1 FPS over 600 frame intervals with 200 patrolling ground units, 20 ships, 20 aircraft, weather and shadows. The 95th-percentile frame time was 12.9 ms and the 99th percentile was 17.9 ms. A separate run against the development server averaged 115.9 FPS. |
+| Packaged browser checks | Campaign controls, four scenario modes, replay playback, War Camp host/join and reconnect, three colorblind palettes, 85–130% UI scaling and remapped keyboard orders passed against the server shipped in `dist`. |
+| Wall-clock match | Four WebSocket clients ran for 30 wall-clock minutes at 20 Hz. At tick 36,000, all four state hashes matched the server after bot takeover, reconnect and recovery from a deliberately introduced divergence. |
+
+To play multiplayer, open **War Camp**, host a room and give the six-character code to players using the same server. For LAN play, start the server with `npm start -- --host 0.0.0.0` and use its LAN address on port 5173.
+
+To reproduce the release checks, run `npm ci`, `npm test` and `npm run build`. With Python Playwright and Chromium installed, run `python tests/browser-release.py` against the packaged build. Run `node tests/multiplayer.js --realtime` for the separate 30-minute match. The hardware benchmark runs with `python tests/browser-release-stress.py` against a running game server and uses desktop Chrome.
 
 The final masterplan and this handoff are intended for the shared Google Drive folder. Upload remains pending until authenticated access is available.

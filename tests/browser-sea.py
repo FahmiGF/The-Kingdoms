@@ -1,6 +1,7 @@
 """With npm start running, smoke-test the Sea Update in an isolated Chromium session."""
 import subprocess
 from playwright.sync_api import sync_playwright
+from browser_runtime import launch_browser
 
 fixture = """
 import {newGame,place} from './src/kingdoms/sim.js';
@@ -17,7 +18,7 @@ console.log(JSON.stringify(s));
 """
 save = subprocess.check_output(['node','--input-type=module','-e',fixture])
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
+    browser=launch_browser(pw)
     page=browser.new_page(viewport={'width':960,'height':640})
     errors=[]
     models=[]

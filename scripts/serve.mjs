@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {serveMultiplayer} from './multiplayer-server.mjs';
 import {browserModule} from './browser-module.mjs';
 import { readFile,readdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -60,6 +61,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+serveMultiplayer(server);
 server.listen(port, host, () => {
   console.log(`Goblin Den listening on ${host}:${port}`);
 });

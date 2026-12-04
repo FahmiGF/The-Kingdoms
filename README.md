@@ -1,6 +1,6 @@
 # The Kingdoms
 
-The Kingdoms is a browser RTS with a five-era campaign, ten factions, mythological heroes and squad formations. The v1.4 hub runs at **http://127.0.0.1:5173/**. Starting a campaign, opening the collection, and returning to intermission keep the same URL and canvas.
+The Kingdoms is a browser RTS with a five-era campaign, ten factions, mythological heroes and squad formations. War Camp runs at **http://127.0.0.1:5173/**. Starting a campaign, opening the collection, and returning to intermission keep the same URL and canvas.
 
 ## Run locally
 
@@ -11,7 +11,9 @@ npm ci
 npm start
 ```
 
-Press **Esc** for the menu, **K** for commander skills, **O** for settings, **G** for trade, **E** for expeditions, **Q** for quests and **M** to mute. The Build drawer contains the searchable palette. Select a friendly unit to enable eligible commands in Armies. Hero and research panels also open with **H** and **T**. The multiplayer lobby shares presence and readiness between same-origin browser tabs. Networked matches are outside this build.
+Press **Esc** for the menu, **K** for commander skills, **O** for settings, **G** for trade, **E** for expeditions, **Q** for quests and **M** to mute. The Build drawer contains the searchable palette. Select a friendly unit to enable eligible commands in Armies. Hero and research panels also open with **H** and **T**. Choose **Multiplayer** in War Camp to host a room or join using its six-character code. Two to four players share a coastal battlefield. Each kingdom earns its own resources, researches technologies, and wins by destroying the opposing Town Halls. Select units and click a destination, or use the army and fleet buttons to move a group. A disconnected seat is held for 60 seconds while a bot takes over.
+
+To play across a LAN, run `npm start -- --host 0.0.0.0` and have each player open the host computer’s LAN address on port 5173. A reverse proxy serving the game must forward WebSocket upgrades on `/multiplayer`. Seasonal Epochs in War Camp tracks cosmetic marks and equipped crests. Settings includes team-color palettes, interface scale and keyboard bindings for the twelve command-card slots.
 
 ## Spells, food and commander equipment
 

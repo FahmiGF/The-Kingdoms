@@ -1,6 +1,8 @@
 """Exercise the Air Update through the game HUD and Three.js loader with npm start running."""
 import subprocess
+from pathlib import Path
 from playwright.sync_api import sync_playwright
+from browser_runtime import launch_browser
 
 fixture = """
 import {newGame,place} from './src/kingdoms/sim.js';
@@ -10,7 +12,7 @@ console.log(JSON.stringify(s));
 """
 save = subprocess.check_output(['node','--input-type=module','-e',fixture])
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
+    browser=launch_browser(pw)
     page=browser.new_page(viewport={'width':1200,'height':800})
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
@@ -37,17 +39,22 @@ with sync_playwright() as pw:
     page.locator('[data-act=recruit-air][data-value=Hawk]').click()
     page.keyboard.press('Escape')
     page.wait_for_function("testValley.models.get(testValley.state.air[0]?.id)?.userData.rig?.wingL")
+    # Hold the clock while projecting the airborne target so the pick tests geometry alone.
+    page.keyboard.press('Escape')
+    for _ in range(3):
+        page.locator('#panel [data-act=speed]').click()
+    page.keyboard.press('Escape')
     pick('hawk')
-    assert 'Hawk' in page.locator('#realm').inner_text()
-    count=page.evaluate("""async () => {
-      const m=await (await fetch('/public/assets/models/manifest.json')).json(),v=testValley;
-      const files=Object.values(m).filter(p=>p.startsWith('air/'));
+    page.wait_for_function("document.querySelector('#deck .lead b')?.textContent==='Hawk'")
+    files=sorted(p.name for p in (Path(__file__).resolve().parents[1]/'public/assets/models/air').glob('*.glb'))
+    count=page.evaluate("""async files => {
+      const v=testValley;
       for(const file of files){
-        const g=await v.assets.loader.loadAsync('/public/assets/models/'+file);
+        const g=await v.assets.loader.loadAsync('/public/assets/models/air/'+file);
         if(!g.scene.getObjectByProperty('isMesh',true))throw Error(file);
       }
       return files.length;
-    }""")
+    }""",files)
     assert count==30 and not errors,(count,errors)
     browser.close()
     print('Browser passed metals tray, roost recruitment, airborne picking, wing rig and all 30 air model imports.')

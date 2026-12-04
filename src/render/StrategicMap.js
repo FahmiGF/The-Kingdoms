@@ -1,3 +1,4 @@
+import {teamColor} from '../ui/Accessibility.ts';
 const T=window.THREE;
 
 function provincePolygon(capital, capitals, size) {
@@ -57,8 +58,8 @@ export class StrategicMap {
         const [sx,sy]=project(x,z);
         if (n) ctx.lineTo(sx,sy); else ctx.moveTo(sx,sy);
       });
-      ctx.closePath();ctx.fillStyle=ally?'#2ec4b61a':'#e639461a';ctx.fill();
-      ctx.strokeStyle=ally?'#2EC4B6':'#E63946';ctx.lineWidth=2;ctx.stroke();
+      ctx.closePath();ctx.fillStyle=teamColor(e.owner)+'24';ctx.fill();
+      ctx.strokeStyle=teamColor(e.owner);ctx.lineWidth=2;ctx.stroke();
       const [x,y]=project(e.x,e.z);
       ctx.fillStyle='#0F131A';ctx.fillRect(x-8,y-8,16,16);
       ctx.fillStyle='#FFD166';ctx.fillRect(x-4,y-4,8,8);
@@ -70,7 +71,7 @@ export class StrategicMap {
       if (!leader||!visible(leader)) continue;
       const [x,y]=project(leader.x,leader.z);
       ctx.strokeStyle='#F2F5F8';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-14);ctx.stroke();
-      ctx.fillStyle=leader.owner===state.faction?'#2EC4B6':'#E63946';
+      ctx.fillStyle=teamColor(leader.owner);
       ctx.beginPath();ctx.moveTo(x,y-14);ctx.lineTo(x+12,y-11);ctx.lineTo(x,y-7);ctx.fill();
     }
   }

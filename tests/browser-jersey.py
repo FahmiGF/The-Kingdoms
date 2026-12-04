@@ -29,11 +29,12 @@ with sync_playwright() as pw:
       const report={};
       for(const name of ['Archer','Militia','Copper War Ship','Galleon Ship','Fighter Jet','Arrow Tower']){
        const group=new THREE.Group();scene.add(group);setJerseyTeam(group,'Humans');
-       let loaded;
-       const finished=new Promise(resolve=>loaded=resolve);
-       THREE.DefaultLoadingManager.onLoad=()=>loaded();
-       await manager.attach(name,group);
-       await finished;
+        // Keep the batch open while attach schedules the jersey texture after the GLB resolves.
+        const loading=THREE.DefaultLoadingManager;
+        const finished=new Promise(resolve=>{loading.onLoad=resolve;});
+        loading.itemStart(name);
+        try{await manager.attach(name,group);}finally{loading.itemEnd(name);}
+        await finished;
        if(!group.userData.jerseyParts?.length)throw Error('No jersey binding for '+name);
        if(name==='Archer'){
         if(!group.userData.modelFile.startsWith('realm/'))throw Error('Realm Archer missing');

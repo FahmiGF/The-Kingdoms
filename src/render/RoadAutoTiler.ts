@@ -19,4 +19,16 @@ export function renderRoads(v,s){
   for(const [dx,dz,bit] of [[0,-1,1],[1,0,2],[0,1,4],[-1,0,8]])if(mask&bit)
    v.mesh(v.roads,v.box,color,x+dx*.27,-.005,z+dz*.27,dx?.54:.46,.054,dz?.54:.46);
  }
+ // Connections with the same geometry and surface share one GPU draw call.
+ const batches=new Map();
+ for(const part of [...v.roads.children]){
+  const key=part.geometry.uuid+part.material.uuid;
+  if(!batches.has(key))batches.set(key,[]);
+  part.updateMatrix();batches.get(key).push(part);v.roads.remove(part);
+ }
+ for(const parts of batches.values()){
+  const mesh=new THREE.InstancedMesh(parts[0].geometry,parts[0].material,parts.length);
+  parts.forEach((part,i)=>mesh.setMatrixAt(i,part.matrix));
+  mesh.castShadow=mesh.receiveShadow=true;v.roads.add(mesh);
+ }
 }

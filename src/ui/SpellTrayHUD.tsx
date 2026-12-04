@@ -1,3 +1,4 @@
+import {keySlot} from './Accessibility.ts';
 import {commands} from '../kingdoms/MatchCommands.js';
 const {brew,castSpell,upgradeFactory}=commands;
 import {spells,factoryTiers,storage} from '../sim/SpellSystem.ts';
@@ -45,6 +46,7 @@ export function spellTray(valley,get,notify){
  el.onclick=e=>{const b=e.target instanceof Element&&e.target.closest<HTMLElement>('[data-spell]');if(b)target(names[+b.dataset.spell]);};
  window.addEventListener('keydown',e=>{
   const {playing,section,drawer}=get();if(!playing||section||e.ctrlKey||e.metaKey||e.repeat||e.target instanceof Element&&e.target.matches('input,select,textarea'))return;
+  if(keySlot(e.key)&&document.querySelector('#deck [data-tactic],#realm [data-card-key]'))return;
   if(selected&&e.key==='Escape')clear();
   else if(drawer==='build'||!(/^[1-5]$/.test(e.key)&&target(names[+e.key-1])))return;
   e.preventDefault();e.stopImmediatePropagation();

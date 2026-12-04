@@ -77,7 +77,7 @@ export function resolveOverlap(s,u){
 }
 export function separate(s,u,dt){
  let dx=0,dz=0;
- for(const v of s.units){if(v===u)continue;const d=distance(u,v);
+ for(const v of s.units){if(v===u||Math.abs(u.x-v.x)>=radius*2||Math.abs(u.z-v.z)>=radius*2)continue;const d=distance(u,v);
   if(d<radius*2){const push=(radius*2-d)*Math.min(.5,dt*4);dx+=push*(d?(u.x-v.x)/d:(u.id<v.id?-1:1));dz+=d?push*(u.z-v.z)/d:0;}
  }
  if(dx||dz){const p={x:u.x+dx,z:u.z+dz};if(clearSegment(s,u.owner,u,p))Object.assign(u,p);}

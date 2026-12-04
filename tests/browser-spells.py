@@ -1,9 +1,10 @@
 """Brew and cast Meteor from a completed factory, including cancellation and cooldown."""
 import json
 from playwright.sync_api import sync_playwright
+from browser_runtime import launch_browser
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
+    browser = launch_browser(pw)
     page = browser.new_page(viewport={'width': 1280, 'height': 800})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))

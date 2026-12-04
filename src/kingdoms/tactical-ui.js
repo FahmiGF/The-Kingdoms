@@ -1,3 +1,4 @@
+import {keySlot} from '../ui/Accessibility.ts';
 import {commands} from './MatchCommands.js';
 const {formSquad,commandSelection,rotateBuilding}=commands;
 import {unitCommands,gatherPages} from '../data/CommandCard.ts';
@@ -51,15 +52,15 @@ export function installTactics({valley,get,select,setTool,hud,notify,action,plac
  if(end){const {s}=get();const hits=army(s).filter(u=>{const p=pos(u.x,u.z,u.y??.45);return u.owner===s.faction&&p.visible&&p.x>=x&&p.x<=x+w&&p.y>=y&&p.y<=y+h;}).sort((a,b)=>Number(workers(a))-Number(workers(b))).map(u=>u.id);selectAll(e.shiftKey?[...ids.filter(i=>!hits.includes(i)),...hits.filter(i=>!ids.includes(i))]:hits);}};
  valley.placing=build;valley.hoverTile=p=>{if(build()&&!pin&&(hover?.x!==p.x||hover?.z!==p.z))hover=preview(p);};
  for(const id of ['deck','pin','pin-world'])$(id).onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(b?.dataset.act==='cast-skill')action('cast-skill',b.dataset.value);if(b?.dataset.plan)plan(b.dataset.plan);if(b?.dataset.tactic)command(b.dataset.tactic);if(b?.dataset.unit){const n=+b.dataset.unit;selectAll(e.shiftKey?ids.filter(i=>i!==n):[n]);}};
- window.addEventListener('keydown',e=>{const {playing,section}=get();if(!playing||section||e.target.matches('input,select,textarea'))return;const k=e.key.toLowerCase();
+ window.addEventListener('keydown',e=>{const {playing,section}=get();if(!playing||section||e.target.matches('input,select,textarea'))return;const physical=e.key.toLowerCase(),slot=keySlot(physical),k=slot?.toLowerCase()??physical;
  if(e.altKey&&/^[1-4]$/.test(k)&&units()[0]?.hero)action('cast-skill',units()[0].id+'/'+(Number(k)-1));
- else if(!pin&&!ids.length&&$('realm').classList.contains('building-selected')&&Object.hasOwn(unitCommands,k.toUpperCase())){
+ else if(!pin&&!ids.length&&$('realm').classList.contains('building-selected')&&slot){
   $('realm').querySelector('[data-card-key="'+k.toUpperCase()+'"]:enabled')?.click();
  }else if(pin&&['enter',' ','r','escape'].includes(k))plan(k==='r'?'rotate':k==='escape'?'cancel':'confirm');
- else if(/^[1-5]$/.test(k)&&(e.ctrlKey||groups[k])){if(e.ctrlKey)groups[k]=ids.slice();else selectAll(groups[k]);}
+ else if(/^[1-5]$/.test(physical)&&(e.ctrlKey||(!slot&&groups[physical]))){if(e.ctrlKey)groups[physical]=ids.slice();else selectAll(groups[physical]);}
  else if(ids.length&&k==='tab'){selectAll([...ids.slice(1),ids[0]]);}
- else if(ids.length){const cmd=gather?(gatherPages[gather-1][k.toUpperCase()]||({escape:'Back',u:'Forage',l:'Al',i:'I',b:'Bz',o:'C',m:'Mg',g:'G'})[k]):(unitCommands[k.toUpperCase()]||({m:'Move',h:'Hold',p:'Patrol',g:'Gather'})[k]);if(!cmd||(!gather&&!$('deck').querySelector('[data-tactic="'+cmd+'"]'))){
-   if(!Object.hasOwn(unitCommands,k.toUpperCase()))return;
+ else if(ids.length){const cmd=gather?(gatherPages[gather-1][slot]||({escape:'Back',u:'Forage',l:'Al',i:'I',b:'Bz',o:'C',m:'Mg',g:'G'})[k]):(unitCommands[slot]||({m:'Move',h:'Hold',p:'Patrol',g:'Gather'})[k]);if(!cmd||(!gather&&!$('deck').querySelector('[data-tactic="'+cmd+'"]'))){
+   if(!slot)return;
   }else command(cmd);}else return;
  e.preventDefault();e.stopImmediatePropagation();},true);
  return {reset,refresh,click,draw};
