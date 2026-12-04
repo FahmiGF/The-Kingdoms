@@ -9,7 +9,8 @@ import {airUnits} from '../data/airUnits.ts';
 import {minerals} from '../data/resources.ts';
 import {generateVeins} from '../sim/MapGenerator.ts';
 import {ships} from '../data/ships.ts';
-import {seaMaps} from '../sim/SeaNavGrid.ts';
+import {AETHELGARD_BASIN,basinSize,seaMaps} from '../sim/SeaNavGrid.ts';
+import {crownActs,crownEndings} from '../data/aethelgard.ts';
 import {stories} from '../sim/RandomEventSystem.ts';
 import {skillTrees} from './heroes.js';
 import {formations} from './formations.js';
@@ -38,7 +39,10 @@ export function decode(raw){
  if(!Array.isArray(s.fallenHeroes)||s.fallenHeroes.length>3||s.fallenHeroes.some(r=>!r?.unit?.hero||!finite(r.remaining)||r.remaining<0||r.unit.owner!==s.faction))fail();
  s.heroQuests ??= [];
  if(!Array.isArray(s.heroQuests)||s.heroQuests.length>3||s.heroQuests.some(q=>!q?.unit?.hero||!finite(q.end)||q.unit.owner!==s.faction))fail();
- if(s.seaMap&&(!Object.hasOwn(seaMaps,s.seaMap)||s.size!==seaMaps[s.seaMap].size||typeof s.seaGrid!=='string'||s.seaGrid.length!==s.size**2||/[^lsdr]/.test(s.seaGrid)))fail();
+ if(s.seaMap){
+  const expectedSize=s.seaMap===AETHELGARD_BASIN&&s.saga?basinSize:Object.hasOwn(seaMaps,s.seaMap)?seaMaps[s.seaMap].size:0;
+  if(s.size!==expectedSize||typeof s.seaGrid!=='string'||s.seaGrid.length!==s.size**2||/[^lsdr]/.test(s.seaGrid))fail();
+ }
  if(s.story&&(!Object.hasOwn(stories,s.story.id)||!finite(s.story.x)||!finite(s.story.z)))fail();
  s.fleet??=[];
  if(!Array.isArray(s.fleet)||s.fleet.length>5000||s.fleet.length&&!s.seaMap)fail();
@@ -135,10 +139,28 @@ export function decode(raw){
  delete s.audioEvents;
  if(s.commander&&(!Array.isArray(s.commander)||s.commander.length>4||s.commander.some(k=>!['Stewardship','Scholarship','Field Medicine','Trailcraft'].includes(k))))fail();
  for(const k of ['bossUntil','nextBoss','lastDamageTime'])if(s[k]!=null&&!finite(s[k]))fail();
+ if(s.saga!=null){
+  const q=s.saga,validId=id=>Number.isInteger(id)&&id>0&&id<s.next;
+  const post=['Complete','Choice','Ended'].includes(q.phase);
+  const expectedShards=q.ending==='freedom'?0:s.era-1+Number(post);
+  if(s.mode!=='Campaign'||s.seaMap!==AETHELGARD_BASIN||!['Prepare','Battle','Shard','Complete','Choice','Ended'].includes(q.phase)
+   ||!finite(q.next)||q.next<0||![0,1,2].includes(q.waves)||!Array.isArray(q.raiders)||q.raiders.length>3||!q.raiders.every(validId)
+   ||!Array.isArray(q.shards)||q.shards.length!==expectedShards||q.shards.some((era,index)=>era!==index+1)
+   ||q.boss!=null&&!validId(q.boss)||q.blockade!=null&&(!Array.isArray(q.blockade)||q.blockade.length>2||!q.blockade.every(validId))
+   ||s.era>=3&&!Array.isArray(q.blockade)||q.phase==='Complete'&&s.era===5||['Choice','Ended'].includes(q.phase)&&s.era!==5
+   ||(q.phase==='Ended')!==Object.hasOwn(crownEndings,q.ending)||q.phase==='Ended'&&!s.victory
+   ||q.successor!=null&&!s.house?.nobles?.some(n=>n.id===q.successor&&n.parents?.length))fail();
+ }
+ for(const unit of s.units){
+  if(unit.crownAct==null)continue;
+  const act=crownActs[unit.crownAct-1];
+  if(!s.saga||!act||s.era!==unit.crownAct||unit.id!==s.saga.boss||unit.name!==act.boss||!unit.boss
+   ||unit.maxHP!==act.hp||![1,2,3].includes(unit.bossPhase))fail();
+ }
  if(old)s.veins=generateVeins(s);
  if(!Array.isArray(s.veins)||s.veins.length>s.size**2||s.veins.some(v=>!point(v)||!Number.isInteger(v.x)||!Number.isInteger(v.z)||!Object.hasOwn(minerals,v.metal)))fail();
  if(!s.veins.some(v=>v.metal==='Mg')){const used=new Set(s.veins.map(v=>v.x+','+v.z));for(const v of generateVeins(s))if(['C','Mg'].includes(v.metal)&&!used.has(v.x+','+v.z))s.veins.push(v);}
- if(s.camps!=null&&(!Array.isArray(s.camps)||s.camps.length>16||s.mode==='Campaign'&&s.camps.length||s.camps.some(c=>!point(c)||!neutralOwner(c.name)||!Number.isInteger(c.id)||!Array.isArray(c.ids))))fail();
+ if(s.camps!=null&&(!Array.isArray(s.camps)||s.camps.length>16||s.mode==='Campaign'&&!s.saga&&s.camps.length||s.camps.some(c=>!point(c)||!neutralOwner(c.name)||!Number.isInteger(c.id)||!Array.isArray(c.ids))))fail();
  if(s.veins.some(v=>v.remaining!=null&&(!finite(v.remaining)||v.remaining<0)))fail();
  if(s.branchUnlocks&&(!Array.isArray(s.branchUnlocks)||s.branchUnlocks.some(n=>!Object.hasOwn(catalog,n))))fail();
  if(s.spellStock&&(!Array.isArray(s.spellStock)||s.spellStock.length>8||s.spellStock.some(n=>!Object.hasOwn(spells,n))))fail();

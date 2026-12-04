@@ -98,4 +98,10 @@ python tests/realm-assets.py
 
 The stone and weathered metal surface maps use Poly Haven's CC0 textures. [Stone Wall](https://polyhaven.com/a/stone_wall), [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02), [Poly Haven asset license](https://polyhaven.com/license).
 
+## Campaign
+
+Start **The Shattered Crown of Aethelgard** from the War Camp. Press **Q** to review the current act, locate its objective, or choose the Crown’s fate after recovering the five shards. The Start Game menu also offers the classic Foothills campaign.
+
+Boss and Mythic Hero entrances play on the live battlefield. **Space** and **Esc** skip the sequence. Gameplay settings can skip previously seen sequences automatically. The campaign voice tracks can be regenerated locally with `scripts/generate_cutscene_voice.ps1` and Windows SAPI.
+
 The score starts after a pointer or keyboard gesture. Drop optional OGG or MP3 tracks into `public/assets/audio/` using the names `MENU`, `IDLE_EARLY`, `IDLE_LATE`, `COMBAT`, or `BOSS_WAVE`. The local server discovers those files automatically. Missing tracks use synthesis. The Music panel controls master, music and effects volume independently.

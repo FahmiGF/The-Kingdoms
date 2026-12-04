@@ -1,3 +1,5 @@
+export const AETHELGARD_BASIN = 'Aethelgard Basin';
+export const basinSize = 40;
 export const seaMaps={
  'Archipelago of Broken Crowns':{size:160,land:.20},
  'Shattered Atolls & Trade Straits':{size:180,land:.18},
@@ -6,6 +8,21 @@ export const seaMaps={
 export const CELL_SHALLOW_WATER='s',CELL_DEEP_OCEAN='d',CELL_LAND='l',CELL_REEF_BLOCKED='r';
 export const neighbors=(p)=>[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dz])=>({x:p.x+dx,z:p.z+dz}));
 export function generateSea(name){
+ if(name===AETHELGARD_BASIN){
+  const size=basinSize, terrain=[], water=[];
+  for(let z=0;z<size;z++)for(let x=0;x<size;x++){
+   const lake=((x-20)/6.5)**2+((z-23)/10.5)**2<1;
+   const wet=lake||x===0||z===0||x===size-1||z===size-1;
+   const roll=(x*31+z*47+x*z*7)%101;
+   terrain.push(wet?'water':x===12&&z===10?'stone':roll<16?'forest':roll<23?'stone':roll<26?'iron':'grass');
+   water.push(wet?'d':'l');
+  }
+  const layer=water.map((tile,i)=>tile==='d'&&neighbors({x:i%size,z:Math.floor(i/size)}).some(p=>p.x>=0&&p.x<size&&water[p.z*size+p.x]==='l')?'s':tile);
+  const homes=[{x:6,z:7},{x:30,z:8},{x:33,z:27},{x:27,z:34},{x:8,z:30},{x:7,z:15}];
+  const shelf=layer.flatMap((tile,i)=>tile==='s'&&i%size>10&&i%size<30&&i/size>10&&i/size<34?[{x:i%size,z:Math.floor(i/size)}]:[]);
+  const ports=homes.map((p,i)=>shelf.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[i%2]);
+  return {size,terrain,seaGrid:layer.join(''),homes,ports};
+ }
  const {size,land}=seaMaps[name],mid=size/2,homes=[];
  for(let i=0;i<6;i++){const angle=i*Math.PI/3+Math.PI;homes.push({x:Math.round(mid+size*.35*Math.cos(angle)),z:Math.round(mid+size*.35*Math.sin(angle))});}
  const ring=name.startsWith('The Abyssal'),straits=name.startsWith('Shattered');

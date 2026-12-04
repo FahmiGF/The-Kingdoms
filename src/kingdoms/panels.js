@@ -7,23 +7,41 @@ import {researchBlock,keystones} from './research.js';
 import {catalog,eras,techs,branches,factions,trips,relics,costText} from './catalog.js';
 import {chapters,techCost} from './sim.js';
 import {readSlot,decode} from './saves.js';
+import {crownActs,crownEndings,crownPrelude,crownTitle} from '../data/aethelgard.ts';
+import {crownEndingAvailable,crownObjective} from '../modes/campaign/CrownCampaign.ts';
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const btn=(a,label,v='',disabled=false,cls='')=>`<button class="${cls}" data-act="${a}" data-value="${esc(v)}" ${disabled?'disabled':''}>${esc(label)}</button>`;
 const options=(list,v)=>list.map(o=>`<option ${v===o?'selected':''}>${esc(o)}</option>`).join('');
 export const stats=d=>`${d.hp} HP · ${d.armor} armor · ${((d.attack||0)/(d.period||1)).toFixed(1)} DPS · ${eras[d.era-1]} · ${d.tech||'No prerequisite'}`;
+function crownQuests(s){
+ const act=crownActs[s.era-1],saga=s.saga;
+ if(saga.ending){
+  const ending=crownEndings[saga.ending];
+  return [ending.title,'<p>'+esc(ending.text)+'</p>'+btn('menu','Return to the War Camp')];
+ }
+ const choices=Object.entries(crownEndings).map(([key,ending])=>btn('crown-ending',ending.choice,key,!crownEndingAvailable(s,key)));
+ const decisions=saga.phase==='Choice'?'<p>Reforging requires at least 80 Reliability and two allies. Claiming the throne requires an heir and either an active grievance against Vaelen or 12 enemy defeats.</p>'+choices.join(' '):'';
+ const negotiation=s.era===2&&saga.phase==='Battle'
+  ? btn('crown-investigate','Investigate the cult · 25 Gold')+btn('crown-redeem','Redeem Sylvanis')+btn('diplomacy','Open diplomacy')
+  : '';
+ return [act.title,'<p>'+esc(act.story)+'</p><p><b>'+esc(crownObjective(s))+'</b></p>'
+  +'<p>'+saga.shards.length+' / 5 Aether Shards</p>'
+  +(saga.phase==='Complete'?btn('advance','Continue to '+crownActs[s.era].title):'')
+  +decisions+negotiation+btn('mission-pan','Locate '+act.site)];
+}
 const field=(id,label,list,v)=>`<label>${label}<select id="${id}">${options(list,v)}</select></label>`;
 export function content(id,s,recent){
  switch(id){
- case 'start':return ['Choose your realm',`<h3>Campaign Mode</h3><p>Guide the Goblin Horde from its first Den to the Aether Citadel. Complete each era’s keystones at the Town Hall.</p>${btn('campaign','Begin campaign','','','primary')}<h3>Sandbox Mode</h3><div class="options">${field('sea-map','World map',['Land valley',...Object.keys(seaMaps)],'Land valley')}${field('faction','Faction',Object.keys(factions),'Humans')}${field('era','Starting era',eras,eras[0])}${field('size','Map size',[22,30,40],30)}${field('neutral-density','Neutral factions',['Low','Standard','Dense','Off'],'Standard')}${field('opponents','AI opponents',[0,1,2,3,4,5],1)}${field('free','Construction',['Free build','Paid construction'],'Free build')}</div>${btn('sandbox','Launch sandbox')}<h3>Survival</h3>${btn('endless','Endless Mode')} ${btn('waves','Wave Defense Mode')}`];
+ case 'start':return ['Choose your realm',`<h3>${crownTitle}</h3><p>Lead your Noble House through five acts and decide the fate of the Aether Crown.</p>${btn('campaign','Begin campaign','','','primary')} ${btn('foothills','Classic Foothills campaign')}<h3>Sandbox Mode</h3><div class="options">${field('sea-map','World map',['Land valley',...Object.keys(seaMaps)],'Land valley')}${field('faction','Faction',Object.keys(factions),'Humans')}${field('era','Starting era',eras,eras[0])}${field('size','Map size',[22,30,40],30)}${field('neutral-density','Neutral factions',['Low','Standard','Dense','Off'],'Standard')}${field('opponents','AI opponents',[0,1,2,3,4,5],1)}${field('free','Construction',['Free build','Paid construction'],'Free build')}</div>${btn('sandbox','Launch sandbox')}<h3>Survival</h3>${btn('endless','Endless Mode')} ${btn('waves','Wave Defense Mode')}`];
  case 'credits':return ['Credits','<h3>Design and engineering</h3><p>The Kingdoms masterplan and Goblin Den browser sandbox. Built with JavaScript and Three.js r128 (MIT).</p><h3>Art and audio</h3><p>The valley uses procedural 3D assets. Units, heroes and cultural buildings use Blender-authored GLB models. The adaptive score uses Web Audio synthesis with support for recorded tracks. The original Goblin Den sandbox uses synthesized Web Audio.</p><h3>Design references</h3><p>Culture and research affinities inform the faction design. <a href="https://www.paradoxinteractive.com/games/age-of-wonders-4/news/age-of-wonders-4-dev-diary-1" target="_blank" rel="noopener">Age of Wonders 4 developer diary</a> · <a href="https://cdn.akamai.steamstatic.com/steam/apps/289130/manuals/User%27sManual.pdf" target="_blank" rel="noopener">Endless Legend manual</a></p><h3>Repository</h3><p>FahmiGF/The-Kingdoms · local prototype</p>'];
- case 'map':return ['Campaign map',chapters.map(([n,goal],i)=>`<div class="row"><b>${i+1}. ${esc(n)}</b>${esc(goal)}</div>`).join('')+btn('campaign','Start campaign')];
+ case 'map':return [crownTitle,'<p>'+esc(crownPrelude)+'</p>'+crownActs.map((act,i)=>`<div class="row"><b>Act ${i+1} · ${esc(act.title)}</b>${esc(act.story)}</div>`).join('')+btn('campaign','Start campaign')];
  case 'realm-map':return ['Realm',btn('roads','Build roads')+btn('borders','Show / hide borders')+btn('center','Center on Town Hall')+btn('trips','Traveler expeditions')];
  case 'inbox':return ['Diplomacy & trade inbox',(s.tribute?btn('tribute','Pay tribute · 25 Gold'):'')+s.history.map(n=>'<p>'+esc(n)+'</p>').join('')+btn('diplomacy','Open diplomacy')];
  case 'factions':return ['Faction showcase',Object.entries(factions).map(([n,f])=>`<div class="tile"><h3>${n}</h3><p>${f[0]} · ${f[2]}</p></div>`).join('')];
  case 'multi':return ['Multiplayer lobby','<p>Local lobby · open this hub in another tab on the same browser to join.</p><div id="members"></div>'+btn('ready','Toggle ready')];
  case 'settings':return ['Settings',btn('audio','Music and sound')+btn('speed','Change game speed')];
  case 'pause':return ['Menu',btn('close','Resume')+btn('wiki','Official Fandom')+btn('index','Index / Collection')+btn('saves','Save / Load')+btn('settings','Settings')+btn('speed','Change game speed')+btn('menu','Return to intermission')];
- case 'quests':return ['Quests',s.mode==='Campaign'?`<h3>${chapters[s.era-1][0]}</h3><p>${chapters[s.era-1][1]}</p>`:'<p>Sandbox · advance the Town Hall and complete the Aether Citadel.</p>'];
+ case 'quests':return s.saga?crownQuests(s):['Quests',s.mode==='Campaign'?`<h3>${chapters[s.era-1][0]}</h3><p>${chapters[s.era-1][1]}</p>`:'<p>Sandbox · advance the Town Hall and complete the Aether Citadel.</p>'];
  case 'commander':return ['Commander skill tree',`<p>${Math.max(0,s.era-1-(s.commander||[]).length)} points · Earn one point per era advancement.</p>`+['Stewardship','Scholarship','Field Medicine','Trailcraft'].map((n,i)=>btn('talent',n+' · '+['+10% Farm output','+10% research','Heal idle units','+10% movement'][i],n,(s.commander||[]).includes(n)||(s.commander||[]).length>=s.era-1)).join(' ')];
  case 'audio':return ['Music and sound',['master','music','sfx','ambient','ui','voice'].map(k=>`<label>${k.toUpperCase()}<input type="range" data-mix="${k}" min="0" max="1" step=".01"></label>`).join('')+btn('mute','Toggle mute')];
  case 'wiki':

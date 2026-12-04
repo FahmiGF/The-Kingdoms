@@ -59,7 +59,10 @@ function assault(s,spawn,n,owner,bossName=null){
   const coast=water.filter(p=>distance(p,dock)<5).sort((a,b)=>distance(a,dock)-distance(b,dock));
   for(let i=0;i<Math.min(2+n,28)&&approaches.length;i++){
    const u=commission(s,n%5===0&&i===0?'Battleship':n>6?'Iron Plated War Ship':'Wooden Plated Copper Boat',owner,approaches[(i*17+n)%approaches.length]);
-   if(u){u.waveUnit=true;u.hp*=1+n*.04;u.route=coast.length?seaPath(s,u,coast[0])||[]:[];}
+   if(u){
+    u.waveUnit=true;u.hp*=1+n*.04;u.route=coast.length?seaPath(s,u,coast[0])||[]:[];
+    if(i===0&&bossName){Object.assign(u,{boss:true,title:'Abyssal Flagship',hp:u.hp*2.5});s.bossUntil=s.time+180;}
+   }
   }return;
  }
  const mid=s.size>>1,gates=[[mid,2],[s.size-3,mid],[mid,s.size-3],[2,mid]];

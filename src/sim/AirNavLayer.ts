@@ -15,6 +15,14 @@ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const fixed=u=>['plane','jet'].includes(airUnits[u.name].frame);
 const alive=u=>u.hp>0&&!(u.ready>0);
 const isAir=u=>Object.hasOwn(airUnits,u.name);
+export function commissionAircraft(s, name, owner, position){
+ const d=airUnits[name];
+ const y=d.frame==='bird'?5.2:d.frame==='jet'?8:6.4;
+ const u={id:s.next++,name,owner,x:position.x,z:position.z,y,heading:0,bank:0,hp:d.hp,cool:0,goal:null,station:{x:position.x,z:position.z},passengers:[]};
+ s.air.push(u);
+ if(owner===s.faction&&!s.seen.includes(name))s.seen.push(name);
+ return u;
+}
 export function airVisible(s,u,observer){
  if(observer===s.faction&&s.tech.includes('Global Radar Telemetry'))return true;
  if(u.owner===observer||!isAir(u)||observer===s.faction&&s.reconUntil>s.time)return true;
@@ -38,9 +46,7 @@ export function recruitAir(s,name,base,owner=s.faction){
   for(const [k,n] of Object.entries<number>(cost))s.stock[k]-=n;
   if(hides)s.leather-=5;
  }
- const altitude=d.frame==='bird'?5.2:d.frame==='jet'?8:6.4;
- const u={id:s.next++,name,owner,x:base.x,z:base.z,y:altitude,heading:0,bank:0,hp:d.hp,cool:0,goal:null,station:{x:base.x,z:base.z},passengers:[]};
- s.air.push(u);if(owner===s.faction&&!s.seen.includes(name))s.seen.push(name);return name+' launched';
+ commissionAircraft(s,name,owner,base);return name+' launched';
 }
 export function flyTo(s,u,x,z){
  if(!u||u.owner!==s.faction||!Number.isFinite(x)||!Number.isFinite(z)||x<0||z<0||x>=s.size||z>=s.size)return 'Select a friendly aircraft and a map tile';

@@ -6,7 +6,7 @@ import {navigable,seaPath,sail} from './SeaNavGrid.ts';
 import {cue} from './events.ts';
 export function seedCamps(s,density,spawn){
  s.camps=[];
- if(!['Sandbox','Endless','Wave Defense'].includes(s.mode)||density==='Off')return;
+ if(!s.saga&&!['Sandbox','Endless','Wave Defense'].includes(s.mode)||density==='Off')return;
  const home=s.buildings.find(b=>b.id===s.primaryHall);
  const possible=clans.filter(c=>s.seaMap||c[0]!==clans[4][0]);
  const limit=density==='Low'?1:density==='Dense'?possible.length*2:possible.length;

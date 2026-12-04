@@ -20,6 +20,7 @@ const contentTypes = {
   '.wasm':'application/wasm',
   '.glb':'model/gltf-binary',
   '.ogg':'audio/ogg',
+  '.wav':'audio/wav',
   '.mp3':'audio/mpeg',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',

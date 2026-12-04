@@ -8,7 +8,7 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto('http://127.0.0.1:5173/')
     page.locator('[data-act=start]').click()
-    page.locator('[data-act=campaign]').click()
+    page.locator('[data-act=foothills]').click()
     page.wait_for_selector('#mission:text("Fortify")')
     # Project a free tile and read balances from the live scene. All orders use the HUD.
     page.evaluate("""async()=>{const {Valley}=await import('/src/kingdoms/valley.js');const original=Valley.prototype.render;

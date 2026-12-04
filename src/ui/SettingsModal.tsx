@@ -1,7 +1,7 @@
 const levels=['Low','Medium','High','Ultra'];
 const groups: [string,[string,string,string[]|boolean|number,number?][]][]=[
  ['Gameplay & Advisor',[
- ['autosave','Periodic auto-save',['2m','1m','5m','Off']],['commanderVoice','Commander voice over',true],['advisor','Advisor hints',true],['advisorMode','Advisor mode',['Full Tutorial','Contextual Hints Only','Disabled']],['frequency','Random events',['Standard','Rare','Chaotic','Off']],['autoPause','Auto-pause on event',true]]],
+ ['autosave','Periodic auto-save',['2m','1m','5m','Off']],['commanderVoice','Commander voice over',true],['skipSeenCutscenes','Auto-skip previously seen cutscenes',false],['advisor','Advisor hints',true],['advisorMode','Advisor mode',['Full Tutorial','Contextual Hints Only','Disabled']],['frequency','Random events',['Standard','Rare','Chaotic','Off']],['autoPause','Auto-pause on event',true]]],
  ['Display & Performance',[
  ['resolution','Render resolution',['Native (100%)','1920×1080','1600×900','1280×720','75% Scale']],['upscale','UI upscaling',false],['windowMode','Window mode',['Windowed','Borderless','Full Screen']],['performance','Performance impact',2,3],['memory','Memory impact',2,3]]],
  ['Advanced Graphics',[

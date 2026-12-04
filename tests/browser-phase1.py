@@ -60,6 +60,9 @@ with sync_playwright() as pw:
     }""")
     page.locator('#import-file').set_input_files({'name':'controls.json','mimeType':'application/json','buffer':json.dumps(save).encode()})
     page.wait_for_function("testView.state.mode==='Sandbox'")
+    page.locator('.battle-cutscene').wait_for(state='visible')
+    page.keyboard.press('Escape')
+    page.locator('.battle-cutscene').wait_for(state='hidden')
     def select_unit(name):
         point=page.evaluate("""name=>{
           const v=testView,u=v.state.units.findLast(u=>u.name===name);

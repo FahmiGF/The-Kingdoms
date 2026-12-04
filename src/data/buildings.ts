@@ -4,6 +4,7 @@ import {rangedCorps} from './units.ts';
 import {industry,guardians} from './frontier.ts';
 import {commandUnits,commandBuildings,generals} from './command.ts';
 import {leaders as champions} from './heroes.ts';
+import {crownActs} from './aethelgard.ts';
 export const eras = ['Tribal Age','Classical Age','Medieval Age','Renaissance Age','Modern Era'];
 export {branches,techs} from './technologies.ts';
 export {factions} from './factions.ts';
@@ -12,6 +13,11 @@ import {mines} from './resources.ts';
 export const goods={C:'Coal',Mg:'Magnetite',Cu:'Copper',Bz:'Bronze',Al:'Aluminium',T:'Timber',S:'Stone',F:'Food',G:'Gold',I:'Iron',A:'Aether'};
 import {ships,harbors} from './ships.ts';
 export const catalog={...foodBuildings,...decorations,'Basic Worker':basicWorker,...commandUnits,...commandBuildings,...airUnits,...airFacilities,...mines,...industry,...guardians,...ships,...harbors};
+for(const [index,act] of crownActs.entries()){
+ catalog[act.boss]={name:act.boss, model:act.boss.replace(',',''), kind:'unit', category:'Campaign',
+  era:index+1, cost:{}, hp:act.hp, armor:act.armor, attack:act.attack, speed:act.speed,
+  range:index===1?4.5:1.55, period:1.55, seconds:0, campaignOnly:true};
+}
 function building(name,kind,era,cost,hp,armor,tech='',seconds=10,attack=0,range=0,period=1){
  catalog[name]={name,kind,era,cost,hp,armor,tech,seconds,attack,range,period,category:kind==='wall'||kind==='gate'?'Fortifications':attack?'Siege':'Structures'};
 }

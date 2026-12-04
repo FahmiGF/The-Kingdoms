@@ -1,4 +1,7 @@
 import {artSound} from '../data/ArtDef.ts';
+import {crownActs} from '../data/aethelgard.ts';
+import {chooseCrownEnding,crownObjective,investigateSylvanis,redeemSylvanis} from '../modes/campaign/CrownCampaign.ts';
+import {CutsceneDirector} from '../render/CutsceneDirector.ts';
 import {spy,negotiate,minorDeal,court,ruler} from '../sim/DiplomacyEngine.ts';
 import {skillsPanel,dynastyPanel} from '../ui/SkillTreeModal.tsx';
 import {learned,learn as learnHouseSkill,bindSkill,castBound,marry,heir,appoint} from '../sim/DynastySystem.ts';
@@ -80,6 +83,9 @@ for(let z=11;z<18;z++)for(const x of [9,20])place(demo,'Stone Wall',x,z);
 for(const [n,x,z] of [['Stone Gate',14,18],['Stone Gate',14,10],['Castle Keep',15,13],['Library',12,13],['Great Library',17,13],['Market',16,15],['Farm',12,15],['Stone Bastion Tower',9,9],['Stone Bastion Tower',20,19]])place(demo,n,x,z);
 $('call-ins').insertAdjacentHTML('beforeend',Object.entries(callIns).map(([key,d])=>btn('field-command',d.label+' · '+d.cost+' CP',key)).join(''));
 const valley=new Valley($('valley'),clickMap);
+const cutscenes=new CutsceneDirector(document.body,prefs,audio);
+valley.cutscenes=cutscenes;
+let sagaAnnouncement='';
 valley.configure(prefs);
 document.body.dataset.animation=prefs.animation;
 document.body.classList.toggle('upscale',prefs.upscale);
@@ -151,10 +157,10 @@ function center(quest=false){
  const target=site||own.find(b=>b.name==='Town Hall');
  if(target)valley.focus={x:target.x,z:target.z};
 }
-function menu(){resetVoice();if(playing){recordSurvival();save();}playing=false;router.home();close();document.body.classList.remove('playing');$('home').hidden=false;$('play').hidden=true;$('esc').hidden=true;$('status').textContent='War Camp';$('home-actions').innerHTML=btn('start','Start Game')+btn('map','Start Campaign')+btn('multi','Multiplayer')+btn('factions','Faction')+btn('continue','Continue','',!recent())+btn('saves','Load File')+btn('index','Index / Collection')+btn('credits','Credits');}
+function menu(){cutscenes.reset();resetVoice();if(playing){recordSurvival();save();}playing=false;router.home();close();document.body.classList.remove('playing');$('home').hidden=false;$('play').hidden=true;$('esc').hidden=true;$('status').textContent='War Camp';$('home-actions').innerHTML=btn('start','Start Game')+btn('map','Start Campaign')+btn('multi','Multiplayer')+btn('factions','Faction')+btn('continue','Continue','',!recent())+btn('saves','Load File')+btn('index','Index / Collection')+btn('credits','Credits');}
 let pendingCallIn=null;
-function begin(state){pendingCallIn=null;skillFocus=chosenSkill=null;spellUI.reset();controls.reset();resetVoice();restartState=state.time===0&&!state.defeated&&state.buildings.some(b=>b.id===state.primaryHall)?JSON.stringify(state):null;elapsedSave=0;milestone='';audio.nextAmbient=0;currentTip=null;$('advisor').innerHTML='';state.eventFrequency=prefs.frequency;tradeTab=0;pinned=false;s=state;playing=true;router.play(s.mode);drawer='';$('drawer').hidden=true;selected=null;tool='';cat='All';speed=1;$('search').value='';hint='Select a card to build, or select a unit and click its destination.';close();document.body.classList.add('playing');$('home').hidden=true;$('play').hidden=false;$('esc').hidden=false;auto=0;save();palette();hud();if(state.mode==='Campaign')voice('brief',prefs,audio);}
-function hud(){if(!s)return;document.body.dataset.leader=s.lead||'Admiral Yi Sun-sin';controls.refresh();$('mission').textContent=s.era===3&&s.escortMission?'Supply caravan · '+Math.round(s.escortMission.progress*100)+'% · '+Math.ceil(s.units.find(u=>u.id===s.escortMission.id)?.hp||0)+' HP':missionText(s);$('status').textContent=(s.mode==='Campaign'?chapters[s.era-1][0]:s.mode)+' · '+eras[s.era-1];const o=[...s.air,...(s.fleet||[]),...s.units,...s.buildings].find(v=>v.id===selected);
+function begin(state){cutscenes.reset(state);sagaAnnouncement='';pendingCallIn=null;skillFocus=chosenSkill=null;spellUI.reset();controls.reset();resetVoice();restartState=state.time===0&&!state.defeated&&state.buildings.some(b=>b.id===state.primaryHall)?JSON.stringify(state):null;elapsedSave=0;milestone='';audio.nextAmbient=0;currentTip=null;$('advisor').innerHTML='';state.eventFrequency=prefs.frequency;tradeTab=0;pinned=false;s=state;playing=true;router.play(s.mode);drawer='';$('drawer').hidden=true;selected=null;tool='';cat='All';speed=1;$('search').value='';hint='Select a card to build, or select a unit and click its destination.';close();document.body.classList.add('playing');$('home').hidden=true;$('play').hidden=false;$('esc').hidden=false;auto=0;save();palette();hud();if(state.mode==='Campaign')voice('brief',prefs,audio);}
+function hud(){if(!s)return;document.body.dataset.leader=s.lead||'Admiral Yi Sun-sin';controls.refresh();$('mission').textContent=s.saga?crownObjective(s):s.era===3&&s.escortMission?'Supply caravan · '+Math.round(s.escortMission.progress*100)+'% · '+Math.ceil(s.units.find(u=>u.id===s.escortMission.id)?.hp||0)+' HP':missionText(s);$('status').textContent=(s.saga?crownActs[s.era-1].title:s.mode==='Campaign'?chapters[s.era-1][0]:s.mode)+' · '+eras[s.era-1];const o=[...s.air,...(s.fleet||[]),...s.units,...s.buildings].find(v=>v.id===selected);
  const info=s.victory?'Civilization victory · Aether Citadel complete':s.defeated?'Kingdom defeated · open the menu to load or start again':s.hallLost?'Rebuild the Town Hall within '+Math.ceil(60-s.hallLost)+'s':o?o.name+' · '+Math.ceil(o.hp)+' HP · '+(o.order||(airUnits[o.name]?o.y.toFixed(1)+' tiles altitude':'')|| (o.ready>0?Math.ceil(o.ready)+'s remaining':'Complete'))+(o.owner===s.faction&&o.ready===0&&(catalog[o.name].culture||o.name==='Town Hall')?' · '+researchOutput(s,o).toFixed(2)+' RP/s before kingdom modifiers · '+(catalog[o.name].culture||0)+' Culture/s':''):hint;
  $('command-points').textContent=(s.cp||0)+' CP';
  for(const button of $('call-ins').querySelectorAll('[data-act=field-command]'))button.disabled=(s.cp||0)<callIns[button.dataset.value].cost;
@@ -200,7 +206,7 @@ function hud(){if(!s)return;document.body.dataset.leader=s.lead||'Admiral Yi Sun
  worldPills(s,valley,$('jobs'),btn);
  $('army-content').innerHTML=Object.entries(formations).map(([n,f])=>btn('formation',(n==='Square'?'Phalanx / Square':n)+' · '+f.key,n,!o||o.owner!==s.faction||catalog[o.name].kind!=='unit'||!!f.tech&&!s.tech.includes(f.tech))).join('');
  const timer=(text,f)=>`<span class="timer"><i style="--progress:${Math.max(0,Math.min(1,f))*360}deg"></i>${esc(text)}</span>`;
- let timers=s.trips.map(t=>timer('Expedition · '+Math.max(0,Math.ceil(t.end-s.time))+'s',1-(t.end-s.time)/[30,60,120][t.i])).join('')+s.projects.map(p=>timer(p.name+' · '+Math.ceil(p.remaining)+' RP',1-p.remaining/p.cost)).join('')+(s.mode==='Campaign'?timer('Boss wave · '+Math.ceil((s.nextBoss??240)-s.time)+'s',1-((s.nextBoss??240)-s.time)/240):'');
+ let timers=s.trips.map(t=>timer('Expedition · '+Math.max(0,Math.ceil(t.end-s.time))+'s',1-(t.end-s.time)/[30,60,120][t.i])).join('')+s.projects.map(p=>timer(p.name+' · '+Math.ceil(p.remaining)+' RP',1-p.remaining/p.cost)).join('')+(s.mode==='Campaign'&&!s.saga?timer('Boss wave · '+Math.ceil((s.nextBoss??240)-s.time)+'s',1-((s.nextBoss??240)-s.time)/240):'');
  timers+=(s.wave?timer('Wave '+(s.wave.number+(s.wave.phase==='Prep'?1:0))+' · '+s.wave.phase+(s.wave.phase==='Prep'?' '+Math.max(0,Math.ceil(s.wave.until-s.time))+'s':''),s.wave.phase==='Prep'?1-(s.wave.until-s.time)/45:1):'')+btn('quest-pan',pinned||!trading(s)?'Build a Trading Outpost · '+(trading(s)?1:0)+'/1 →':s.wave?'Survive wave '+Math.max(1,s.wave.number)+(s.wave.number%5===0&&s.wave.number?' boss':'')+' →':'Town Hall →');
  if($('timers').dataset.content!==timers){$('timers').innerHTML=timers;$('timers').dataset.content=timers;}
  $('story-badge').hidden=!s.story;
@@ -232,6 +238,7 @@ $('body').addEventListener('drop',e=>{
  chosenSkill=e.dataTransfer.getData('text/plain');action('bind-skill',b.dataset.value);
 });
 function action(a,v){
+ if(cutscenes.active)return;
  if(a==='spy'||a==='royal-deal'||a==='minor-deal'||a==='reparations'){
   let message;
   if(a==='spy')message=spy(s,v);
@@ -275,7 +282,20 @@ function action(a,v){
  if(a==='cmd-view'||a==='cmd-filter'){if(a==='train-class'){const base=s.buildings.find(b=>b.id===selected&&b.owner===s.faction&&!b.ready);if(!base||!catalog[v]?.trainers?.includes(base.name))return;let msg='Clear an adjacent training tile';for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1]]){msg=place(s,v,base.x+dx,base.z+dz);if(msg!=='Choose an empty tile')break;}notify(msg);hud();return;}
  if(a==='cmd-view')commandView.name=v;else commandView.group=v;panel('commander');return;}
  if(a==='cmd-select'){notify(chooseLeader(s,v,spawn,newHeroProgress));panel('commander');save();hud();return;}
- if(a==='mission-pan'){const boss=s.units.find(u=>u.id===s.mission?.boss||u.missionWagon);if(boss)valley.panTarget={x:boss.x,z:boss.z};return;}if(a==='ore-icons'){toggleMinerals();return;}if(a==='tree-layout'){treeView.layout=v;panel('tech');return;}if(a==='tree-node'){treeView.node=v;panel('tech');return;}if(a==='tree-build'){close();if(!catalog[v]||!available(s,catalog[v])){notify('Requires the parent building, era and technology shown in the tree');return;}action('tool',v);return;}
+ if(a==='mission-pan'){
+  if(s.saga){
+   const target=s.units.find(u=>u.id===s.saga.boss)||crownActs[s.era-1];
+   valley.panTarget={x:target.x,z:target.z};
+   if(section==='quests')close();
+  }else{
+   const boss=s.units.find(u=>u.id===s.mission?.boss||u.missionWagon);
+   if(boss)valley.panTarget={x:boss.x,z:boss.z};
+  }
+  return;
+ }
+ if(a==='crown-investigate'||a==='crown-redeem'){notify(a==='crown-investigate'?investigateSylvanis(s):redeemSylvanis(s));autosave();hud();return;}
+ if(a==='crown-ending'){if(chooseCrownEnding(s,v)){panel('quests');autosave();hud();audio.cue('victory');}return;}
+ if(a==='ore-icons'){toggleMinerals();return;}if(a==='tree-layout'){treeView.layout=v;panel('tech');return;}if(a==='tree-node'){treeView.node=v;panel('tech');return;}if(a==='tree-build'){close();if(!catalog[v]||!available(s,catalog[v])){notify('Requires the parent building, era and technology shown in the tree');return;}action('tool',v);return;}
  if(a==='tech-domain'){treeView.domain=v;panel('tech');return;}
  if(a.startsWith('dip-')){
   if(a==='dip-family'){dipView.family=v;dipView.unknown=false;dipView.negotiating=false;}
@@ -311,7 +331,8 @@ function action(a,v){
  let msg;
  switch(a){
  case 'menu':menu();return;case 'continue':{const g=recent();if(g)begin(g);return;}
- case 'close':close();return;case 'campaign':begin(newGame());return;
+ case 'close':close();return;case 'campaign':begin(newGame({campaign:'aethelgard'}));return;
+ case 'foothills':begin(newGame());return;
  case 'sandbox':begin(newGame({mode:'Sandbox',neutralDensity:$('neutral-density').value,seaMap:$('sea-map').value,faction:$('faction').value,era:eras.indexOf($('era').value)+1,size:+$('size').value,opponents:+$('opponents').value,free:$('free').value==='Free build'}));return;
  case 'store':if(save(v)){panel('saves');notify('Slot '+v+' saved');}return;
  case 'load':try{begin(decode(readSlot(v)));}catch(e){notify(e.message);}return;
@@ -322,7 +343,7 @@ function action(a,v){
  case 'evolve':msg=evolve(s,selected,v);break;
  case 'service':msg=serviceBuilding(s,selected,v);break;
  case 'cancel-research':msg=cancelResearch(s,v);break;
- case 'research':msg=research(s,v);break;case 'advance':msg=nextEra(s);break;case 'scholar':msg=scholar(s);break;
+ case 'research':msg=research(s,v);break;case 'advance':{const previous=s.era;msg=nextEra(s);if(s.saga&&s.era!==previous){close();autosave();hud();}break;}case 'scholar':msg=scholar(s);break;
  case 'learn':case 'capstone':{const [id,name]=v.split('|');msg=(a==='learn'?learn:capstone)(s,+id,name);break;}
  case 'tribute':if(s.tribute&&s.stock.G>=25){s.stock.G-=25;s.tribute=false;s.relations['Draconic Order']=Math.min(100,s.relations['Draconic Order']+15);msg='Tribute accepted';}break;
  case 'skip':msg=skipPrep(s);break;
@@ -373,11 +394,26 @@ menu();function nextFrame(){
  if(prefs.vsync)requestAnimationFrame(frame);
  else setTimeout(()=>frame(performance.now()),prefs.fps==='Disabled'?4:Math.max(1,1000/parseInt(prefs.fps)-1));
 }
+function observeCutscenes(){
+ const previous=cutscenes.active;
+ cutscenes.observe(s,!['defeat','stage-win'].includes(section));
+ if(cutscenes.active&&!previous){valley.cancelPointer();if(section)close();}
+ return !!cutscenes.active;
+}
 function frame(now){if(prefs.fps!=='Disabled'&&now-last<1000/parseInt(prefs.fps)-1){nextFrame();return;}const dt=Math.min(.25,(now-(last||now))/1000);last=now;
+ if(playing){observeCutscenes();cutscenes.advance(dt);}
+ let cinematic=!!cutscenes.active;
  if(playing){if((s.defeated||s.stageVictory)&&!['defeat','stage-win'].includes(section)){const defeat=s.defeated;close();section=defeat?'defeat':'stage-win';$('title').textContent=defeat?(s.lossReason||'Your Town Hall has fallen — Defeat'):'Victory · Foothills secured';$('body').innerHTML='<p>'+Math.floor(s.time)+' seconds survived · '+(s.enemiesDefeated||0)+' enemies defeated · Era '+s.era+' · Waves '+(s.mission?.wave||s.wave?.number||0)+'</p>'+(defeat?btn('restart-match','Restart')+btn('latest-match','Latest save','',true):btn('stage-two','Continue to Stage 2'))+btn('menu','Return to menu');$('panel').showModal();audio.cue(defeat?'defeat':'victory');voice(defeat?'defeat':'victory',prefs,audio);if(defeat){latestSave=null;latest().then(entry=>{if(section==='defeat'&&entry){latestSave=entry;const b=document.querySelector('[data-act=latest-match]');b.disabled=false;b.textContent='Latest save · '+new Date(entry.time).toLocaleTimeString()+' · Era '+entry.state.era;}});}else autosave();}
- for(let left=s.stageVictory||s.defeated?0:section==='story'&&prefs.autoPause?0:dt*speed;left>1e-8;left-=.1)tick(s,Math.min(.1,left));auto+=dt;ui+=dt;if(!s.defeated&&!s.stageVictory){elapsedSave+=speed?dt:0;const stamp=[s.era,s.escortMission?.done,s.wave?.number,s.wave?.phase,s.mission?.phase,s.mission?.wave].join('/');if(stamp!==milestone||prefs.autosave!=='Off'&&elapsedSave>=60*parseInt(prefs.autosave)){milestone=stamp;elapsedSave=0;autosave();}}
+ for(let left=cinematic||s.stageVictory||s.defeated?0:section==='story'&&prefs.autoPause?0:dt*speed;left>1e-8;left-=.1){
+  tick(s,Math.min(.1,left));
+  if(observeCutscenes()){cinematic=true;break;}
+ }
+ auto+=dt;if(!cinematic)ui+=dt;if(!s.defeated&&!s.stageVictory){elapsedSave+=speed&&!cinematic?dt:0;const stamp=[s.era,s.escortMission?.done,s.wave?.number,s.wave?.phase,s.mission?.phase,s.mission?.wave,s.saga?.phase].join('/');if(stamp!==milestone||prefs.autosave!=='Off'&&elapsedSave>=60*parseInt(prefs.autosave)){milestone=stamp;elapsedSave=0;autosave();}}
+ if(!cinematic&&!section&&['Complete','Choice','Ended'].includes(s.saga?.phase)&&sagaAnnouncement!==s.era+'/'+s.saga.phase){
+  sagaAnnouncement=s.era+'/'+s.saga.phase;panel('quests');
+ }
  if(auto>5){const lead=s.units.find(u=>u.owner===s.faction&&u.name===s.lead&&u.hero);if(lead&&lead.hero.level>(Number(leaderRecord[s.lead])||0)){leaderRecord[s.lead]=lead.hero.level;localStorage.setItem('kingdoms.leaders',JSON.stringify(leaderRecord));}const gained=earned(s).filter(v=>!medals.includes(v));if(gained.length){medals.push(...gained);localStorage.setItem('kingdoms.medals',JSON.stringify(medals));}recordSurvival();auto=0;}if(ui>.7){if(s.story&&!s.story.deferred&&prefs.frequency!=='Off'&&!section)action('story');if(!['stage-win','defeat'].includes(section))refreshOpenPanel();if(s.wave?.phase==='Boon'&&!section)panel('events');if($('rail').dataset.techCount!==String(s.tech.length)){palette();$('rail').dataset.techCount=s.tech.length;}hud();if(section==='trips'){const t=document.createElement('template');t.innerHTML=content('trips',s)[1];const html=t.content.querySelector('#traveler-list').innerHTML;if($('traveler-list').innerHTML!==html)$('traveler-list').innerHTML=html;}if(section==='tech'){const signature=JSON.stringify([s.tech.length,s.projects.map(p=>[p.name,Math.ceil(p.remaining)])]);if(signature!==techSignature&&document.activeElement?.id!=='tech-search'){techSignature=signature;panel('tech');palette();}}if($('live-rp'))$('live-rp').textContent=Math.floor(s.rp)+' RP';ui=0;}}
- if(playing&&s.time>=(audio.nextAmbient||0)){audio.cue('ambient');audio.nextAmbient=s.time+4;}audio.era=s?.era||1;audio.setMusicState(musicFor(s,playing));
+ if(playing&&!cinematic&&s.time>=(audio.nextAmbient||0)){audio.cue('ambient');audio.nextAmbient=s.time+4;}audio.era=s?.era||1;audio.setMusicState(cinematic?'BOSS_WAVE':musicFor(s,playing));
  if(playing&&s.mission?.boss&&!s.generalAnnounced){s.generalAnnounced=true;voice('boss',prefs,audio);}if(playing&&s.escortMission&&!s.caravanAnnounced){s.caravanAnnounced=true;voice('caravan',prefs,audio);}if(playing&&s.combatAlert==='Town Hall under attack'&&s.time-s.lastDamageTime<.5)voice('siege',prefs,audio);
  if(playing&&s.audioEvents?.length){for(const cue of s.audioEvents.splice(0))typeof cue==='string'?audio.cue(cue):audio.weapon(cue.group,Math.hypot(cue.x-valley.focus.x,cue.z-valley.focus.z),(cue.x-valley.focus.x)/16);}
  spellUI.draw();valley.render(playing?s:demo,!playing,now,selected);

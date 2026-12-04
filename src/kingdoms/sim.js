@@ -15,6 +15,7 @@ import {neutralOwner,industry,branches as factoryBranches,supernatural} from '..
 import {guardianTick,seedCamps} from '../sim/NeutralFactionSystem.ts';
 import {escortMission} from '../modes/campaign/ObjectiveManager.ts';
 import {startFoothills,foothills} from '../modes/campaign/stage1.ts';
+import {advanceCrownAct,gateBossDamage,startCrownCampaign,tickCrownCampaign} from '../modes/campaign/CrownCampaign.ts';
 import {tacticalTick} from '../sim/TacticalOrders.ts';
 import {attackSound} from '../audio/CombatSound.ts';
 import {built,leads,techGroup,techDomain} from '../data/command.ts';
@@ -24,7 +25,7 @@ import {generateVeins} from '../sim/MapGenerator.ts';
 import {airTick,recruitAir} from '../sim/AirNavLayer.ts';
 import {hangars} from '../data/airUnits.ts';
 import {minerals} from '../data/resources.ts';
-import {generateSea,seaMaps,neighbors,seaCell} from '../sim/SeaNavGrid.ts';
+import {AETHELGARD_BASIN,generateSea,seaMaps,neighbors,seaCell} from '../sim/SeaNavGrid.ts';
 import {coastalSite,commission,navyTick,sinkShip} from '../sim/NavalSystem.ts';
 import {eventTick} from '../sim/RandomEventSystem.ts';
 import {roadPlan,finishRoads,roadBonus} from '../sim/RoadSystem.ts';
@@ -60,11 +61,13 @@ export function spawn(s,name,x,z,owner){
  const u={id:s.next++,name,x,z,owner,hp:catalog[name].hp,cool:0,route:[],version:s.navVersion,goal:null,breach:null,order:'Idle',slow:0};
  s.units.push(u);if(owner===s.faction)reveal(s,name);return u;
 }
-export function newGame({mode='Campaign',size=26,faction='Goblins',era=1,opponents=1,free=false,seaMap='',neutralDensity='Standard'}={}){
- if(mode==='Campaign'){era=1;faction='Goblins';free=false;opponents=1;}
+export function newGame({mode='Campaign',size=26,faction='Goblins',era=1,opponents=1,free=false,seaMap='',neutralDensity='Standard',campaign}={}){
+ const crown=mode==='Campaign'&&campaign==='aethelgard';
+ if(mode==='Campaign'){era=1;faction=crown?'Humans':'Goblins';free=false;opponents=crown?0:1;}
  if(mode==='Endless'){size=180;opponents=4;free=false;}
  if(mode==='Wave Defense'){size=36;opponents=0;free=false;}
- const ocean=mode!=='Campaign'&&Object.hasOwn(seaMaps,seaMap)?generateSea(seaMap):null;
+ if(crown)seaMap=AETHELGARD_BASIN;
+ const ocean=crown||mode!=='Campaign'&&Object.hasOwn(seaMaps,seaMap)?generateSea(seaMap):null;
  if(ocean)size=ocean.size;
  const s={roads:{},fleet:[],roadVersion:0,air:[],airShots:[],fireZones:[],format:'kingdoms.12',mode,size,era,faction,free,seed:mode==='Endless'?(Math.random()*4294967296)>>>0:28731,time:0,next:1,terrain:[],navgrid:{},navVersion:0,
  stock:{C:0,Mg:0,Cu:0,Bz:0,Al:0,T:130,S:90,F:120,G:95,I:0,A:0},rp:0,culture:0,fallenHeroes:[],heroQuests:[],squads:[],projects:[],translations:[],tech:techs.filter(t=>t.era<era&&!t.factory).map(t=>t.name),buildings:[],units:[],travelers:[],trips:[],relations:{},treaties:{},policies:{},seen:[faction],relics:[],history:[],news:'Open Technology to fund Writing & Scribing.',tax:'Normal',rations:'Normal',happiness:70,score:0,age:'Normal',ageLeft:0,pressure:0,victory:false,caravans:[],lastAuto:0};
@@ -76,11 +79,11 @@ export function newGame({mode='Campaign',size=26,faction='Goblins',era=1,opponen
   s.seaSites=[];if(seaMap==='Archipelago of Broken Crowns')for(const offset of [-12,12]){const x=(size>>1)+offset,z=(size>>1)+(offset<0?-4:5);s.seaSites.push({x,z,claimed:false});}}
  const hx=ocean?(mode==='Wave Defense'?size>>1:ocean.homes[0].x):mode==='Wave Defense'?size>>1:6;
  const hz=ocean?(mode==='Wave Defense'?size>>1:ocean.homes[0].z):mode==='Wave Defense'?size>>1:7;
- s.startOptions={mode,size,faction,era,opponents,free,seaMap,neutralDensity};
+ s.startOptions={mode,size,faction,era,opponents,free,seaMap,neutralDensity,...(crown?{campaign}:{})};
  s.primaryHall=structure(s,'Town Hall',hx,hz,faction).id;
  if(faction==='Goblins')structure(s,'Goblin Den',hx+2,hz,faction);
  const first=Object.values(catalog).find(d=>d.kind==='unit'&&d.owner===faction).name;
- spawn(s,first,hx,hz+1,faction);spawn(s,first,hx+1,hz+1,faction);
+ if(!crown){spawn(s,first,hx,hz+1,faction);spawn(s,first,hx+1,hz+1,faction);}
  const rivals=(mode==='Endless'?['Dwarves','Draconic Order','Steppe Nomads','Undead Legion','Elves','Humans']:Object.keys(factions)).filter(f=>f!==faction);
  for(let i=0;i<Math.min(5,opponents);i++){
   const [x,z]=ocean?[ocean.homes[i+1].x,ocean.homes[i+1].z]:[[size-6,size-6],[size-6,5],[5,size-6],[size>>1,size-5],[size-5,size>>1]][i],f=rivals[i];
@@ -94,13 +97,14 @@ export function newGame({mode='Campaign',size=26,faction='Goblins',era=1,opponen
   structure(s,'Castle Keep',size>>1,size>>1,rivals[0]);
   structure(s,'Arrow Tower',(size>>1)+2,size>>1,rivals[0]);
  }
- if(mode==='Campaign')startFoothills(s,spawn);
+ if(crown)startCrownCampaign(s,spawn,structure);
+ else if(mode==='Campaign')startFoothills(s,spawn);
  startSurvival(s,structure);
  s.veins=generateVeins(s);seedCamps(s,neutralDensity,spawn);seedFood(s);recon(s);
- if(ocean&&s.landmarks){const islands=s.terrain.map((t,i)=>t==='grass'?i:-1).filter(i=>i>=0);
+ if(ocean&&s.landmarks&&!crown){const islands=s.terrain.map((t,i)=>t==='grass'?i:-1).filter(i=>i>=0);
   s.landmarks.filter(p=>p.name==='Ancient ruins').forEach((p,i)=>{const cell=islands[(i*199)%islands.length];p.x=cell%size;p.z=Math.floor(cell/size);});}
 
- if(ocean&&mode!=='Wave Defense')s.news='Build a Tribal Landing on the shallow shelf beside your settlement.';
+ if(ocean&&mode!=='Wave Defense'&&!crown)s.news='Build a Tribal Landing on the shallow shelf beside your settlement.';
  for(const t of s.tech)reveal(s,t);
  return s;
 }
@@ -130,6 +134,7 @@ export function emergencyCharter(s){
 export {chapters} from '../data/campaignStages.ts';
 import {chapters} from '../data/campaignStages.ts';
 export function nextEra(s){
+ if(s.saga)return advanceCrownAct(s,spawn,structure);
  if(s.mode==='Campaign'&&!chapters[s.era-1][2](s))return chapters[s.era-1][1];
  if(!own(s,'hall').length||keystones(s)<3)return 'Complete three era keystones and maintain a Town Hall';
  if(s.era===5&&!own(s,'wonder').some(b=>b.name==='Aether Citadel'))return 'Complete the Aether Citadel';
@@ -141,7 +146,7 @@ export function nextEra(s){
  else {if(s.mode==='Campaign'&&!(s.era===1&&s.stageVictory))awardGear(s,2);s.era++;cue(s,'era');for(const u of s.units)if(u.hero)grantHeroXP(s,u,75);s.age=s.score>=12?'Golden':'Dark';s.ageLeft=90;s.charter=false;s.score=5;log(s,eras[s.era-1]+' · '+s.age+' Age');}
  return s.news;
 }
-export function available(s,d){return availableIndustry(s,d)&&(d.name!==hangars[4]||s.free||s.tech.includes('Bauxite Refining'))&&d.kind!=='air'&&d.kind!=='ship'&&(!d.naval||s.seaMap)&&!d.summoned&&!d.hero&&(!d.owner||d.owner===s.faction||s.mode==='Sandbox')&&d.era<=s.era&&(!d.tech||s.tech.includes(d.tech)||s.tech.includes(({'Wooden Road':'Wooden Roads','Stone Road':'Paved Roads','Wooden Watchtower':'Watchtower Engineering','Spike Moat':'Spike Moats','Sea Fortress':'Coastal Sea Fortress','Classical Falconry Hall':'Classical Falconry','Maritime Port':'Currency & Markets','Caravan Stables':'Merchant Logistics'})[d.name])||d.name==='Tribal Landing'&&s.tech.includes('Timbercraft')||d.name==='Trading Outpost'&&s.tech.includes('Primitive Barter')||s.free);}
+export function available(s,d){return !d.campaignOnly&&availableIndustry(s,d)&&(d.name!==hangars[4]||s.free||s.tech.includes('Bauxite Refining'))&&d.kind!=='air'&&d.kind!=='ship'&&(!d.naval||s.seaMap)&&!d.summoned&&!d.hero&&(!d.owner||d.owner===s.faction||s.mode==='Sandbox')&&d.era<=s.era&&(!d.tech||s.tech.includes(d.tech)||s.tech.includes(({'Wooden Road':'Wooden Roads','Stone Road':'Paved Roads','Wooden Watchtower':'Watchtower Engineering','Spike Moat':'Spike Moats','Sea Fortress':'Coastal Sea Fortress','Classical Falconry Hall':'Classical Falconry','Maritime Port':'Currency & Markets','Caravan Stables':'Merchant Logistics'})[d.name])||d.name==='Tribal Landing'&&s.tech.includes('Timbercraft')||d.name==='Trading Outpost'&&s.tech.includes('Primitive Barter')||s.free);}
 function nearCoast(s,p){return s.seaMap&&neighbors(p).some(n=>['s','d'].includes(seaCell(s,n.x,n.z)));}
 export function costFor(s,d,site){const cost={...d.cost};if(s.lead==='Shivaji Bhonsle'&&['Arrow Tower','Fortress'].includes(d.name)&&site&&nearCoast(s,site))cost.S=Math.ceil(cost.S*.8);if(d.name==='Anti-Air Gunner'&&s.era===5){delete cost.I;cost.Al=25;}
  if(d.name==='Caravan Stables'&&s.leather>=5)cost.G=Math.max(0,(cost.G||0)-5);
@@ -356,13 +361,19 @@ function hit(s,target,amount,source,magical=false){
  const armor=(uHold(target)?1.15:1)*(s.reconUntil>s.time&&target.owner!==s.faction?.75:1)*(target.standardUntil>s.time&&target.formation==='Shielded'?1.15:1)*(target.radianceUntil>s.time?1.35:1)*((gearStats(target).armor||0)+catalog[target.name].armor+(target.sam?5:0)+(target.name==='Gatotkaca'?8:0)+(target.owner==='Dwarves'&&catalog[target.name].range<2&&owned(s,'Runic Forge').length?3:0)+(target.name==='Arrow Tower'&&target.tier>1?6:0)+plate+attribute(target,'VIT')*.4)*(1-gearPenetration(source,target))*stance*(target.disruptedUntil>s.time?.8:1);
  s.lastDamageTime=s.time;s.combatAlert=target.name+' under attack';
  target.hitAt=s.time;target.lastHit=amount;if(amount>=25)source.heavyAt=s.time;source.strikeAt=s.time;source.strikeX=target.x;source.strikeZ=target.z;
- target.hp-=Math.max(1,amount*(unit&&target.owner==='Spirits'&&!magical?.75:1)-armor*(target.corrodedUntil>s.time?.5:1)*(source.name==='Crossbowman'?.5:1));
+ const damage=Math.max(1,amount*(unit&&target.owner==='Spirits'&&!magical?.75:1)-armor*(target.corrodedUntil>s.time?.5:1)*(source.name==='Crossbowman'?.5:1));
+ target.hp-=gateBossDamage(s,target,damage);
  if(source.owner==='Fairies'&&unit){target.slow=2;if(rnd(s)<.15)target.charmed=1.5;}
  if(source.owner==='Demons'&&target.name.startsWith('Wooden'))target.burn=4;
  target.lastHit=Math.max(0,initialHP-target.hp);if(target.lastHit>0)afterGearHit(s,target,source,hostile);if(s.wave&&['wall','gate'].includes(catalog[target.name].kind))s.wave.mitigated+=Math.min(amount,armor);
  if(target.hp<=0)defeat(s,target,source);
 }
 function defeat(s,target,source){
+ if(target.crownAct===5&&target.bossPhase<3){
+  target.hp=target.maxHP;
+  target.hp-=gateBossDamage(s,target,target.maxHP);
+  return;
+ }
  if(target.owner!==source.owner&&target.name==='Town Hall')grievance(s,target.owner,source.owner,24,'Citadel sacked');
  if(target.owner===s.faction&&source.owner!==s.faction&&/Envoy|Diplomat/.test(target.name)){
   const c=court(s);(c.hostages[source.owner]??=[]).push(target.name);
@@ -420,7 +431,8 @@ export function tick(s,dt){
  const previousCulture=s.culture;
  if(Math.floor(s.time+dt)!==Math.floor(s.time))checkEurekas(s);
  s.time+=dt;equipmentBurn(s,dt,defeat);spellTick(s,dt,hostile,defeat);industryTick(s,dt);guardianTick(s,dt,hit,spawn,grantHeroXP);supportTick(s,dt);diplomacyTick(s,dt);airTick(s,dt,hostile,defeat);eventTick(s);navyTick(s,dt,hostile,hit,spawn);finishRoads(s);updateTrade(s,dt);updateShots(s,hit);updateSurvival(s,spawn,grantHeroXP);
- if(s.mode==='Campaign'){
+ if(s.saga)tickCrownCampaign(s,spawn,hostile);
+ else if(s.mode==='Campaign'){
   foothills(s,spawn,hostile);escortMission(s,spawn,hostile);
   s.nextBoss??=240;
   if(!(s.mission&&s.era===1)&&s.time>=s.nextBoss){

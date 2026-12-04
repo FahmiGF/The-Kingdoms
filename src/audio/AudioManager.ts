@@ -123,6 +123,13 @@ export class AudioManager {
   if(group==='blade')this.tone(bus,t+.025,95,.1,amp,'sine',46);
  }
  cue(name){if(!this.ctx)return;if(name==='howl'){this.tone(this.sfx,this.ctx.currentTime,330,.65,.08,'triangle',600);return;}
+  if(name==='boss-stinger'){
+   const t=this.ctx.currentTime;
+   for(const [i,note] of [110,146.83,164.81,220].entries()){
+    this.tone(this.sfx,t+i*.085,note,.39,.17,'sawtooth',420);
+   }
+   this.percussion(this.sfx,t,.48,.2,160);return;
+  }
   if(['Meteor','meteorImpact','Thunderstorm','Whirlwind','Rage Buff','Acid Rain'].includes(name)){
    const t=this.ctx.currentTime,bus=this.sfx;
    if(name==='Rage Buff'){for(let i=0;i<4;i++)this.percussion(bus,t+i*.16,.18,.28,160);}
