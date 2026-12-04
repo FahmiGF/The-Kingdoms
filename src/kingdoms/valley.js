@@ -35,7 +35,7 @@ export class Valley{
   this.scene=new T.Scene();this.scene.background=new T.Color(0x7896a0);this.scene.fog=new T.FogExp2(0x64858a,.004);
   this.r=new T.WebGLRenderer({antialias:true});this.assets=new AssetManager();this.armyInstances=new ArmyInstances(this);this.rock=new T.IcosahedronGeometry(1,0);this.r.toneMapping=T.ACESFilmicToneMapping;this.r.outputEncoding=T.sRGBEncoding;this.r.toneMappingExposure=1.05;this.r.setPixelRatio(Math.min(devicePixelRatio,1.7));this.r.shadowMap.enabled=true;this.r.shadowMap.type=T.PCFSoftShadowMap;container.append(this.r.domElement);
   this.cam=new T.OrthographicCamera(-16,16,12,-12,.1,140);this.ray=new T.Raycaster();this.plane=new T.Plane(new T.Vector3(0,1,0),0);
-  this.skyReflection=valleyEnvironment(this.r);this.scene.environment=this.skyReflection.texture;
+  this.skyReflection=null;
   this.sun=new T.DirectionalLight(0xffe1ae,1.38);this.sun.position.set(-14,32,12);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);
   Object.assign(this.sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40});this.sun.shadow.bias=-.0006;
   this.scene.add(this.sun,new T.HemisphereLight(0xd6e6f2,0x525b38,.83));
@@ -76,6 +76,8 @@ export class Valley{
   mesh.instanceMatrix.needsUpdate=true;
  }
  configure(prefs){
+  if(prefs.lighting&&!this.skyReflection)this.skyReflection=valleyEnvironment(this.r);
+  this.scene.environment=prefs.lighting?this.skyReflection.texture:null;
   this.prefs={...prefs};this.reflectionTime=-Infinity;this.reflectMap??=new T.WebGLRenderTarget(256,144);this.screenPixels??={value:new T.Vector2()};this.display??=new SeaDisplay(this.r);this.display.configure(prefs);this.r.domElement.style.imageRendering=prefs.textures?'auto':'pixelated';this.r.shadowMap.enabled=prefs.shadows;
   const resolution=Math.min(+prefs.shadowSize,2**(10+prefs.memory));
   if(this.sun.shadow.mapSize.x!==resolution){this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.sun.shadow.mapSize.set(resolution,resolution);}

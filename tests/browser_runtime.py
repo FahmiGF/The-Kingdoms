@@ -15,6 +15,8 @@ def game_page(browser, width, height):
         page.add_init_script("""if (!localStorage.getItem('kingdoms.settings.8')) {
             localStorage.setItem('kingdoms.settings.8', JSON.stringify({
                 shadows:false, reflections:'Off', water:false, terrain:'Low',
+                lighting:false, aa:'Off', bloom:false, ao:false, geometry:false,
+                overlay:false, terrainTextures:false, shader:false, effects:'Low',
                 clutter:false, animation:'Low', fps:'30 FPS', resolution:'75% Scale'
             }));
         }""")

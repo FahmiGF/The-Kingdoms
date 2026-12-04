@@ -32,15 +32,21 @@ with sync_playwright() as pw:
     page.evaluate("""async()=>{
       const {CutsceneDirector}=await import('/src/render/CutsceneDirector.ts');
       const original=CutsceneDirector.prototype.advance;
-      CutsceneDirector.prototype.advance=function(dt){window.director=this;original.call(this,dt);};
+      CutsceneDirector.prototype.advance=function(dt){
+        window.director=this;
+        if(this.active && this.active.elapsed===0 && window.earlySkipBlocked===undefined){
+          window.dispatchEvent(new KeyboardEvent('keydown',{key:' ',code:'Space',cancelable:true}));
+          window.earlySkipBlocked=Boolean(this.active);
+        }
+        original.call(this,dt);
+      };
     }""")
     def load():
         page.locator('#import-file').set_input_files({'name':'siege.json','mimeType':'application/json','buffer':fixture})
     overlay=page.locator('.battle-cutscene')
     load()
     overlay.wait_for(state='visible')
-    page.keyboard.press('Space')
-    assert overlay.is_visible()
+    assert page.evaluate('window.earlySkipBlocked')
     page.wait_for_function('director.active?.elapsed >= 1.5')
     page.keyboard.press('Escape')
     overlay.wait_for(state='hidden')

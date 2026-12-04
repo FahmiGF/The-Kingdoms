@@ -6,7 +6,16 @@ with sync_playwright() as pw:
     browser=launch_browser(pw, ['--disable-background-timer-throttling','--disable-renderer-backgrounding'])
     pages=[game_page(browser, 1280, 800) for _ in range(2)]
     errors=[]
+    if os.getenv('KINGDOMS_SOFTWARE_WEBGL')=='1':
+        # Both WebGL clients share the runner's CPU. Present four frames per second
+        # while the server, command receipts and reconnect timer run at real time.
+        for page in pages:
+            page.add_init_script('''{
+                const raf=window.requestAnimationFrame.bind(window);
+                window.requestAnimationFrame=callback=>raf(now=>setTimeout(()=>callback(performance.now()),250));
+            }''')
     for page in pages:
+        page.bring_to_front()
         page.on('pageerror',lambda error: errors.append(str(error)))
         page.goto(os.getenv('KINGDOMS_URL','http://127.0.0.1:5173/'), wait_until='commit')
         if page is pages[0]:
@@ -17,15 +26,18 @@ with sync_playwright() as pw:
             page.keyboard.press('Escape')
         page.locator('[data-act=multi]').click()
     a,b=pages
+    a.bring_to_front()
     a.locator('[data-room=host]').click()
     a.wait_for_function("document.querySelector('[data-room-title]').textContent.length>6")
     code=a.locator('[data-room-title]').inner_text().split()[-1]
+    b.bring_to_front()
     b.locator('[data-room-code]').fill(code)
     b.locator('[data-room=join]').click()
     b.wait_for_function("document.querySelector('[data-room-seats]').textContent.includes('♘')")
     for page in pages: page.locator('[data-room=ready]').click()
     a.locator('[data-room=start]').click()
     for page in pages:page.locator('.arena-hud').wait_for(state='visible')
+    b.bring_to_front()
     b.locator('[data-net=unit]').select_option('Crossbowman')
     b.locator('[data-net=train]').click()
     b.wait_for_function("document.querySelector('[data-net=feedback]').textContent.includes('Research')")
