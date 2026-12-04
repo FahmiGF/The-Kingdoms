@@ -10,6 +10,8 @@ import {minerals} from '../data/resources.ts';
 import {generateVeins} from '../sim/MapGenerator.ts';
 import {ships} from '../data/ships.ts';
 import {AETHELGARD_BASIN,basinSize,seaMaps} from '../sim/SeaNavGrid.ts';
+import {stages} from '../modes/campaign/stages.ts';
+import {bosses} from '../data/bosses.ts';
 import {crownActs,crownEndings} from '../data/aethelgard.ts';
 import {weatherModes} from '../sim/WeatherSystem.ts';
 import {CUSTOM_SEA,readScenario,scenarioModes} from '../modes/Scenario.ts';
@@ -157,6 +159,14 @@ export function decode(raw){
   const t=u.tactic;
   if(!point(t.tile)||!Number.isInteger(t.tile.x)||!Number.isInteger(t.tile.z)||!finite(t.work)||t.work<0||t.work>=5)fail();
  }
+ if(s.grand!=null){
+  const m=s.grand,d=stages[m.id-1];
+  if(!Number.isInteger(m.id)||!d||s.mode!=='Campaign'||s.saga||s.mission||s.era!==d.era||s.seaMap!==d.sea
+   ||!point(m.base)||!Number.isInteger(m.waves)||m.waves<0||m.waves>(d.waves||0)||!finite(m.next)
+   ||!m.deployed||!['targets','mines','wagons','subs','secured','attackers'].every(k=>Array.isArray(m[k]))
+   ||!m.targets.every(point)||!m.mines.every(point)||m.wagons.length&&!point(m.end))fail();
+ }
+ for(const b of [...s.units,...s.fleet])if(b.bossId&&(!Object.hasOwn(bosses,b.bossId)||!b.boss||!(b.maxHP>0)||!finite(b.traitAt)))fail();
  if(s.saga!=null){
   const q=s.saga,validId=id=>Number.isInteger(id)&&id>0&&id<s.next;
   const post=['Complete','Choice','Ended'].includes(q.phase);

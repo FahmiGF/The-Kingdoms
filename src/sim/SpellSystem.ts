@@ -47,7 +47,7 @@ export function castSpell(s,name,x,z){
  cue(s,name);return name+' cast';
 }
 function displace(s,u,x,z){
- if(clearSegment(s,u.owner,u,{x,z})){u.x=x;u.z=z;}
+ if(u.bossId!=='korvin'&&clearSegment(s,u.owner,u,{x,z})){u.x=x;u.z=z;}
 }
 export const spellMove=(s,u)=>u.rageUntil>s.time?1.25:u.cycloneUntil>s.time?.4:1;
 export const spellHaste=(s,u)=>u.rageUntil>s.time?1.35:1;
@@ -65,7 +65,8 @@ export function spellTick(s,dt,hostile,defeat){
   const inRange=entities.filter(v=>v.hp>0&&Math.hypot(v.x-q.x,v.z-q.z)<=d.radius);
   const enemies=inRange.filter(v=>hostile(s,s.faction,v.owner));
   function damage(v,amount){
-   if(v.hp<=0||amount<=0)return;
+   if(v.hp<=0||amount<=0||v.phaseUntil>s.time)return;
+   if(v.bossId==='aurelia')amount*=1.5;
    v.hp-=amount;v.hitAt=s.time;v.lastHit=amount;s.lastDamageTime=s.time;
    if(v.hp<=0)defeat(s,v,{name:'Spell Factory',owner:s.faction,x:q.x,z:q.z});
   }

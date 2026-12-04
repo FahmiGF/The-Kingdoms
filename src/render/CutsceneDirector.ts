@@ -1,4 +1,5 @@
 import {cinematicCallouts, crownActs} from '../data/aethelgard.ts';
+import {bosses} from '../data/bosses.ts';
 import {champions} from '../data/heroes.ts';
 import {cinematicVoice, resetVoice} from '../audio/VoiceOverManager.ts';
 
@@ -11,6 +12,10 @@ const smooth = (x: number) => {
 };
 
 function subjectProfile(s, unit) {
+  if(unit.bossId && bosses[unit.bossId]){
+    const b=bosses[unit.bossId];
+    return {title:b.name,epithet:b.faction+' · '+b.role+' · '+b.trait,color:b.color,fog:b.color,seconds:15,clip:({aurelia:'Staff_Ascension',morvath:'Staff_Ascension',borin:'Hammer_Slam',korvin:'Hammer_Slam'}[unit.bossId]||'Boss_Roar'),key:unit.bossId,voice:unit.bossId,lines:[b.motto]};
+  }
   if (unit.crownAct) {
     const act = crownActs[unit.crownAct - 1];
     return {...act, title: act.boss, key: 'crown-' + unit.crownAct, voice: 'crown-' + unit.crownAct};
@@ -54,20 +59,22 @@ export class CutsceneDirector {
     this.overlay.className = 'battle-cutscene';
     this.overlay.hidden = true;
     this.overlay.setAttribute('aria-label', 'Battlefield cutscene');
-    this.overlay.innerHTML = '<div class="cutscene-title"><strong></strong><span></span></div><p class="cutscene-caption" role="status"></p><button type="button" class="cutscene-skip">[Space / Esc] Skip Cutscene</button>';
+    this.overlay.innerHTML = '<div class="cutscene-title"><img class="trait-badge" hidden><strong></strong><span></span></div><p class="cutscene-caption" role="status"></p><button type="button" class="cutscene-skip">[Space / Esc] Skip Cutscene</button>';
     this.title = this.overlay.querySelector('strong');
     this.epithet = this.overlay.querySelector('span');
     this.caption = this.overlay.querySelector('p');
     this.skipButton = this.overlay.querySelector('button');
-    this.skipButton.addEventListener('click', () => this.finish());
+    this.skipButton.addEventListener('click', () => this.skip());
     container.append(this.overlay);
     window.addEventListener('keydown', event => {
       if (!this.active) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (!event.repeat && (event.key === 'Escape' || event.code === 'Space')) this.finish();
+      if (!event.repeat && (event.key === 'Escape' || event.code === 'Space')) this.skip();
     }, true);
   }
+
+  skip(){if(this.active&&(!this.active.unit.bossId||this.active.elapsed>=1.5))this.finish();}
 
   reset(state = null) {
     this.finish(false);
@@ -93,6 +100,10 @@ export class CutsceneDirector {
       const motes = new T.Points(geometry, material);
       motes.frustumCulled = false;
       this.active = {unit, profile, elapsed: 0, line: -1, motes, controller: new AbortController()};
+      this.title.parentElement.hidden=!!unit.bossId;this.skipButton.disabled=!!unit.bossId;
+      this.overlay.classList.toggle('faction-entrance',!!unit.bossId);
+      const badge=this.overlay.querySelector('.trait-badge');badge.hidden=!unit.bossId;
+      if(unit.bossId){badge.src='/public/assets/icons/bosses/'+unit.bossId+'.png';badge.alt=bosses[unit.bossId].trait;}
       this.title.textContent = profile.title;
       this.epithet.textContent = profile.epithet;
       this.caption.textContent = '';
@@ -101,7 +112,7 @@ export class CutsceneDirector {
       this.overlay.style.setProperty('--cutscene-fade', '0');
       this.skipButton.focus({preventScroll: true});
       resetVoice();
-      this.audio.cue('boss-stinger');
+      if(!unit.bossId)this.audio.cue('boss-stinger');
       break;
     }
   }
@@ -114,8 +125,16 @@ export class CutsceneDirector {
       this.finish();
       return;
     }
-    const fade = smooth(shot.elapsed / .65) * smooth((shot.profile.seconds - shot.elapsed) / .65);
+    const fade = smooth(shot.elapsed / (shot.unit.bossId?3:.65)) * smooth((shot.profile.seconds - shot.elapsed) / (shot.unit.bossId?2:.65));
     this.overlay.style.setProperty('--cutscene-fade', String(fade));
+    if(shot.unit.bossId){
+      this.skipButton.disabled=shot.elapsed<1.5;
+      this.title.parentElement.hidden=shot.elapsed<8||shot.elapsed>=13;
+      if(shot.elapsed>=3&&!shot.entrance){shot.entrance=true;this.audio.cue('boss-stinger');}
+      if(shot.elapsed>=8&&shot.line<0){shot.line=0;this.caption.textContent=shot.profile.lines[0];cinematicVoice(shot.profile.voice,shot.profile.lines[0],this.prefs,this.audio,shot.controller.signal);}
+      if(shot.elapsed>=13)this.caption.textContent='';
+      return;
+    }
     const cue = shot.elapsed >= shot.profile.seconds * .53 ? 1 : shot.elapsed >= .35 ? 0 : -1;
     if (cue >= 0 && cue !== shot.line) {
       shot.line = cue;

@@ -55,7 +55,7 @@ for(const [tier,gain] of [['Wooden Road',1],['Stone Road',2]]){
 {
  const s=newGame({mode:'Wave Defense',faction:'Humans'});assert.equal(s.wave.until,45);
  const g=s.stock.G;skipPrep(s);skipPrep(s);assert.equal(s.stock.G,g+25);
- s.wave.number=4;tick(s,.1);assert.equal(s.wave.number,5);assert.ok(s.units.some(u=>u.boss&&u.hero&&catalog[u.name].hero));assert.equal(s.buildings.filter(b=>b.name==='Wooden Gate').length,8);
+ s.wave.number=4;tick(s,.1);assert.equal(s.wave.number,5);assert.ok(s.units.some(u=>u.boss&&u.hero&&u.bossId==='batu'&&u.title==='Khan Batu, Storm-Rider'));assert.equal(s.buildings.filter(b=>b.name==='Wooden Gate').length,8);
  assert.equal(decode(JSON.stringify(s)).wave.phase,'Combat');
  s.units=s.units.filter(u=>!u.waveUnit);updateSurvival(s,spawn,()=>{});assert.equal(s.wave.phase,'Boon');chooseBoon(s,'road');assert.equal(s.boons.road,1);
  const e=newGame({mode:'Endless'});e.time=900;updateSurvival(e,spawn,()=>{});assert.equal(e.crisis,'Abyssal Rift Surge');assert.equal(decode(JSON.stringify(e)).terrain.length,32400);

@@ -102,6 +102,8 @@ The stone and weathered metal surface maps use Poly Haven's CC0 textures. [Stone
 
 ## Campaign
 
+Choose **Start Campaign** in the War Camp to open the v1.5 Grand Campaign. Complete each mission to unlock the next of 15 stages in the same browser profile. Click the objective on the battlefield to cycle through mission locations. Stages 5, 10, and 15 introduce Korvin, Aurelia, and Malakor. Their entrances last 15 seconds and accept **Space** or **Esc** after the first 1.5 seconds.
+
 Start **The Shattered Crown of Aethelgard** from the War Camp. Press **Q** to review the current act, locate its objective, or choose the Crown’s fate after recovering the five shards. The Start Game menu also offers the classic Foothills campaign.
 
 Boss and Mythic Hero entrances play on the live battlefield. **Space** and **Esc** skip the sequence. Gameplay settings can skip previously seen sequences automatically. The campaign voice tracks can be regenerated locally with `scripts/generate_cutscene_voice.ps1` and Windows SAPI.

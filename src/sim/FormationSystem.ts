@@ -92,7 +92,7 @@ export function formationImpact(s,target,source,damage,reflect=(u,amount)=>{u.hp
    damage*=source.imperialUntil>s.time?2.92:2.2;
    if(catalog[target.name].kind==='unit'){
     const push={x:target.x+1.5*(target.x-source.x)/d,z:target.z+1.5*(target.z-source.z)/d};
-    if(!(target.radianceUntil>s.time)&&clearSegment(s,target.owner,target,push))Object.assign(target,push);
+    if(target.bossId!=='korvin'&&!(target.radianceUntil>s.time)&&clearSegment(s,target.owner,target,push))Object.assign(target,push);
     target.disruptedUntil=s.time+4;
    }
   }

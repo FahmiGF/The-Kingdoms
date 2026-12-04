@@ -4,6 +4,7 @@ import {MultiplayerLobby} from '../ui/MultiplayerLobby.js';
 import {commands,startRecording,currentRecording,recordForSave} from './MatchCommands.js';
 import {artSound} from '../data/ArtDef.ts';
 import {crownActs} from '../data/aethelgard.ts';
+import {stages,completedStages,finishStage} from '../modes/campaign/stages.ts';
 import {crownObjective} from '../modes/campaign/CrownCampaign.ts';
 import {CutsceneDirector} from '../render/CutsceneDirector.ts';
 import {ReplayTheater} from '../ui/ReplayTheater.js';
@@ -177,9 +178,11 @@ function center(quest=false){
 function menu(){cutscenes.reset();resetVoice();if(playing){recordSurvival();save();const replay=currentRecording();if(replay)try{localStorage.setItem('kingdoms.lastReplay',encodeReplay(replay));}catch{notify('Replay storage is full');}}playing=false;router.home();close();document.body.classList.remove('playing');$('home').hidden=false;$('play').hidden=true;$('esc').hidden=true;$('status').textContent='War Camp';$('home-actions').innerHTML=btn('start','Start Game')+btn('map','Start Campaign')+btn('map-editor','Map Editor')+btn('replays','Spectator Theater')+btn('multi','Multiplayer')+btn('season','Seasonal Epochs')+btn('factions','Faction')+btn('continue','Continue','',!recent())+btn('saves','Load File')+btn('index','Index / Collection')+btn('credits','Credits');}
 let pendingCallIn=null;
 function begin(state){matchClock.reset();cutscenes.reset(state);sagaAnnouncement='';pendingCallIn=null;pendingRubble=null;skillFocus=chosenSkill=null;spellUI.reset();controls.reset();resetVoice();restartState=state.time===0&&!state.defeated&&state.buildings.some(b=>b.id===state.primaryHall)?JSON.stringify(state):null;elapsedSave=0;milestone='';audio.nextAmbient=0;currentTip=null;$('advisor').innerHTML='';state.eventFrequency=prefs.frequency;startRecording(state,matchClock);tradeTab=0;pinned=false;s=state;playing=true;router.play(s.mode);drawer='';$('drawer').hidden=true;selected=null;tool='';cat='All';speed=1;$('search').value='';hint='Select a card to build, or select a unit and click its destination.';close();document.body.classList.add('playing');$('home').hidden=true;$('play').hidden=false;$('esc').hidden=false;auto=0;save();palette();hud();if(state.mode==='Campaign')voice('brief',prefs,audio);}
-function hud(){if(!s)return;document.body.dataset.leader=s.lead||'Admiral Yi Sun-sin';controls.refresh();$('mission').textContent=s.saga?crownObjective(s):s.era===3&&s.escortMission?'Supply caravan · '+Math.round(s.escortMission.progress*100)+'% · '+Math.ceil(s.units.find(u=>u.id===s.escortMission.id)?.hp||0)+' HP':missionText(s);$('status').textContent=(s.saga?crownActs[s.era-1].title:s.mode==='Campaign'?chapters[s.era-1][0]:s.mode)+' · '+eras[s.era-1];const o=[...s.air,...(s.fleet||[]),...s.units,...s.buildings].find(v=>v.id===selected);
+function hud(){if(!s)return;document.body.dataset.leader=s.lead||'Admiral Yi Sun-sin';controls.refresh();$('mission').textContent=s.grand?stages[s.grand.id-1].objective:s.saga?crownObjective(s):s.era===3&&s.escortMission?'Supply caravan · '+Math.round(s.escortMission.progress*100)+'% · '+Math.ceil(s.units.find(u=>u.id===s.escortMission.id)?.hp||0)+' HP':missionText(s);$('status').textContent=(s.grand?stages[s.grand.id-1].title:s.saga?crownActs[s.era-1].title:s.mode==='Campaign'?chapters[s.era-1][0]:s.mode)+' · '+eras[s.era-1];const o=[...s.air,...(s.fleet||[]),...s.units,...s.buildings].find(v=>v.id===selected);
  $('weather-label').textContent=weatherLabels[weatherState(s)];
  const info=s.victory?'Civilization victory · Aether Citadel complete':s.defeated?'Kingdom defeated · open the menu to load or start again':s.hallLost?'Rebuild the Town Hall within '+Math.ceil(60-s.hallLost)+'s':o?o.name+' · '+Math.ceil(o.hp)+' HP · '+(o.order||(airUnits[o.name]?o.y.toFixed(1)+' tiles altitude':'')|| (o.ready>0?Math.ceil(o.ready)+'s remaining':'Complete'))+(o.owner===s.faction&&o.ready===0&&(catalog[o.name].culture||o.name==='Town Hall')?' · '+researchOutput(s,o).toFixed(2)+' RP/s before kingdom modifiers · '+(catalog[o.name].culture||0)+' Culture/s':''):hint;
+ const boss=[...s.units,...s.fleet].find(u=>u.bossId&&u.hp>0);
+ $('boss-health').hidden=!boss;if(boss){$('boss-health').firstElementChild.textContent=boss.title;$('boss-health').lastElementChild.value=boss.hp/boss.maxHP;}
  $('command-points').textContent=(s.cp||0)+' CP';
  for(const button of $('call-ins').querySelectorAll('[data-act=field-command]'))button.disabled=(s.cp||0)<callIns[button.dataset.value].cost;
  if(s.eurekaNews?.length)notify(s.eurekaNews.shift());
@@ -225,7 +228,7 @@ function hud(){if(!s)return;document.body.dataset.leader=s.lead||'Admiral Yi Sun
  worldPills(s,valley,$('jobs'),btn);
  $('army-content').innerHTML=Object.entries(formations).map(([n,f])=>btn('formation',(n==='Square'?'Phalanx / Square':n)+' · '+f.key,n,!o||o.owner!==s.faction||catalog[o.name].kind!=='unit'||!!f.tech&&!s.tech.includes(f.tech))).join('');
  const timer=(text,f)=>`<span class="timer"><i style="--progress:${Math.max(0,Math.min(1,f))*360}deg"></i>${esc(text)}</span>`;
- let timers=s.trips.map(t=>timer('Expedition · '+Math.max(0,Math.ceil(t.end-s.time))+'s',1-(t.end-s.time)/[30,60,120][t.i])).join('')+s.projects.map(p=>timer(p.name+' · '+Math.ceil(p.remaining)+' RP',1-p.remaining/p.cost)).join('')+(s.mode==='Campaign'&&!s.saga?timer('Boss wave · '+Math.ceil((s.nextBoss??240)-s.time)+'s',1-((s.nextBoss??240)-s.time)/240):'');
+ let timers=s.trips.map(t=>timer('Expedition · '+Math.max(0,Math.ceil(t.end-s.time))+'s',1-(t.end-s.time)/[30,60,120][t.i])).join('')+s.projects.map(p=>timer(p.name+' · '+Math.ceil(p.remaining)+' RP',1-p.remaining/p.cost)).join('')+(s.mode==='Campaign'&&!s.saga&&!s.grand?timer('Boss wave · '+Math.ceil((s.nextBoss??240)-s.time)+'s',1-((s.nextBoss??240)-s.time)/240):'');
  timers+=(s.wave?timer('Wave '+(s.wave.number+(s.wave.phase==='Prep'?1:0))+' · '+s.wave.phase+(s.wave.phase==='Prep'?' '+Math.max(0,Math.ceil(s.wave.until-s.time))+'s':''),s.wave.phase==='Prep'?1-(s.wave.until-s.time)/45:1):'')+btn('quest-pan',pinned||!trading(s)?'Build a Trading Outpost · '+(trading(s)?1:0)+'/1 →':s.wave?'Survive wave '+Math.max(1,s.wave.number)+(s.wave.number%5===0&&s.wave.number?' boss':'')+' →':'Town Hall →');
  if($('timers').dataset.content!==timers){$('timers').innerHTML=timers;$('timers').dataset.content=timers;}
  $('story-badge').hidden=!s.story;
@@ -315,6 +318,11 @@ function action(a,v){
  if(a==='cmd-view')commandView.name=v;else commandView.group=v;panel('commander');return;}
  if(a==='cmd-select'){notify(chooseLeader(s,v,spawn,newHeroProgress));panel('commander');save();hud();return;}
  if(a==='mission-pan'){
+  if(s.grand){
+   const m=s.grand,points=[...m.mines,...m.targets.filter(p=>!p.claimed),...(m.end?[m.end]:[]),m.base];
+   const boss=s.units.find(u=>u.id===m.boss);valley.panTarget=boss||points[(m.panIndex||0)%points.length];m.panIndex=(m.panIndex||0)+1;
+   return;
+  }
   if(s.saga){
    const target=s.units.find(u=>u.id===s.saga.boss)||crownActs[s.era-1];
    valley.panTarget={x:target.x,z:target.z};
@@ -363,7 +371,7 @@ function action(a,v){
  let msg;
  switch(a){
  case 'menu':menu();return;case 'continue':{const g=recent();if(g)begin(g);return;}
- case 'close':close();return;case 'campaign':begin(newGame({campaign:'aethelgard',weatherMode:$('weather-mode')?.value}));return;
+ case 'close':close();return;case 'grand-stage':{const id=Number(v);if(Number.isInteger(id)&&stages[id-1]&&id<=completedStages(localStorage)+1)begin(newGame({campaign:'grand',stage:id}));return;}case 'campaign':begin(newGame({campaign:'aethelgard',weatherMode:$('weather-mode')?.value}));return;
  case 'foothills':begin(newGame({weatherMode:$('weather-mode')?.value}));return;
  case 'sandbox':begin(newGame({mode:'Sandbox',neutralDensity:$('neutral-density').value,seaMap:$('sea-map').value,faction:$('faction').value,era:eras.indexOf($('era').value)+1,size:+$('size').value,opponents:+$('opponents').value,free:$('free').value==='Free build',weatherMode:$('weather-mode')?.value}));return;
  case 'store':if(save(v)){panel('saves');notify('Slot '+v+' saved');}return;
@@ -433,10 +441,10 @@ function observeCutscenes(){
  if(cutscenes.active&&!previous){valley.cancelPointer();if(section)close();}
  return !!cutscenes.active;
 }
-function frame(now){if(prefs.fps!=='Disabled'&&now-last<1000/parseInt(prefs.fps)-1){nextFrame();return;}const dt=Math.min(.25,(now-(last||now))/1000);last=now;
- if(playing){observeCutscenes();cutscenes.advance(dt);}
+function frame(now){if(prefs.fps!=='Disabled'&&now-last<1000/parseInt(prefs.fps)-1){nextFrame();return;}const frameSeconds=(now-(last||now))/1000,dt=Math.min(.25,frameSeconds);last=now;
+ if(playing){const alreadyActive=!!cutscenes.active;observeCutscenes();cutscenes.advance(alreadyActive?frameSeconds:0);}
  let cinematic=!!cutscenes.active;
- if(playing){if((s.defeated||s.stageVictory)&&!['defeat','stage-win'].includes(section)){const defeat=s.defeated;close();section=defeat?'defeat':'stage-win';$('title').textContent=defeat?(s.lossReason||'Your Town Hall has fallen — Defeat'):'Victory · Foothills secured';$('body').innerHTML='<p>'+Math.floor(s.time)+' seconds survived · '+(s.enemiesDefeated||0)+' enemies defeated · Era '+s.era+' · Waves '+(s.mission?.wave||s.wave?.number||0)+'</p>'+(defeat?btn('restart-match','Restart')+btn('latest-match','Latest save','',true):btn('stage-two','Continue to Stage 2'))+btn('menu','Return to menu');$('panel').showModal();audio.cue(defeat?'defeat':'victory');voice(defeat?'defeat':'victory',prefs,audio);if(defeat){latestSave=null;latest().then(entry=>{if(section==='defeat'&&entry){latestSave=entry;const b=document.querySelector('[data-act=latest-match]');b.disabled=false;b.textContent='Latest save · '+new Date(entry.time).toLocaleTimeString()+' · Era '+entry.state.era;}});}else autosave();}
+ if(playing){if((s.defeated||s.stageVictory)&&!['defeat','stage-win'].includes(section)){const defeat=s.defeated;if(s.grand&&!defeat)finishStage(localStorage,s.grand.id);close();section=defeat?'defeat':'stage-win';$('title').textContent=defeat?(s.lossReason||'Your Town Hall has fallen — Defeat'):s.grand?'Victory · '+stages[s.grand.id-1].title:'Victory · Foothills secured';$('body').innerHTML='<p>'+Math.floor(s.time)+' seconds survived · '+(s.enemiesDefeated||0)+' enemies defeated · Era '+s.era+' · Waves '+(s.mission?.wave||s.wave?.number||0)+'</p>'+(defeat?btn('restart-match','Restart')+btn('latest-match','Latest save','',true):s.grand?(s.grand.id<15?btn('grand-stage','Continue to Stage '+(s.grand.id+1),s.grand.id+1):''):btn('stage-two','Continue to Stage 2'))+btn('menu','Return to menu');$('panel').showModal();audio.cue(defeat?'defeat':'victory');voice(defeat?'defeat':'victory',prefs,audio);if(defeat){latestSave=null;latest().then(entry=>{if(section==='defeat'&&entry){latestSave=entry;const b=document.querySelector('[data-act=latest-match]');b.disabled=false;b.textContent='Latest save · '+new Date(entry.time).toLocaleTimeString()+' · Era '+entry.state.era;}});}else autosave();}
  if(!cinematic&&!s.stageVictory&&!s.defeated&&!(section==='story'&&prefs.autoPause)){
   matchClock.advance(dt*speed,()=>{
    tick(s,STEP_SECONDS);

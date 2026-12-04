@@ -14,7 +14,7 @@ export function gearStats(u){
  bonusCache.set(key,result);return result;
 }
 export const attribute=(u,k)=>(u.hero?.allocated?.[k]||0)+(gearStats(u)[k]||0);
-export const maxHealth=u=>(catalog[u.name]?.hp||0)+25*attribute(u,'VIT')+(gearStats(u).hp||0);
+export const maxHealth=u=>(u.bossId?u.maxHP:catalog[u.name]?.hp||0)+25*attribute(u,'VIT')+(gearStats(u).hp||0);
 export function combatProfile(u,d){
  if(!u.hero)return d;
  const g=gearStats(u);

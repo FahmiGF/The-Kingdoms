@@ -5,7 +5,7 @@ export function bindActorClips(group,model,clips){
  const actions=new Map<string,import('three').AnimationAction>();
  for(const clip of clips){
   const action=mixer.clipAction(clip);
-  if(['Attack','Cast','Boss_Roar','Hammer_Slam','Fleet_Broadside_Salute','Death'].includes(clip.name)){
+  if(['Attack','Cast','Boss_Roar','Staff_Ascension','Hammer_Slam','Fleet_Broadside_Salute','Death'].includes(clip.name)){
    action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;
   }
   actions.set(clip.name,action);

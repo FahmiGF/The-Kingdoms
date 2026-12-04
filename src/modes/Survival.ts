@@ -1,3 +1,4 @@
+import {crownBoss,waveBoss,bosses as roster} from '../data/bosses.ts';
 import {commission} from '../sim/NavalSystem.ts';
 import {neighbors,navigable,seaCell,seaPath} from '../sim/SeaNavGrid.ts';
 import {awardGear} from '../sim/EquipmentSystem.ts';
@@ -57,8 +58,10 @@ export function chooseBoon(s,key){
  s.boons[key]=(s.boons[key]||0)+1;if(key==='caravan'){s.stock.G+=75;s.stock.S+=25;}
  s.wave.phase='Prep';s.wave.until=s.time+45;return royalBoons[key];
 }
-function assault(s,spawn,n,owner,bossName=null){
+function assault(s,spawn,n,owner,milestone=false){
  const hall=s.buildings.find(b=>b.owner===s.faction&&b.name==='Town Hall');if(!hall)return;
+ const id=milestone?waveBoss(n):null;if(id)owner=roster[id].faction;
+ let pendingBoss=id;
  if(owner===s.faction)owner=s.faction==='Demons'?'Goblins':'Demons';s.treaties[owner]='War';
  if(s.seaMap){
   const dock=s.buildings.find(b=>b.owner===s.faction&&['Tribal Landing','Maritime Port'].includes(b.name))||hall;
@@ -69,7 +72,7 @@ function assault(s,spawn,n,owner,bossName=null){
    const u=commission(s,n%5===0&&i===0?'Battleship':n>6?'Iron Plated War Ship':'Wooden Plated Copper Boat',owner,approaches[(i*17+n)%approaches.length]);
    if(u){
     u.waveUnit=true;u.hp*=1+n*.04;u.route=coast.length?seaPath(s,u,coast[0])||[]:[];
-    if(i===0&&bossName){Object.assign(u,{boss:true,title:'Abyssal Flagship',hp:u.hp*2.5});s.bossUntil=s.time+180;}
+    if(pendingBoss){crownBoss(s,u,id);pendingBoss=null;}
    }
   }return;
  }
@@ -78,9 +81,9 @@ function assault(s,spawn,n,owner,bossName=null){
  for(let i=0;i<Math.min((4+n*2)*(s.wave?.mutator==='Swarm Rush'?1.5:1),120);i++){
   const [cx,cz]=gates[i%Math.min(4,1+Math.floor(n/3))],p={x:cx+(i%3)-1,z:cz+(Math.floor(i/3)%3)-1};
   if(!clearSegment(s,owner,p,p))continue;
-  const name=i===0&&bossName?bossName:bossName==='Gatotkaca'&&i%5===1?'Mechanized Artillery':bossName==='Mars'&&i%2===1?'Heavy Knight':types[i%types.length].name,u=spawn(s,name,p.x,p.z,owner);
+  const name=pendingBoss?roster[id].body:types[i%types.length].name,u=spawn(s,name,p.x,p.z,owner);
   u.waveUnit=true;u.hp*=1+n*.04;u.siegeFocus=s.wave?.mutator==='Siege Focus';
-  if(i===0&&bossName){u.boss=true;u.hero=newHeroProgress();u.title=({Hercules:'Hercules of the Twelve Labors',Mars:"Mars's Cavalry Wedge",Anubis:'Anubis of the Underworld',Gatotkaca:'Gatotkaca & Siege Artillery'})[bossName]||bossName;u.hp*=4;s.bossUntil=s.time+180;}
+  if(pendingBoss){crownBoss(s,u,id);u.hero=newHeroProgress();pendingBoss=null;}
   routeOrder(s,u,{x:hall.x,z:hall.z+1},f=>f===s.faction);
  }
 }
@@ -92,7 +95,7 @@ export function updateSurvival(s,spawn,xp){
  }
  if(s.mode==='Endless'&&s.time>=s.nextCrisis){
   const i=s.crisisCount++%4;s.crisis=crises[i];s.crisisUntil=s.time+120;s.nextCrisis+=900;s.news=s.crisis;
-  if(i===0||i===2)assault(s,spawn,s.crisisCount,i===0?'Demons':'Steppe Nomads');return;
+  if(s.crisisCount%5===0)assault(s,spawn,s.crisisCount,'Demons',true);else if(i===0||i===2)assault(s,spawn,s.crisisCount,i===0?'Demons':'Steppe Nomads');return;
  }
  const w=s.wave;if(!w)return;
  if(!s.buildings.some(b=>b.name==='Town Hall'&&b.owner===s.faction)){s.defeated=true;return;}
@@ -105,8 +108,7 @@ export function updateSurvival(s,spawn,xp){
  }
  if(w.phase==='Prep'&&s.time>=w.until){
   w.phase='Combat';w.number++;w.mutator=['Night Fog','Siege Focus','Swarm Rush'][(w.number-1)%3];
-  const bosses=['Hercules','Mars','Anubis','Gatotkaca'];
-  assault(s,spawn,w.number,['Goblins','Steppe Nomads','Demons','Undead Legion'][(w.number-1)%4],w.number%5===0?bosses[(w.number/5-1)%4]:null);
+  assault(s,spawn,w.number,['Goblins','Steppe Nomads','Demons','Undead Legion'][(w.number-1)%4],w.number%5===0);
  }else if(w.phase==='Combat'&&!s.units.some(u=>u.waveUnit)&&!s.fleet?.some(u=>u.waveUnit)){
   if(w.number%5===0)awardGear(s,w.number>=15?3:2);
   w.phase='Boon';s.bossUntil=0;s.rp+=30+w.number*5;for(const u of s.units.filter(u=>u.hero&&u.owner===s.faction))xp(s,u,35);

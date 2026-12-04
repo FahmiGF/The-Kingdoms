@@ -17,7 +17,7 @@ export function skillsPanel(s,id){
       const known=learned(u,n.id),drag=known&&['active','ultimate'].includes(n.shape);
       return '<button class="skill-node '+n.shape+'" data-act="learn-skill" data-value="'+u.id+'/'+n.id+'" draggable="'+drag+'" data-skill="'+n.id+'" title="'+esc(n.desc)+'" '+(!known&&(u.hero.level<n.level||!u.hero.skills)?'disabled':'')+'>'+n.name+'<small>'+(known?'Learned':'Level '+n.level)+'</small></button>';
     }).join('')+'</section>').join('');
-  return ['Hero skills',heroes.map(h=>btn('skills',h.name,h.id)).join(' ')+'<h3>'+esc(u.name)+' · '+u.hero.skills+' skill points</h3><div class="skill-grid">'+grid+'</div><p>Select or drag a learned ability to a slot.</p>'+heroBar(u,true)];
+  return ['Hero skills',heroes.map(h=>btn('skills',h.name,h.id)).join(' ')+'<h3>'+esc(u.name)+' · <span class="skill-point-badge"></span>'+u.hero.skills+' skill points</h3><div class="skill-grid">'+grid+'</div><p>Select or drag a learned ability to a slot.</p>'+heroBar(u,true)];
 }
 export function dynastyPanel(s){
   const nobles=house(s).nobles;

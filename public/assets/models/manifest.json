@@ -268,5 +268,12 @@
   "Yield Population": "crown/yield-population.glb",
   "Yield Happy": "crown/yield-happy.glb",
   "Yield Neutral": "crown/yield-neutral.glb",
-  "Yield Sad": "crown/yield-sad.glb"
+  "Yield Sad": "crown/yield-sad.glb",
+  "Boss korvin": "bosses/korvin.glb",
+  "Boss aurelia": "bosses/aurelia.glb",
+  "Boss malakor": "bosses/malakor.glb",
+  "Boss batu": "bosses/batu.glb",
+  "Boss borin": "bosses/borin.glb",
+  "Boss morvath": "bosses/morvath.glb",
+  "Boss ignis": "bosses/ignis.glb"
 }

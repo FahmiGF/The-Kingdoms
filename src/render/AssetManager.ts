@@ -53,7 +53,7 @@ export class AssetManager {
   const file=(await this.manifest)[name];if(!file)return;
   if(!this.cache.has(file))this.cache.set(file,this.load(file).catch(()=>null));
   const source=await this.cache.get(file);if(!source||!group.parent)return;
-  const mesh=/^(crown|realm)\//.test(file)?T.SkeletonUtils.clone(source):source.clone(true);
+  const mesh=/^(crown|realm|bosses)\//.test(file)?T.SkeletonUtils.clone(source):source.clone(true);
   const nodes=rigNodes(mesh);
   group.userData.lod=bindLOD(nodes,'LOD');
   for(const name of Object.keys(nodes))if(name.endsWith('_LOD0'))bindLOD(nodes,name.slice(0,-1));

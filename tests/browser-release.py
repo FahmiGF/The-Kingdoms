@@ -20,7 +20,7 @@ try:
                     break
         except OSError:
             sleep(.25)
-    for suite in ['browser-rts','browser-map-editor','browser-replay','browser-multiplayer','browser-accessibility']:
+    for suite in ['browser-rts','browser-map-editor','browser-replay','browser-multiplayer','browser-accessibility','browser-grand-campaign']:
         subprocess.run([sys.executable, str(root / 'tests' / (suite+'.py'))], check=True,
                        env={**os.environ,'KINGDOMS_URL':url})
 finally:

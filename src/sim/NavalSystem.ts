@@ -68,7 +68,7 @@ export function shipCommand(s,u,action){
  if(action==='land'&&u.passengers.length){
   const beach=neighbors({x:Math.round(u.x),z:Math.round(u.z)}).find(p=>seaCell(s,p.x,p.z)==='l'&&!s.navgrid[p.x+','+p.z]&&s.units.every(v=>dist(v,p)>.6));
   if(!beach)return 'Sail alongside a clear beach';
-  const unit=u.passengers.shift();if(leads(s,'Gajah Mada',unit.owner))unit.shockUntil=s.time+8;if(u.name==='Amphibious Assault Craft')unit.smokeUntil=s.time+5;Object.assign(unit,beach,{route:[],goal:null,breach:null});s.units.push(unit);return unit.name+' landed';
+  const unit=u.passengers.shift();if(leads(s,'Gajah Mada',unit.owner))unit.shockUntil=s.time+8;if(u.name==='Amphibious Assault Craft'){unit.smokeUntil=s.time+5;if(s.grand?.id===14&&u.owner===s.faction&&s.grand.targets.some(p=>dist(p,beach)<20))s.grand.landed=true;}Object.assign(unit,beach,{route:[],goal:null,breach:null});s.units.push(unit);return unit.name+' landed';
  }
  return 'Command unavailable';
 }
@@ -96,6 +96,7 @@ function fleetOrders(s,u){
  for(const p of sea.slice(0,8)){const route=seaPath(s,u,p);if(route){u.route=route;break;}}
 }
 export function sinkShip(s,v){
+ if(s.grand?.id===14&&s.grand.subs.includes(v.id)&&!v.sonarContact){v.hp=1;return;}
  for(const unit of v.passengers)if(unit.hero&&unit.owner===s.faction)s.fallenHeroes.push({unit,remaining:60});
  s.fleet=s.fleet.filter(a=>a!==v);
  if(!v.reward)return;
@@ -118,6 +119,8 @@ export function navyTick(s,dt,hostile,hit,spawn){
   if(d){
    if(u.stunnedUntil>s.time)continue;
    if(u.craneStation){const route=seaPath(s,u,{x:Math.round(u.craneStation.x),z:Math.round(u.craneStation.z)});if(route)u.route=route;delete u.craneStation;}
+   if(s.grand?.id===14&&u.name==='Submarine'&&!u.sonarContact)
+    u.sonarContact=s.fleet.some(ship=>ship.name==='Destroyer'&&ship.owner===s.faction&&dist(ship,u)<=ships.Destroyer.sonar);
    if(hostile(s,u.owner,s.faction)&&!u.route.length&&s.time>=(u.nextOrders||0)){
     u.nextOrders=s.time+12;fleetOrders(s,u);
    }

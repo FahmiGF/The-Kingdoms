@@ -90,7 +90,7 @@ function move(s,u,d,target,dt){
  u.y=clamp(u.y+(altitude-u.y)*(1-Math.exp(-4*dt)),4.5,8.5);
 }
 function impact(s,v,damage,source,defeat){
- if(v.hp<=0)return;
+ if(v.hp<=0||v.phaseUntil>s.time)return;
  v.hp-=damage;v.lastHit=damage;v.hitAt=s.time;s.lastDamageTime=s.time;
  if(v.hp>0)return;
  if(catalog[v.name].kind==='ship'){sinkShip(s,v);return;}
