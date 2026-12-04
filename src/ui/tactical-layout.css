@@ -1,4 +1,4 @@
-body.playing header {display:none}
+body.playing > header {display:none}
 #play {
   --hud-height:min(18vh,142px);
   --map-width:min(15vh,120px);
