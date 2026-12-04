@@ -37,7 +37,7 @@ export function content(id,s,recent){
  case 'map-editor':return ['Map Editor',''];
  case 'start':return ['Choose your realm',`${field('weather-mode','Weather for this match',weatherModes,'Dynamic')}<h3>Grand Campaign</h3>${btn('map','Choose campaign stage')}<h3>${crownTitle}</h3><p>Lead your Noble House through five acts and decide the fate of the Aether Crown.</p>${btn('campaign','Begin campaign','','','primary')} ${btn('foothills','Classic Foothills campaign')}<h3>Sandbox Mode</h3><div class="options">${field('sea-map','World map',['Land valley',...Object.keys(seaMaps)],'Land valley')}${field('faction','Faction',Object.keys(factions),'Humans')}${field('era','Starting era',eras,eras[0])}${field('size','Map size',[22,30,40],30)}${field('neutral-density','Neutral factions',['Low','Standard','Dense','Off'],'Standard')}${field('opponents','AI opponents',[0,1,2,3,4,5],1)}${field('free','Construction',['Free build','Paid construction'],'Free build')}</div>${btn('sandbox','Launch sandbox')}<h3>Survival</h3>${btn('endless','Endless Mode')} ${btn('waves','Wave Defense Mode')}`];
  case 'credits':return ['Credits','<h3>Design and engineering</h3><p>The Kingdoms masterplan and Goblin Den browser sandbox. Built with JavaScript and Three.js r128 (MIT).</p><h3>Art and audio</h3><p>The valley uses procedural 3D assets. Units, heroes and cultural buildings use Blender-authored GLB models. The adaptive score uses Web Audio synthesis with support for recorded tracks. The original Goblin Den sandbox uses synthesized Web Audio.</p><h3>Design references</h3><p>Culture and research affinities inform the faction design. <a href="https://www.paradoxinteractive.com/games/age-of-wonders-4/news/age-of-wonders-4-dev-diary-1" target="_blank" rel="noopener">Age of Wonders 4 developer diary</a> · <a href="https://cdn.akamai.steamstatic.com/steam/apps/289130/manuals/User%27sManual.pdf" target="_blank" rel="noopener">Endless Legend manual</a></p><h3>Repository</h3><p>FahmiGF/The-Kingdoms · local prototype</p>'];
- case 'map':return ['Grand Campaign','<ol class="stage-trail">'+stages.map((d,i)=>'<li>'+btn('grand-stage',(i+1)+' · '+d.title+(d.boss?' ★':''),i+1,i>completedStages(localStorage))+'<small>'+esc(d.objective)+'</small></li>').join('')+'</ol><details open><summary>'+crownTitle+'</summary>'+crownMap()[1]+'</details>'];
+ case 'map':return ['Grand Campaign',campaignTrail()+'<details><summary>'+crownTitle+'</summary>'+crownMap()[1]+'</details>'];
  case 'realm-map':return ['Realm',btn('roads','Build roads')+btn('borders','Show / hide borders')+btn('center','Center on Town Hall')+btn('trips','Traveler expeditions')];
  case 'inbox':return ['Diplomacy & trade inbox',(s.tribute?btn('tribute','Pay tribute · 25 Gold'):'')+s.history.map(n=>'<p>'+esc(n)+'</p>').join('')+btn('diplomacy','Open diplomacy')];
  case 'factions':return ['Faction showcase',Object.entries(factions).map(([n,f])=>`<div class="tile"><h3>${n}</h3><p>${f[0]} · ${f[2]}</p></div>`).join('')];
@@ -69,3 +69,15 @@ export function content(id,s,recent){
 }
 
 function crownMap(){return [crownTitle,'<p>'+esc(crownPrelude)+'</p>'+crownActs.map((act,i)=>`<div class="row"><b>Act ${i+1} · ${esc(act.title)}</b>${esc(act.story)}</div>`).join('')+field('weather-mode','Weather',weatherModes,'Dynamic')+btn('campaign','Start campaign')];}
+
+function campaignTrail(){
+ const unlocked=completedStages(localStorage)+1;
+ return '<ol class="stage-trail" aria-label="Grand Campaign stages">'+stages.map((stage,i)=>{
+  const id=i+1,row=Math.floor(i/5),column=row%2?5-i%5:i%5+1;
+  const region=stage.boss?'Milestone':stage.sea?'Sea':[9,13].includes(id)?'Sky':'Land';
+  const state=id<unlocked?'complete':id===unlocked?'current':'locked';
+  return '<li class="'+state+'" data-region="'+region+'" style="--row:'+(row+1)+';--column:'+column+'" title="'+esc(stage.objective)+'">'+
+   '<button data-act="grand-stage" data-value="'+id+'" aria-label="Stage '+id+' · '+esc(stage.title)+'" '+(id>unlocked?'disabled':'')+'>'+
+   '<i>'+id+'</i><b>'+esc(stage.title)+'</b><small>'+region+'</small></button></li>';
+ }).join('')+'</ol><p class="stage-brief">'+esc(stages[Math.min(unlocked,15)-1].objective)+'</p>';
+}

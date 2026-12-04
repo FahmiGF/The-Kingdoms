@@ -25,7 +25,8 @@ body.playing > header {display:none}
 #deck .tactics img {max-height:12px}
 #play #tools.bottom-dock {position:fixed;left:calc(var(--map-width) + 6px);bottom:0;width:auto;right:88px;display:flex;height:30px;box-sizing:border-box;padding:0;gap:3px;border:0;border-radius:0;background:var(--surface)}
 #play #tools.bottom-dock button {flex:1;min-height:0;padding:0;background:var(--control);border-color:var(--border);color:var(--text)}
-#play #tools button:before {display:none}
+#play #tools button:before{display:inline-block;vertical-align:middle;margin:0 .15em 0 0}
+#play #orbs button{font-size:0}#play #orbs button::before{font-size:15px;margin:0}
 #play #orbs {position:fixed;bottom:0;right:0;height:30px}
 #play #orbs button {width:38px;height:30px;border-radius:4px;background:var(--control);color:var(--text)}
 #play #mission {position:fixed;top:auto;bottom:32px;left:calc(var(--map-width) + 6px);max-width:36vw;font-size:11px}
@@ -78,8 +79,22 @@ body:has(.battle-cutscene:not([hidden])) #play{visibility:hidden}
 @media(max-width:650px){.scenario-editor{grid-template-columns:1fr}.scenario-preview{grid-row:1}.scenario-preview canvas{width:min(100%,48vh)}}
 .arena-hud:not([hidden]),.replay-theater:not([hidden]){position:fixed;z-index:24;bottom:1rem;left:50%;transform:translateX(-50%);width:min(90vw,940px);display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;padding:.8rem 1rem;border:1px solid #aa905b;border-radius:8px;color:#f2dfba;background:#182122f2}.replay-theater label{white-space:nowrap}.replay-theater [type=range]{flex:1;min-width:120px}.replay-theater canvas{width:120px;height:25px}.replay-theater output{font-variant-numeric:tabular-nums}
 #home,#panel,#play,.arena-hud,.replay-theater,.battle-cutscene{zoom:var(--interface-scale,1)}
-.stage-trail{display:grid;gap:0;list-style:none;padding:0 1rem}.stage-trail li{display:grid;border-left:2px solid #c4922b;padding:.4rem 1rem;gap:.2rem}.stage-trail button{text-align:left}.stage-trail small{opacity:.84}
 #boss-health{position:absolute;top:12%;left:50%;transform:translateX(-50%);width:min(22rem,55vw);text-align:center;color:#f2f5f8;background:#0f131ae6;padding:.4rem;border:1px solid #c4922b;pointer-events:none}#boss-health progress{display:block;width:100%;accent-color:#e63946}
 .battle-cutscene .cutscene-title[hidden]{display:none}.metal-tray img{width:1.3em;height:1.3em;vertical-align:middle}
 .faction-entrance .cutscene-title{background:#141821ed;color:#f6dfb5;border:2px solid #c4922b;justify-items:center}.trait-badge{height:3em;width:3em}.faction-entrance .cutscene-skip:disabled{visibility:hidden}
 .faction-entrance::before{transform:translateY(calc(-100% * (1 - var(--cutscene-fade,1))))}.faction-entrance::after{transform:translateY(calc(100% * (1 - var(--cutscene-fade,1))))}
+
+.stage-trail{--route:#8f6538;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));isolation:isolate;margin:0;padding:1rem .5rem;list-style:none;border:2px solid #c4922b;border-radius:6px;background:radial-gradient(ellipse at 73% 39%,#92b8ad 0 12%,transparent 38%),radial-gradient(ellipse at 20% 70%,#93a17c,transparent 50%),#e3c9a3}
+.stage-trail li{position:relative;grid-area:var(--row)/var(--column);min-width:0;text-align:center}
+.stage-trail li::before,.stage-trail li:nth-child(5)::after,.stage-trail li:nth-child(10)::after{position:absolute;content:"";z-index:-1}
+.stage-trail li::before{top:27px;left:50%;width:100%;border-top:3px solid var(--route)}
+.stage-trail li:nth-child(n+6):nth-child(-n+9)::before{left:-50%}
+.stage-trail li:is(:nth-child(5),:nth-child(10),:last-child)::before{display:none}
+.stage-trail li:nth-child(5)::after,.stage-trail li:nth-child(10)::after{left:50%;top:27px;height:100%;border-left:3px solid var(--route)}
+.stage-trail button,.stage-trail button:disabled{display:flex;align-items:center;flex-direction:column;gap:.25rem;width:100%;min-height:110px;padding:.6rem .25rem;border:0;background:none;color:#2c1d0c;opacity:1}
+.stage-trail button i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:2px solid #704e0e;background:#d3b78d;color:#2c1d0c;font:700 16px Georgia,serif}
+.stage-trail li[data-region=Sea] i{background:#a5c9c4}.stage-trail li[data-region=Sky] i{background:#bccce5}.stage-trail li[data-region=Milestone] i{border-radius:7px;background:#624231;color:#ffdb88}
+.stage-trail li.current i,.stage-trail li.complete i{background:#1c504a;border-color:#ffd13b;color:white}
+.stage-trail button b{font:600 14px/1.15 Georgia,serif;text-wrap:balance;background:#e3c9a3dd;border-radius:4px;padding:0 .12em}
+.stage-trail button small{letter-spacing:.05em;color:#513a23;font:11px 'Segoe UI',sans-serif}.stage-brief{font-size:14px}
+@media(max-width:600px){.stage-trail{display:flex;flex-direction:column}.stage-trail li::before,.stage-trail li::after{display:none}.stage-trail li:not(:last-child){border-left:2px solid var(--route);margin-left:22px}.stage-trail button,.stage-trail button:disabled{flex-direction:row;min-height:45px;text-align:left}.stage-trail li:not(:last-child) button{margin-left:-22px}.stage-trail small{margin-left:auto}}
