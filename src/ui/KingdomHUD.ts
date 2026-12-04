@@ -29,7 +29,13 @@ export function updateResourceBar(el,s){
   if(fresh.getAttribute('style')!==current.getAttribute('style')&&fresh.hasAttribute('style'))current.setAttribute('style',fresh.getAttribute('style'));
   if(fresh.tagName==='IMG'&&current.getAttribute('src')!==fresh.getAttribute('src'))current.setAttribute('src',fresh.getAttribute('src'));
   if(fresh.title&&current.title!==fresh.title)current.title=fresh.title;
-  fresh.childNodes.forEach((child,i)=>sync(current.childNodes[i],child));
+  while(current.childNodes.length>fresh.childNodes.length)current.lastChild.remove();
+  fresh.childNodes.forEach((child,i)=>{
+   const previous=current.childNodes[i];
+   if(!previous)current.append(child.cloneNode(true));
+   else if(previous.nodeName!==child.nodeName)previous.replaceWith(child.cloneNode(true));
+   else sync(previous,child);
+  });
  }
  next.content.childNodes.forEach((child,i)=>sync(el.childNodes[i],child));
 }

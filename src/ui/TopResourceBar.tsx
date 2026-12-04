@@ -1,5 +1,5 @@
 import {citadelAges,citadelTier} from '../data/Citadel.ts';
-import {iconUrl} from '../data/ArtDef.ts';
+import {artIcon} from '../data/ArtDef.ts';
 import {goods} from '../data/buildings.ts';
 import {mood} from '../sim/HappinessSystem.ts';
 import {yieldStyle} from '../render/ProductionPopupSystem.ts';
@@ -9,10 +9,7 @@ const format=n=>Math.floor(n).toLocaleString('en-US');
 const signed=n=>(n>=0?'+':'')+n.toFixed(1);
 export function ribbon(s,popCap){
  const stock={A:0,...s.stock,RP:s.rp,culture:s.culture},rates=yieldRates(s,stock);
- const badge=name=>{
-  const url=iconUrl('Yield '+name);
-  return url?'<img alt="" src="'+url+'">':'';
- };
+ const badge=name=>artIcon('Yield '+name);
  const pill=(k,label)=>'<span class="yield-pill" aria-label="'+label+'" title="'+label+' · '+signed(rates[k])+'/s net" style="--yield:'+yieldStyle[k][1]+'"><i>'+(k==='A'?yieldStyle.A[0]:badge(label))+'</i><b>'+format(stock[k])+'</b><sup>'+signed(rates[k])+'</sup></span>';
  const state=mood(s.happiness);
  const happiness='<span class="yield-pill" style="--yield:'+state.color+'" title="Happiness · '+Math.round(state.output*100)+'% production"><i>'+badge(state.output===1?'Neutral':state.output>1?'Happy':'Sad')+state.face+'</i><b>'+Math.round(s.happiness)+'%</b></span>';

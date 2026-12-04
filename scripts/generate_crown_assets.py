@@ -16,8 +16,9 @@ MODELS = ROOT / "public/assets/models"
 ICONS = ROOT / "public/assets/icons"
 OUT = MODELS / "crown"
 OUT.mkdir(exist_ok=True)
-bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.context.preferences.filepaths.save_version = 0
+if __name__ == "__main__":
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.preferences.filepaths.save_version = 0
 TAU = math.tau
 palette = ["#887052","#375c4c","#668275","#c38738","#8e4339","#544154","#adbfc4","#352f32",
            "#dab18a","#d7c78c","#768d44","#afa08a","#73d3cd","#b4738b","#c8bfab","#996538"]
@@ -416,8 +417,9 @@ def split_textures(path):
         index=im.pop("bufferView",None)
         if index is None:continue
         v=views[index];start=v.get("byteOffset",0);payload=binary[start:start+v["byteLength"]]
-        rel="atlas-"+hashlib.sha1(payload).hexdigest()[:12]+".png"
-        if not (OUT/rel).exists():(OUT/rel).write_bytes(payload)
+        suffix=".jpg" if im.get("mimeType")=="image/jpeg" else ".png"
+        rel="atlas-"+hashlib.sha1(payload).hexdigest()[:12]+suffix
+        if not (path.parent/rel).exists():(path.parent/rel).write_bytes(payload)
         im["uri"]=rel;omit.add(index)
     packed=bytearray();remap={};keep=[]
     for i,v in enumerate(views):
@@ -426,6 +428,10 @@ def split_textures(path):
         packed.extend(binary[start:start+v["byteLength"]]);packed.extend(bytes((-len(packed))%4))
     for a in desc["accessors"]:
         if "bufferView" in a:a["bufferView"]=remap[a["bufferView"]]
+    for mesh in desc.get("meshes",[]):
+        for primitive in mesh["primitives"]:
+            draco=primitive.get("extensions",{}).get("KHR_draco_mesh_compression")
+            if draco:draco["bufferView"]=remap[draco["bufferView"]]
     desc["bufferViews"]=keep;desc["buffers"][0]["byteLength"]=len(packed)
     js=json.dumps(desc,separators=(",",":"),ensure_ascii=True).encode();js+=b" "*((-len(js))%4)
     path.write_bytes(struct.pack("<4sII",b"glTF",2,28+len(js)+len(packed))+struct.pack("<I4s",len(js),b"JSON")+js+struct.pack("<I4s",len(packed),b"BIN\0")+packed)
@@ -473,7 +479,7 @@ def build(name,idx):
     print(f"CROWN {name}: {[triangles(o) for o in levels]}",flush=True)
 
 families=[("Hearth",units+["Spell Factory"]+farms+nature),("Court",decos+gear+badges),("Champions",leaders)]
-for label,members in families:
+for label,members in (families if __name__ == "__main__" else []):
     if "--family" in sys.argv and label!=sys.argv[sys.argv.index("--family")+1]:continue
     for idx,name in enumerate(members):build(name,idx)
     bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/"assets/source"/(label+".blend")),compress=True)

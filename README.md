@@ -85,4 +85,17 @@ blender --background --python scripts/render_advisors.py
 
 The browser uses local Three.js and Draco decoders. Each rig has named joints shared with the procedural fallback. Blender units correspond to map tiles and GLB exports are Y-up.
 
+The Realm library overlays the original model registry. Its source scene is `assets/source/Realm.blend`. The export includes three mesh levels, editable Rigify rigs and animation clips, and separate moving meshes for gates, tower archers, and galleon fittings. The HUD uses packed 256px renders indexed by `public/assets/icons/ArtDef.json`.
+
+To rebuild the Realm library in Blender MCP, run `generate_realm_assets.build_realm()` with the repository's `scripts` directory on Blender's Python path. The same job can run in Blender's background mode. Use `--python-exit-code 1` to propagate export errors to the shell.
+
+```sh
+blender --background --factory-startup --python-exit-code 1 --python scripts/generate_realm_assets.py
+python scripts/pack_art_def.py
+python tests/atlas.py
+python tests/realm-assets.py
+```
+
+The stone and weathered metal surface maps use Poly Haven's CC0 textures. [Stone Wall](https://polyhaven.com/a/stone_wall), [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02), [Poly Haven asset license](https://polyhaven.com/license).
+
 The score starts after a pointer or keyboard gesture. Drop optional OGG or MP3 tracks into `public/assets/audio/` using the names `MENU`, `IDLE_EARLY`, `IDLE_LATE`, `COMBAT`, or `BOSS_WAVE`. The local server discovers those files automatically. Missing tracks use synthesis. The Music panel controls master, music and effects volume independently.

@@ -11,7 +11,9 @@ with sync_playwright() as pw:
     page.goto('http://127.0.0.1:5173/')
     count = page.evaluate("""async () => {
       const {AssetManager}=await import('/src/render/AssetManager.ts');
-      const manager=new AssetManager(),models=await manager.manifest;
+      const manager=new AssetManager();
+      const models=await (await fetch('/public/assets/models/manifest.json')).json();
+      manager.manifest=Promise.resolve(models);
       const icons=await (await fetch('/public/assets/icons/manifest.json')).json();
       const stage=new THREE.Scene(), camera=new THREE.PerspectiveCamera();
       const entries=Object.entries(models).filter(([,file])=>file.startsWith('crown/'));

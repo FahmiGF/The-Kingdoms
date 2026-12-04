@@ -1,14 +1,11 @@
 import {heroBar} from './SkillTreeModal.tsx';
-import {iconUrl} from '../data/ArtDef.ts';
+import {artIcon} from '../data/ArtDef.ts';
 import {commandRows,unitCommands,gatherPages} from '../data/CommandCard.ts';
 import {maxHealth} from '../sim/EquipmentSystem.ts';
 import {catalog} from '../data/buildings.ts';
 import {resources,workers} from '../sim/TacticalOrders.ts';
 import {esc} from '../kingdoms/panels.js';
-export function icon(name){
- const url=iconUrl(name);
- return url?'<img alt="" src="'+url+'">':'';
-}
+export const icon=artIcon;
 export function deck(units,gather,relics){
  if(!units.length)return '';
  const lead=units[0],max=maxHealth;

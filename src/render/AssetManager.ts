@@ -1,7 +1,25 @@
+import {bindJersey} from './Jersey.ts';
+import {bindActorClips} from './ActorClips.ts';
 const T=window.THREE;
 export function rigNodes(root){
- const rig: Record<string,import("three").Object3D>={};root.traverse(o=>{const key=o.name.split('__').at(-1);if(key)rig[key]=o;});return rig;
+ const rig: Record<string,import("three").Object3D>={};
+ root.traverse(o=>{
+  const key=o.name.split('__').at(-1)?.replace(/^DEF-/,'');
+  if(key)rig[key]=o;
+ });
+ return rig;
 }
+
+function bindLOD(nodes,prefix){
+ const levels=[0,1,2].map(i=>nodes[prefix+i]);
+ if(levels.some(level=>!level))return;
+ const lod=new T.LOD();
+ levels[0].parent.add(lod);
+ for(const [i,level] of levels.entries())lod.addLevel(level,[0,35,70][i]);
+ lod.levels.slice(1).forEach(({object})=>object.visible=false);
+ return lod;
+}
+
 export class AssetManager {
  manifest;
  loader;
@@ -9,15 +27,19 @@ export class AssetManager {
  atlases;
 
  constructor(){
-  this.manifest=fetch('/public/assets/models/manifest.json').then(r=>r.json()).catch(()=>({}));
+  const readManifest=path=>fetch('/public/assets/models/'+path).then(r=>r.ok?r.json():{}).catch(()=>({}));
+  this.manifest=Promise.all([readManifest('manifest.json'),readManifest('realm/manifest.json')])
+   .then(([base,realm])=>({...base,...realm}));
   const draco=new T.DRACOLoader();draco.setDecoderPath('/node_modules/three/examples/js/libs/draco/gltf/');
   this.loader=new T.GLTFLoader().setDRACOLoader(draco);this.cache=new Map();this.atlases=new Map();
  }
  async load(file){
-  const {scene}=await this.loader.loadAsync('/public/assets/models/'+file);
-  if(file.startsWith('crown/'))scene.traverse(part=>{
+  const {scene,animations}=await this.loader.loadAsync('/public/assets/models/'+file);
+  scene.animations=animations;
+  const library=file.split('/')[0];
+  if(library==='crown'||library==='realm')scene.traverse(part=>{
    if(!part.isMesh)return;
-   const material=part.material,key=material.name+'-'+Boolean(part.isSkinnedMesh);
+   const material=part.material,key=library+'-'+material.name+'-'+Boolean(part.isSkinnedMesh);
    if(!this.atlases.has(key)){this.atlases.set(key,material);return;}
    const shared=this.atlases.get(key);
    if(material!==shared){
@@ -31,17 +53,19 @@ export class AssetManager {
   const file=(await this.manifest)[name];if(!file)return;
   if(!this.cache.has(file))this.cache.set(file,this.load(file).catch(()=>null));
   const source=await this.cache.get(file);if(!source||!group.parent)return;
-  const mesh=file.startsWith('crown/')?T.SkeletonUtils.clone(source):source.clone(true);
+  const mesh=/^(crown|realm)\//.test(file)?T.SkeletonUtils.clone(source):source.clone(true);
   const nodes=rigNodes(mesh);
-  if(nodes.LOD0&&nodes.LOD1&&nodes.LOD2){
-   const parent=nodes.LOD0.parent,lod=new T.LOD();
-   parent.add(lod);
-   for(const [level,distance] of [[nodes.LOD0,0],[nodes.LOD1,35],[nodes.LOD2,70]] as const)lod.addLevel(level,distance);
-   group.userData.lod=lod;
-  }
+  group.userData.lod=bindLOD(nodes,'LOD');
+  for(const name of Object.keys(nodes))if(name.endsWith('_LOD0'))bindLOD(nodes,name.slice(0,-1));
   if(group.userData.fallback)group.remove(group.userData.fallback);
+  if(group.userData.door && file.startsWith('realm/')){
+   mesh.position.x+=.5;
+   group.userData.door=nodes.door;
+  }
   mesh.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
-  group.add(mesh);group.userData.rig=nodes;group.userData.imported=true;
+  group.add(mesh);if(group.userData.jerseyOwner!=null)bindJersey(group,mesh);
+  group.userData.rig=nodes;group.userData.imported=true;group.userData.modelFile=file;
+  if(source.animations.length)bindActorClips(group,mesh,source.animations);
  }
 }
 export function fallbackRig(v,o,color){

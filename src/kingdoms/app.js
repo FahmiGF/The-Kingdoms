@@ -1,3 +1,4 @@
+import {artSound} from '../data/ArtDef.ts';
 import {spy,negotiate,minorDeal,court,ruler} from '../sim/DiplomacyEngine.ts';
 import {skillsPanel,dynastyPanel} from '../ui/SkillTreeModal.tsx';
 import {learned,learn as learnHouseSkill,bindSkill,castBound,marry,heir,appoint} from '../sim/DynastySystem.ts';
@@ -260,7 +261,7 @@ function action(a,v){
  if(playing&&spellUI.action(a,v,selected)){hud();if(section==='spell-factory')panel('spell-factory');return;}
  if(a==='restart-match'){begin(restartState?decode(restartState):newGame(s.startOptions||{mode:s.mode,faction:s.faction,era:s.era,size:s.size,free:s.free,seaMap:s.seaMap}));return;}if(a==='latest-match'){if(latestSave)begin(latestSave.state);return;}if(a==='stage-two'){s.stageVictory=false;s.era=2;close();autosave();hud();return;}
  if((section==='defeat'||section==='stage-win')&&a==='close')return;
- audio.cue('ui');
+ audio.cue(a==='build'?artSound('Build'):a==='tool'?artSound(v):'ui');
  if(a==='story'&&s.story){valley.panTarget={x:s.story.x,z:s.story.z};s.story.deferred=false;panel('story');return;}
  if(a==='story-choice'){const msg=resolveStory(s,+v,spawn);if(!s.story)close();notify(msg);hud();return;}
  if(a==='reset-tips'){tipRecord=[];localStorage.removeItem('kingdoms.tips');if(s){s.dismissedTips=[];s.nextTip=0;delete s.tipShownAt;currentTip=null;hud();}notify('Advisor tips reset');return;}

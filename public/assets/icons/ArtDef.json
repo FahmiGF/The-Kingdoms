@@ -1,0 +1,2165 @@
+{
+  "Storyteller's Hearth": {
+    "atlas": "atlas-0.png",
+    "index": 252,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Library": {
+    "atlas": "atlas-0.png",
+    "index": 165,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Amphitheater": {
+    "atlas": "atlas-0.png",
+    "index": 9,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Observatory": {
+    "atlas": "atlas-0.png",
+    "index": 194,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "House of Wisdom": {
+    "atlas": "atlas-0.png",
+    "index": 146,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Scriptorium & Printing Press": {
+    "atlas": "atlas-0.png",
+    "index": 226,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Grand Opera & Museum": {
+    "atlas": "atlas-0.png",
+    "index": 128,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "National University": {
+    "atlas": "atlas-0.png",
+    "index": 189,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Modern Research Institute": {
+    "atlas": "atlas-0.png",
+    "index": 183,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Trading Outpost": {
+    "atlas": "atlas-1.png",
+    "index": 12,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Grand Bazaar": {
+    "atlas": "atlas-0.png",
+    "index": 125,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Caravan Stables": {
+    "atlas": "atlas-0.png",
+    "index": 49,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Fortress": {
+    "atlas": "atlas-0.png",
+    "index": 108,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Arrow Tower": {
+    "atlas": "atlas-0.png",
+    "index": 22,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Spike Moat": {
+    "atlas": "atlas-0.png",
+    "index": 240,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Sawmill": {
+    "atlas": "atlas-0.png",
+    "index": 224,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Stone Quarry": {
+    "atlas": "atlas-0.png",
+    "index": 249,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Iron Smeltery": {
+    "atlas": "atlas-0.png",
+    "index": 156,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Windmill & Granary": {
+    "atlas": "atlas-1.png",
+    "index": 23,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Apothecary": {
+    "atlas": "atlas-0.png",
+    "index": 16,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Tavern": {
+    "atlas": "atlas-1.png",
+    "index": 4,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Runic Forge": {
+    "atlas": "atlas-0.png",
+    "index": 221,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Boneyard Crypt": {
+    "atlas": "atlas-0.png",
+    "index": 38,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Khan's Yurt Pavilion": {
+    "atlas": "atlas-0.png",
+    "index": 160,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Hoard Vault": {
+    "atlas": "atlas-0.png",
+    "index": 143,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Arcane Sanctum": {
+    "atlas": "atlas-0.png",
+    "index": 17,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Infernal Forge": {
+    "atlas": "atlas-0.png",
+    "index": 151,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Spirit Obelisk": {
+    "atlas": "atlas-0.png",
+    "index": 241,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Moonbloom Conservatory": {
+    "atlas": "atlas-0.png",
+    "index": 185,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Rune-Shield Guard": {
+    "atlas": "atlas-0.png",
+    "index": 220,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Axethrower": {
+    "atlas": "atlas-0.png",
+    "index": 28,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Steam-Cannonier": {
+    "atlas": "atlas-0.png",
+    "index": 244,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Ironclad Thane": {
+    "atlas": "atlas-0.png",
+    "index": 159,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Skeleton Spearman": {
+    "atlas": "atlas-0.png",
+    "index": 234,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Bone Archer": {
+    "atlas": "atlas-0.png",
+    "index": 37,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "bow"
+  },
+  "Necromancer": {
+    "atlas": "atlas-0.png",
+    "index": 191,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Death Knight": {
+    "atlas": "atlas-0.png",
+    "index": 79,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Horse Archer": {
+    "atlas": "atlas-0.png",
+    "index": 145,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "bow"
+  },
+  "Steppe Lancer": {
+    "atlas": "atlas-0.png",
+    "index": 245,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Shaman Rider": {
+    "atlas": "atlas-0.png",
+    "index": 228,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Noyan Warlord": {
+    "atlas": "atlas-0.png",
+    "index": 193,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Kobold Slinger": {
+    "atlas": "atlas-0.png",
+    "index": 162,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Drake-Scale Halberdier": {
+    "atlas": "atlas-0.png",
+    "index": 83,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Pyromancer Acolyte": {
+    "atlas": "atlas-0.png",
+    "index": 208,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Wyvern Knight": {
+    "atlas": "atlas-1.png",
+    "index": 31,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Militia": {
+    "atlas": "atlas-0.png",
+    "index": 178,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Spearman": {
+    "atlas": "atlas-0.png",
+    "index": 238,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Heavy Knight": {
+    "atlas": "atlas-0.png",
+    "index": 135,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Black Army Arquebusier": {
+    "atlas": "atlas-0.png",
+    "index": 32,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Rifle Squad": {
+    "atlas": "atlas-0.png",
+    "index": 217,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Goblin Raider": {
+    "atlas": "atlas-0.png",
+    "index": 120,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Spear Goblin": {
+    "atlas": "atlas-0.png",
+    "index": 237,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Goblin Sapper": {
+    "atlas": "atlas-0.png",
+    "index": 121,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Cave Wolf Rider": {
+    "atlas": "atlas-0.png",
+    "index": 52,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Arcane-Tech Commando": {
+    "atlas": "atlas-0.png",
+    "index": 18,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Dagger Warrior": {
+    "atlas": "atlas-0.png",
+    "index": 78,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Elven Mage": {
+    "atlas": "atlas-0.png",
+    "index": 91,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Elven Druid": {
+    "atlas": "atlas-0.png",
+    "index": 90,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Elven Captain": {
+    "atlas": "atlas-0.png",
+    "index": 89,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Nightblade": {
+    "atlas": "atlas-0.png",
+    "index": 192,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "High Archmage": {
+    "atlas": "atlas-0.png",
+    "index": 141,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Elder Archdruid": {
+    "atlas": "atlas-0.png",
+    "index": 86,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Grand Sylvan Warden": {
+    "atlas": "atlas-0.png",
+    "index": 129,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Imp Skirmisher": {
+    "atlas": "atlas-0.png",
+    "index": 150,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Hellhound Ravager": {
+    "atlas": "atlas-0.png",
+    "index": 138,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Brimstone Warlock": {
+    "atlas": "atlas-0.png",
+    "index": 39,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Pit Overlord": {
+    "atlas": "atlas-0.png",
+    "index": 205,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Wisp Scout": {
+    "atlas": "atlas-1.png",
+    "index": 24,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Phantom Lancer": {
+    "atlas": "atlas-0.png",
+    "index": 200,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Soul Weaver": {
+    "atlas": "atlas-0.png",
+    "index": 236,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Astral Sentinel": {
+    "atlas": "atlas-0.png",
+    "index": 25,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Pixie Archer": {
+    "atlas": "atlas-0.png",
+    "index": 206,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "bow"
+  },
+  "Thornblade Trickster": {
+    "atlas": "atlas-1.png",
+    "index": 6,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gossamer Enchanter": {
+    "atlas": "atlas-0.png",
+    "index": 124,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Fae Monarch": {
+    "atlas": "atlas-0.png",
+    "index": 101,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gatherer": {
+    "atlas": "atlas-0.png",
+    "index": 116,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Crossbowman": {
+    "atlas": "atlas-0.png",
+    "index": 76,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Cannoneer": {
+    "atlas": "atlas-0.png",
+    "index": 48,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Anti-Armor Squad": {
+    "atlas": "atlas-0.png",
+    "index": 13,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Mechanized Artillery": {
+    "atlas": "atlas-0.png",
+    "index": 173,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Thor": {
+    "atlas": "atlas-1.png",
+    "index": 5,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Hermes": {
+    "atlas": "atlas-0.png",
+    "index": 140,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Athena": {
+    "atlas": "atlas-0.png",
+    "index": 26,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Mars": {
+    "atlas": "atlas-0.png",
+    "index": 172,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Sinbad": {
+    "atlas": "atlas-0.png",
+    "index": 233,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Al-Hakim": {
+    "atlas": "atlas-0.png",
+    "index": 3,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Paul Bunyan": {
+    "atlas": "atlas-0.png",
+    "index": 199,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Thunderbird": {
+    "atlas": "atlas-1.png",
+    "index": 7,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Sun Wukong": {
+    "atlas": "atlas-1.png",
+    "index": 0,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Anubis": {
+    "atlas": "atlas-0.png",
+    "index": 14,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Odin": {
+    "atlas": "atlas-0.png",
+    "index": 196,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Hercules": {
+    "atlas": "atlas-0.png",
+    "index": 139,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "King Arthur": {
+    "atlas": "atlas-0.png",
+    "index": 161,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Amaterasu": {
+    "atlas": "atlas-0.png",
+    "index": 7,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gatotkaca": {
+    "atlas": "atlas-0.png",
+    "index": 117,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Quetzalcoatl": {
+    "atlas": "atlas-0.png",
+    "index": 210,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gilgamesh": {
+    "atlas": "atlas-0.png",
+    "index": 119,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Guan Yu": {
+    "atlas": "atlas-0.png",
+    "index": 131,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Wukong Illusion": {
+    "atlas": "atlas-1.png",
+    "index": 30,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Raft": {
+    "atlas": "atlas-0.png",
+    "index": 213,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Wooden Tiny Boat": {
+    "atlas": "atlas-1.png",
+    "index": 27,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Wooden Plated Copper Boat": {
+    "atlas": "atlas-1.png",
+    "index": 26,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Medium Ship": {
+    "atlas": "atlas-0.png",
+    "index": 176,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Trading Boat": {
+    "atlas": "atlas-1.png",
+    "index": 11,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Copper War Ship": {
+    "atlas": "atlas-0.png",
+    "index": 72,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Iron Plated War Ship": {
+    "atlas": "atlas-0.png",
+    "index": 155,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Galleon Ship": {
+    "atlas": "atlas-0.png",
+    "index": 112,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Iron Trading Ship": {
+    "atlas": "atlas-0.png",
+    "index": 157,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Copper Bomber Ship": {
+    "atlas": "atlas-0.png",
+    "index": 67,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Caravel Explorer": {
+    "atlas": "atlas-0.png",
+    "index": 50,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Renaissance Frigate": {
+    "atlas": "atlas-0.png",
+    "index": 214,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Destroyer": {
+    "atlas": "atlas-0.png",
+    "index": 81,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Cruiser": {
+    "atlas": "atlas-0.png",
+    "index": 77,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Modern Warship": {
+    "atlas": "atlas-0.png",
+    "index": 184,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Battleship": {
+    "atlas": "atlas-0.png",
+    "index": 30,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Submarine": {
+    "atlas": "atlas-0.png",
+    "index": 254,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Amphibious Assault Craft": {
+    "atlas": "atlas-0.png",
+    "index": 8,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Modern Cargo Freighter": {
+    "atlas": "atlas-0.png",
+    "index": 181,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Aircraft Carrier": {
+    "atlas": "atlas-0.png",
+    "index": 2,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Tribal Landing": {
+    "atlas": "atlas-1.png",
+    "index": 15,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Maritime Port": {
+    "atlas": "atlas-0.png",
+    "index": 171,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Medieval Shipyard": {
+    "atlas": "atlas-0.png",
+    "index": 174,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Coastal Lighthouse": {
+    "atlas": "atlas-0.png",
+    "index": 65,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Sea Fortress": {
+    "atlas": "atlas-0.png",
+    "index": 227,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Modern Naval Base": {
+    "atlas": "atlas-0.png",
+    "index": 182,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Leviathan": {
+    "atlas": "atlas-0.png",
+    "index": 164,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Pigeon": {
+    "atlas": "atlas-0.png",
+    "index": 203,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Hawk": {
+    "atlas": "atlas-0.png",
+    "index": 133,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Eagle": {
+    "atlas": "atlas-0.png",
+    "index": 85,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Bronze Plated Eagle": {
+    "atlas": "atlas-0.png",
+    "index": 44,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Swift Leather Owl": {
+    "atlas": "atlas-1.png",
+    "index": 1,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Iron Plated Eagle": {
+    "atlas": "atlas-0.png",
+    "index": 154,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Trained Oily Fiery Eagle": {
+    "atlas": "atlas-1.png",
+    "index": 13,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Wooden Wrights Brother Plane": {
+    "atlas": "atlas-1.png",
+    "index": 29,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Iron Plane": {
+    "atlas": "atlas-0.png",
+    "index": 153,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Heavy Plane": {
+    "atlas": "atlas-0.png",
+    "index": 136,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Helicopter": {
+    "atlas": "atlas-0.png",
+    "index": 137,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Apache": {
+    "atlas": "atlas-0.png",
+    "index": 15,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Fighter Jet": {
+    "atlas": "atlas-0.png",
+    "index": 104,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Stealth Bomber": {
+    "atlas": "atlas-0.png",
+    "index": 243,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Tribal Roost": {
+    "atlas": "atlas-1.png",
+    "index": 16,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Classical Falconry Hall": {
+    "atlas": "atlas-0.png",
+    "index": 61,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Medieval Timber Airstrip": {
+    "atlas": "atlas-0.png",
+    "index": 175,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Renaissance Hangar": {
+    "atlas": "atlas-0.png",
+    "index": 215,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Modern Airbase & Helipad": {
+    "atlas": "atlas-0.png",
+    "index": 180,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Anti-Air Flak Tower": {
+    "atlas": "atlas-0.png",
+    "index": 11,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Copper Mine": {
+    "atlas": "atlas-0.png",
+    "index": 68,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Bronze Foundry": {
+    "atlas": "atlas-0.png",
+    "index": 42,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Iron Mine": {
+    "atlas": "atlas-0.png",
+    "index": 152,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gold Mine": {
+    "atlas": "atlas-0.png",
+    "index": 122,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Aluminium Refinery": {
+    "atlas": "atlas-0.png",
+    "index": 5,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Copper Vein": {
+    "atlas": "atlas-0.png",
+    "index": 71,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Bronze Vein": {
+    "atlas": "atlas-0.png",
+    "index": 45,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Iron Vein": {
+    "atlas": "atlas-0.png",
+    "index": 158,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gold Vein": {
+    "atlas": "atlas-0.png",
+    "index": 123,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Aluminium Vein": {
+    "atlas": "atlas-0.png",
+    "index": 6,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Sapper": {
+    "atlas": "atlas-0.png",
+    "index": 223,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Standard Bearer": {
+    "atlas": "atlas-0.png",
+    "index": 242,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Field Medic": {
+    "atlas": "atlas-0.png",
+    "index": 103,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Naval Marine": {
+    "atlas": "atlas-0.png",
+    "index": 190,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Prospector": {
+    "atlas": "atlas-0.png",
+    "index": 207,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Anti-Air Gunner": {
+    "atlas": "atlas-0.png",
+    "index": 12,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Armored Tank": {
+    "atlas": "atlas-0.png",
+    "index": 21,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Escort Merchant Captain": {
+    "atlas": "atlas-0.png",
+    "index": 100,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Hall of Generals": {
+    "atlas": "atlas-0.png",
+    "index": 132,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Diplomatic Embassy": {
+    "atlas": "atlas-0.png",
+    "index": 82,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Munitions & Oil Workshop": {
+    "atlas": "atlas-0.png",
+    "index": 187,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Metallurgy Alloy Foundry": {
+    "atlas": "atlas-0.png",
+    "index": 177,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Drydock & Naval Arsenal": {
+    "atlas": "atlas-0.png",
+    "index": 84,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Radar & Early-Warning Outpost": {
+    "atlas": "atlas-0.png",
+    "index": 211,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Grand Customs House": {
+    "atlas": "atlas-0.png",
+    "index": 126,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Admiral Yi Sun-sin": {
+    "atlas": "atlas-0.png",
+    "index": 0,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Sun Tzu": {
+    "atlas": "atlas-0.png",
+    "index": 255,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gajah Mada": {
+    "atlas": "atlas-0.png",
+    "index": 111,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Oda Nobunaga": {
+    "atlas": "atlas-0.png",
+    "index": 195,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Takeda Shingen": {
+    "atlas": "atlas-1.png",
+    "index": 2,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Genghis Khan": {
+    "atlas": "atlas-0.png",
+    "index": 118,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Trần Hưng Đạo": {
+    "atlas": "atlas-1.png",
+    "index": 14,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Zhuge Liang": {
+    "atlas": "atlas-1.png",
+    "index": 44,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Saladin": {
+    "atlas": "atlas-0.png",
+    "index": 222,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Shivaji Bhonsle": {
+    "atlas": "atlas-0.png",
+    "index": 232,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Town Hall": {
+    "atlas": "atlas-1.png",
+    "index": 9,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Trade Caravan": {
+    "atlas": "atlas-1.png",
+    "index": 10,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Coal Vein": {
+    "atlas": "atlas-0.png",
+    "index": 64,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Magnetite Vein": {
+    "atlas": "atlas-0.png",
+    "index": 169,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Stone Vein": {
+    "atlas": "atlas-0.png",
+    "index": 250,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "White Barbarian Raider": {
+    "atlas": "atlas-1.png",
+    "index": 19,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "White Barbarian Huntmaster": {
+    "atlas": "atlas-1.png",
+    "index": 18,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Frost Wolf": {
+    "atlas": "atlas-0.png",
+    "index": 110,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Tamed Wolf Scout": {
+    "atlas": "atlas-1.png",
+    "index": 3,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Torch Raider": {
+    "atlas": "atlas-1.png",
+    "index": 8,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Copper-Shield Thug": {
+    "atlas": "atlas-0.png",
+    "index": 69,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Ash Hound": {
+    "atlas": "atlas-0.png",
+    "index": 24,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Bronze Automaton": {
+    "atlas": "atlas-0.png",
+    "index": 40,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Ruin Stalker": {
+    "atlas": "atlas-0.png",
+    "index": 219,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Wild Mountain Hawk": {
+    "atlas": "atlas-1.png",
+    "index": 21,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Feral Ridge Wyvern": {
+    "atlas": "atlas-0.png",
+    "index": 102,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Corsair Skiff": {
+    "atlas": "atlas-0.png",
+    "index": 73,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Pirate Copper War Ship": {
+    "atlas": "atlas-0.png",
+    "index": 204,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "White Barbarians Camp": {
+    "atlas": "atlas-1.png",
+    "index": 20,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Cinder Brigands Camp": {
+    "atlas": "atlas-0.png",
+    "index": 55,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Ancient Bronze Sentinels Camp": {
+    "atlas": "atlas-0.png",
+    "index": 10,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Highland Wyvern Brood Camp": {
+    "atlas": "atlas-0.png",
+    "index": 142,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Black-Sail Sea Corsairs Camp": {
+    "atlas": "atlas-0.png",
+    "index": 33,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Mining & Storage Pit": {
+    "atlas": "atlas-0.png",
+    "index": 179,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Coal Pit & Coking Plant": {
+    "atlas": "atlas-0.png",
+    "index": 63,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Copper Smelter & Wireworks": {
+    "atlas": "atlas-0.png",
+    "index": 70,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Bronze Casting Foundry": {
+    "atlas": "atlas-0.png",
+    "index": 41,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Magnetite Quarry": {
+    "atlas": "atlas-0.png",
+    "index": 168,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Aluminium Bauxite Refinery": {
+    "atlas": "atlas-0.png",
+    "index": 4,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Coal-Fired Power Plant": {
+    "atlas": "atlas-0.png",
+    "index": 62,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Frontier Outpost": {
+    "atlas": "atlas-0.png",
+    "index": 109,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Arsenal": {
+    "atlas": "atlas-0.png",
+    "index": 23,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Research Center": {
+    "atlas": "atlas-0.png",
+    "index": 216,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Magnetic Factorium": {
+    "atlas": "atlas-0.png",
+    "index": 167,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Electrical Factorium": {
+    "atlas": "atlas-0.png",
+    "index": 87,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Chemical Factorium": {
+    "atlas": "atlas-0.png",
+    "index": 53,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Fire Shrine": {
+    "atlas": "atlas-0.png",
+    "index": 105,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Shield Tower": {
+    "atlas": "atlas-0.png",
+    "index": 231,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Flame Spire": {
+    "atlas": "atlas-0.png",
+    "index": 106,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Strata Shrine": {
+    "atlas": "atlas-0.png",
+    "index": 253,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Electrical Tower": {
+    "atlas": "atlas-0.png",
+    "index": 88,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Wind Spire": {
+    "atlas": "atlas-1.png",
+    "index": 22,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Entropy Shrine": {
+    "atlas": "atlas-0.png",
+    "index": 92,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Concussion Tower": {
+    "atlas": "atlas-0.png",
+    "index": 66,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Healing Spire": {
+    "atlas": "atlas-0.png",
+    "index": 134,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Basic Worker": {
+    "atlas": "atlas-0.png",
+    "index": 29,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Slinger": {
+    "atlas": "atlas-0.png",
+    "index": 235,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Archer": {
+    "atlas": "atlas-0.png",
+    "index": 20,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "bow"
+  },
+  "Hunter": {
+    "atlas": "atlas-0.png",
+    "index": 147,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Spell Factory": {
+    "atlas": "atlas-0.png",
+    "index": 239,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Hunting Camp": {
+    "atlas": "atlas-0.png",
+    "index": 148,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Sheep Farm": {
+    "atlas": "atlas-0.png",
+    "index": 229,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Pig Farm": {
+    "atlas": "atlas-0.png",
+    "index": 201,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Cow Farm": {
+    "atlas": "atlas-0.png",
+    "index": 74,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Orchard & Bakery": {
+    "atlas": "atlas-0.png",
+    "index": 197,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Sheep": {
+    "atlas": "atlas-0.png",
+    "index": 230,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Cow": {
+    "atlas": "atlas-0.png",
+    "index": 75,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Pig": {
+    "atlas": "atlas-0.png",
+    "index": 202,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Deer": {
+    "atlas": "atlas-0.png",
+    "index": 80,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Boar": {
+    "atlas": "atlas-0.png",
+    "index": 35,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Berry Bushes": {
+    "atlas": "atlas-0.png",
+    "index": 31,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Mushroom Patch": {
+    "atlas": "atlas-0.png",
+    "index": 188,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Flower Bed & Hedge": {
+    "atlas": "atlas-0.png",
+    "index": 107,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Lantern Post / Brazier": {
+    "atlas": "atlas-0.png",
+    "index": 163,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Royal Faction Banner": {
+    "atlas": "atlas-0.png",
+    "index": 218,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Cherry Blossom / Sacred Tree": {
+    "atlas": "atlas-0.png",
+    "index": 54,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Stone Courtyard Fountain": {
+    "atlas": "atlas-0.png",
+    "index": 247,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Bronze General Statue": {
+    "atlas": "atlas-0.png",
+    "index": 43,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Triumphal Arch / Pagoda Gate": {
+    "atlas": "atlas-1.png",
+    "index": 17,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Grand Festival Pavilion": {
+    "atlas": "atlas-0.png",
+    "index": 127,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Equipment Bow": {
+    "atlas": "atlas-0.png",
+    "index": 95,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Equipment Arrows": {
+    "atlas": "atlas-0.png",
+    "index": 94,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Equipment Quiver": {
+    "atlas": "atlas-0.png",
+    "index": 97,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Equipment Armor": {
+    "atlas": "atlas-0.png",
+    "index": 93,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Equipment Weapon": {
+    "atlas": "atlas-0.png",
+    "index": 99,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Equipment Shield": {
+    "atlas": "atlas-0.png",
+    "index": 98,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Equipment Emblem": {
+    "atlas": "atlas-0.png",
+    "index": 96,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Yield Research": {
+    "atlas": "atlas-1.png",
+    "index": 39,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Yield Culture": {
+    "atlas": "atlas-1.png",
+    "index": 32,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Yield Gold": {
+    "atlas": "atlas-1.png",
+    "index": 34,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Yield Food": {
+    "atlas": "atlas-1.png",
+    "index": 33,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Yield Timber": {
+    "atlas": "atlas-1.png",
+    "index": 42,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Yield Stone": {
+    "atlas": "atlas-1.png",
+    "index": 41,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Yield Metals": {
+    "atlas": "atlas-1.png",
+    "index": 36,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Yield Trade": {
+    "atlas": "atlas-1.png",
+    "index": 43,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Yield Population": {
+    "atlas": "atlas-1.png",
+    "index": 38,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Yield Happy": {
+    "atlas": "atlas-1.png",
+    "index": 35,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Yield Neutral": {
+    "atlas": "atlas-1.png",
+    "index": 37,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Yield Sad": {
+    "atlas": "atlas-1.png",
+    "index": 40,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Move": {
+    "atlas": "atlas-0.png",
+    "index": 186,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Stop": {
+    "atlas": "atlas-0.png",
+    "index": 251,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Hold": {
+    "atlas": "atlas-0.png",
+    "index": 144,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Attack Nearby": {
+    "atlas": "atlas-0.png",
+    "index": 27,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Patrol": {
+    "atlas": "atlas-0.png",
+    "index": 198,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Build": {
+    "atlas": "atlas-0.png",
+    "index": 46,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "placement"
+  },
+  "Cancel": {
+    "atlas": "atlas-0.png",
+    "index": 47,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gather": {
+    "atlas": "atlas-0.png",
+    "index": 116,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gather Wood": {
+    "atlas": "atlas-0.png",
+    "index": 115,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gather Food": {
+    "atlas": "atlas-0.png",
+    "index": 113,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gather Stone": {
+    "atlas": "atlas-0.png",
+    "index": 114,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gather Copper": {
+    "atlas": "atlas-0.png",
+    "index": 71,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gather Bronze": {
+    "atlas": "atlas-0.png",
+    "index": 45,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gather Iron": {
+    "atlas": "atlas-0.png",
+    "index": 158,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gather Gold": {
+    "atlas": "atlas-0.png",
+    "index": 123,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gather Aluminium": {
+    "atlas": "atlas-0.png",
+    "index": 6,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gather Coal": {
+    "atlas": "atlas-0.png",
+    "index": 64,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Gather Magnetite": {
+    "atlas": "atlas-0.png",
+    "index": 169,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Scout Map": {
+    "atlas": "atlas-0.png",
+    "index": 225,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Quarry Blueprint": {
+    "atlas": "atlas-0.png",
+    "index": 209,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Aether Crown": {
+    "atlas": "atlas-0.png",
+    "index": 1,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Stone Gate": {
+    "atlas": "atlas-0.png",
+    "index": 248,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Grimjaw the Iron-Tusk": {
+    "atlas": "atlas-0.png",
+    "index": 130,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Arch-Warden Sylvanis": {
+    "atlas": "atlas-0.png",
+    "index": 19,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Lord Vaelen the Oathbreaker": {
+    "atlas": "atlas-0.png",
+    "index": 166,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Ignis-Vex Herald of the Rift": {
+    "atlas": "atlas-0.png",
+    "index": 149,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Malakor the Ashen Overlord": {
+    "atlas": "atlas-0.png",
+    "index": 170,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Wooden Gate": {
+    "atlas": "atlas-1.png",
+    "index": 25,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Blast Gate": {
+    "atlas": "atlas-0.png",
+    "index": 34,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Wooden Watchtower": {
+    "atlas": "atlas-1.png",
+    "index": 28,
+    "columns": 8,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Stone Bastion Tower": {
+    "atlas": "atlas-0.png",
+    "index": 246,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Castle Keep": {
+    "atlas": "atlas-0.png",
+    "index": 51,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Bombard Tower": {
+    "atlas": "atlas-0.png",
+    "index": 36,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Radar Watchpost": {
+    "atlas": "atlas-0.png",
+    "index": 212,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Citadel I": {
+    "atlas": "atlas-0.png",
+    "index": 56,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Citadel II": {
+    "atlas": "atlas-0.png",
+    "index": 57,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Citadel III": {
+    "atlas": "atlas-0.png",
+    "index": 58,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Citadel IV": {
+    "atlas": "atlas-0.png",
+    "index": 59,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  },
+  "Citadel V": {
+    "atlas": "atlas-0.png",
+    "index": 60,
+    "columns": 16,
+    "tint": "#ffffff",
+    "sfx": "ui"
+  }
+}

@@ -132,7 +132,7 @@ export class AudioManager {
    else this.percussion(bus,t,1.2,.15,name==='Whirlwind'?680:4200);
    return;
   }
-  if(name==='drum'){this.weapon('drum');return;}
+  if(name==='drum'||name==='bow'){this.weapon(name);return;}
   if(name==='callout'){this.speak('orders');return;}
   if(name==='ambient'){this.percussion(this.ambient,this.ctx.currentTime,1.8,.043,520);return;}
   const bus=['ui','placement','era','relic','level','victory','expedition'].includes(name)?this.ui:this.sfx;const notes=cues[name];if(!notes)return;
