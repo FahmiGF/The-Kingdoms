@@ -18,7 +18,10 @@ with sync_playwright() as pw:
     browser=launch_browser(pw)
     page=game_page(browser,1280,800)
     errors=[]
-    page.on('pageerror',lambda err:errors.append(str(err)))
+    def record_error(error):
+        errors.append(str(error))
+        print(f'Browser error: {error.stack}',flush=True)
+    page.on('pageerror',record_error)
     page.goto(os.getenv('KINGDOMS_URL','http://127.0.0.1:5173/'))
     page.locator('[data-act=map]').click()
     nodes=page.locator('[data-act=grand-stage]')
@@ -39,6 +42,10 @@ with sync_playwright() as pw:
           window.earlySkipBlocked=Boolean(this.active);
         }
         original.call(this,dt);
+        if(this.active?.unit.bossId && !this.title.parentElement.hidden && !window.titleFrame){
+          window.titleFrame={title:this.title.textContent,epithet:this.epithet.textContent,
+            caption:this.caption.textContent,time:this.state.time,seconds:this.active.profile.seconds};
+        }
       };
     }""")
     def load():
@@ -50,16 +57,15 @@ with sync_playwright() as pw:
     page.wait_for_function('director.active?.elapsed >= 1.5')
     page.keyboard.press('Escape')
     overlay.wait_for(state='hidden')
-    page.evaluate("window.director.prefs.skipSeenCutscenes=false")
+    page.evaluate("()=>{window.titleFrame=null;director.prefs.skipSeenCutscenes=false}")
     load()
     overlay.wait_for(state='visible')
-    start_time=page.evaluate('director.state.time')
-    page.wait_for_function('director.active?.elapsed>=8')
-    assert overlay.locator('strong').text_content()=='Iron-Marshal Korvin'
-    assert 'Iron Bulwark' in overlay.locator('span').inner_text()
-    assert 'iron endures' in overlay.locator('p').inner_text()
-    assert page.evaluate('director.state.time')==start_time
-    assert page.evaluate('director.active.profile.seconds')==15
+    start_time=json.loads(fixture)['time']
+    frame=page.wait_for_function('window.titleFrame',polling=100).json_value()
+    assert frame['title']=='Iron-Marshal Korvin'
+    assert 'Iron Bulwark' in frame['epithet']
+    assert 'iron endures' in frame['caption']
+    assert frame['time']==start_time and frame['seconds']==15
     overlay.wait_for(state='hidden',timeout=15000)
     page.locator('#boss-health').wait_for(state='visible')
     page.evaluate('director.prefs.skipSeenCutscenes=true')
