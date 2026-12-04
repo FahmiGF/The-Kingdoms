@@ -32,4 +32,10 @@ To play multiplayer, open **War Camp**, host a room and give the six-character c
 
 To reproduce the release checks, run `npm ci`, `npm test` and `npm run build`. With Python Playwright and Chromium installed, run `python tests/browser-release.py` against the packaged build. Run `node tests/multiplayer.js --realtime` for the separate 30-minute match. The hardware benchmark runs with `python tests/browser-release-stress.py` against a running game server and uses desktop Chrome.
 
-The final masterplan and this handoff are intended for the shared Google Drive folder. Upload remains pending until authenticated access is available.
+Hosted verification of commit `b129e09` passed the simulation job. The Windows browser job timed out after 90 seconds while navigating to the multiplayer test page. The packaged browser suite passed locally. [GitHub Actions run](https://github.com/FahmiGF/The-Kingdoms/actions/runs/47326732752)
+
+## Next development handoff
+
+The fifteen-stage Grand Campaign and its land, sea and sky route are on main. The latest hosted Windows browser check reached the multiplayer match and timed out waiting for the research acknowledgement. A local two-client run against the packaged server under software WebGL verified both the rejected Crossbowman purchase and the accepted Fletching order in the server receipts and client HUD. The latest production build validates 394 models. Check the release workflow for hosted sign-off. [Failed run for ac6f0ab](https://github.com/FahmiGF/The-Kingdoms/actions/runs/47335895008)
+
+Keep the masterplan and current status together in the [shared Google Drive folder](https://drive.google.com/drive/folders/1ma75OTl8MNNPbyMDkk1ClHUeANlOWp9x?hl=ID). Upload of these copies is pending authenticated Drive access.

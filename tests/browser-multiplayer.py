@@ -1,5 +1,6 @@
 import os
-from playwright.sync_api import sync_playwright
+import json
+from playwright.sync_api import expect, sync_playwright
 from browser_runtime import launch_browser, game_page
 
 with sync_playwright() as pw:
@@ -26,6 +27,14 @@ with sync_playwright() as pw:
             page.keyboard.press('Escape')
         page.locator('[data-act=multi]').click()
     a,b=pages
+    def observe_socket(socket):
+        def log_order(frame):
+            message=json.loads(frame)
+            if message.get('type') in ('order','error','receipt'):
+                print(message, flush=True)
+        socket.on('framesent',log_order)
+        socket.on('framereceived',log_order)
+    b.on('websocket',observe_socket)
     a.bring_to_front()
     a.locator('[data-room=host]').click()
     a.wait_for_function("document.querySelector('[data-room-title]').textContent.length>6")
@@ -40,9 +49,10 @@ with sync_playwright() as pw:
     b.bring_to_front()
     b.locator('[data-net=unit]').select_option('Crossbowman')
     b.locator('[data-net=train]').click()
-    b.wait_for_function("document.querySelector('[data-net=feedback]').textContent.includes('Research')")
+    expect(b.locator('[data-net=feedback]')).to_have_text('Research Crossbow Engineering',timeout=90000)
+    b.locator('[data-net=technology]').select_option('Fletching')
     b.locator('[data-net=research]').click()
-    b.wait_for_function("document.querySelector('[data-net=feedback]').textContent==='Order accepted'")
+    expect(b.locator('[data-net=feedback]')).to_have_text('Order accepted',timeout=90000)
     b.reload(wait_until='commit')
     b.locator('.arena-hud').wait_for(state='visible')
     b.wait_for_function("document.querySelector('[data-net=faction]').textContent.includes('Goblins')")

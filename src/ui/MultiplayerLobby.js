@@ -49,6 +49,7 @@ export class MultiplayerLobby {
   if(this.ws&&this.ws.readyState<=1)return;
   const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/multiplayer');
   this.ws=ws;
+  this.seq=0;
   ws.onopen=()=>this.send({...request,regalia:readSeason(localStorage).equipped});
   ws.onerror=()=>this.note('Could not reach the multiplayer server.');
   ws.onmessage=e=>{
@@ -78,7 +79,8 @@ export class MultiplayerLobby {
      seasonTransaction(()=>awardSeason(localStorage,code,minutes,won));
     }
    }else if(m.type==='snapshot'){
-    this.replica.accept(m);this.seq=m.sequence;this.at=performance.now();
+    // A sync response can cross newer orders already sent on this connection.
+    this.replica.accept(m);this.seq=Math.max(this.seq,m.sequence);this.at=performance.now();
     const world=this.replica.world,player=world.players.find(p=>p.id===this.seat);
     const hall=world.buildings.find(b=>b.id===player.hall);
     if(!this.view){this.onMatch();this.hud.hidden=false;this.note('Select a unit and choose a destination.');}
