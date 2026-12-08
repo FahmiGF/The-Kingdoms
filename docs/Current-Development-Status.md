@@ -13,7 +13,7 @@ The final completion masterplan remains the project scope. From a terminal, run 
 | 5. Blender and ArtDef | Gate passed | `9daed1c`. Blender MCP exported 117 Realm models and 36 animated rigs. Atlas, silhouette, LOD, browser recolor and production-build checks passed. |
 | 6. Aethelgard campaign and cinematics | Gate passed | `4078d8a`. All five Act bosses, Mythic Hero arrivals and milestone boss entrances passed browser checks. The simulation suite covers all three endings, saves, succession and Malakor’s three phases. |
 | 7. Weather, rubble, maps and replays | Gate passed in `9f2c93e` | `tests/world-depth.js` checks combat modifiers and rubble physics. `tests/browser-map-editor.py` covers authoring, export/import, a timed boss and save recovery across four modes. `tests/browser-replay.py` covers a recorded battlefield order, rewind, pause, fog, hero tracking, import and export. |
-| 8. Multiplayer and production release | Local release gates passed | Four WebSocket clients reached identical final state after 30 wall-clock minutes. Packaged browser, production build, cosmetic store and hardware performance checks passed. Hosted CI results are available in [Release checks](https://github.com/FahmiGF/The-Kingdoms/actions/workflows/release.yml). |
+| 8. Multiplayer and production release | Local and hosted release checks passed | Four WebSocket clients reached identical final state after 30 wall-clock minutes. Packaged browser, production build, cosmetic store and hardware performance checks passed. Hosted CI results are available in [Release checks](https://github.com/FahmiGF/The-Kingdoms/actions/workflows/release.yml). |
 
 ## Replay verification
 
@@ -34,10 +34,10 @@ To play multiplayer, open **War Camp**, host a room and give the six-character c
 
 To reproduce the release checks, run `npm ci`, `npm test` and `npm run build`. With Python Playwright and Chromium installed, run `python tests/browser-release.py` against the packaged build. Run `node tests/multiplayer.js --realtime` for the separate 30-minute match. The hardware benchmark runs with `python tests/browser-release-stress.py` against a running game server and uses desktop Chrome.
 
-Hosted verification of commit `b129e09` passed the simulation job. The Windows browser job timed out after 90 seconds while navigating to the multiplayer test page. The packaged browser suite passed locally. [GitHub Actions run](https://github.com/FahmiGF/The-Kingdoms/actions/runs/47326732752)
+## Next development handoff · December 8, 2026
 
-## Next development handoff
+The fifteen-stage Grand Campaign and its land, sea and sky route are on main. The build validates 394 models. On Windows, start the game by double-clicking **Start The Kingdoms.bat**. Both the source download and the packaged build include **how to start.txt**.
 
-The fifteen-stage Grand Campaign and its land, sea and sky route are on main. The latest hosted Windows browser check reached the multiplayer match and timed out waiting for the research acknowledgement. A local two-client run against the packaged server under software WebGL verified both the rejected Crossbowman purchase and the accepted Fletching order in the server receipts and client HUD. The latest production build validates 394 models. Check the release workflow for hosted sign-off. [Failed run for ac6f0ab](https://github.com/FahmiGF/The-Kingdoms/actions/runs/47335895008)
+Commit `5c3db72` passed all three hosted release jobs. The Windows runner started the packaged game through the batch file from a different working directory and reached War Camp. The simulation and asset checks passed on Linux. Chromium passed all six packaged browser suites, including multiplayer purchase feedback, research acknowledgement and refresh reconnect. [Verified GitHub Actions run](https://github.com/FahmiGF/The-Kingdoms/actions/runs/48025865676)
 
 Keep the masterplan and current status together in the [shared Google Drive folder](https://drive.google.com/drive/folders/1ma75OTl8MNNPbyMDkk1ClHUeANlOWp9x?hl=ID). Upload of these copies is pending authenticated Drive access.
