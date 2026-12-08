@@ -1,3 +1,4 @@
+import {inCommanderAura,unbrokenFleet,coastalMorale,mythicBonus,tailwindRange} from './CommanderPassiveSystem.ts';
 import {spellMove,spellHaste,rageDamage} from './SpellSystem.ts';
 import {attackSound} from '../audio/CombatSound.ts';
 import {shipCap,built,leads} from '../data/command.ts';
@@ -68,7 +69,7 @@ export function shipCommand(s,u,action){
  if(action==='land'&&u.passengers.length){
   const beach=neighbors({x:Math.round(u.x),z:Math.round(u.z)}).find(p=>seaCell(s,p.x,p.z)==='l'&&!s.navgrid[p.x+','+p.z]&&s.units.every(v=>dist(v,p)>.6));
   if(!beach)return 'Sail alongside a clear beach';
-  const unit=u.passengers.shift();if(leads(s,'Gajah Mada',unit.owner))unit.shockUntil=s.time+8;if(u.name==='Amphibious Assault Craft'){unit.smokeUntil=s.time+5;if(s.grand?.id===14&&u.owner===s.faction&&s.grand.targets.some(p=>dist(p,beach)<20))s.grand.landed=true;}Object.assign(unit,beach,{route:[],goal:null,breach:null});s.units.push(unit);return unit.name+' landed';
+  const unit=u.passengers.shift();if(inCommanderAura(s,{...beach,owner:unit.owner},'Gajah Mada'))unit.shockUntil=s.time+8;if(u.name==='Amphibious Assault Craft'){unit.smokeUntil=s.time+5;if(s.grand?.id===14&&u.owner===s.faction&&s.grand.targets.some(p=>dist(p,beach)<20))s.grand.landed=true;}Object.assign(unit,beach,{route:[],goal:null,breach:null});s.units.push(unit);return unit.name+' landed';
  }
  return 'Command unavailable';
 }
@@ -112,11 +113,12 @@ export function navyTick(s,dt,hostile,hit,spawn){
   if(b.name==='Maritime Port'||b.name==='Modern Naval Base')for(const u of s.fleet)if(u.owner===b.owner&&dist(u,b)<3)u.hp=Math.min(ships[u.name].hp*(u.hull||1),u.hp+15*dt*(s.buildings.some(a=>completed(a)&&a.name==='Drydock & Naval Arsenal'&&a.owner===b.owner&&dist(a,b)<=4)?2:1)*(s.shelter>s.time?1.25:1));
  }
  s.seaShots??=[];
- const coastalFire=[...s.units,...s.buildings].filter(v=>completed(v)&&catalog[v.name]?.range>2&&catalog[v.name].attack>0&&v.cool<=0&&s.fleet.some(u=>hostile(s,v.owner,u.owner)&&visibleShip(s,u,v.owner)&&dist(u,v)<=weatherRange(s,v,catalog[v.name].range)));
+ const coastalFire=[...s.units,...s.buildings].filter(v=>completed(v)&&catalog[v.name]?.range>2&&catalog[v.name].attack>0&&v.cool<=0&&s.fleet.some(u=>hostile(s,v.owner,u.owner)&&visibleShip(s,u,v.owner)&&dist(u,v)<=weatherRange(s,v,catalog[v.name].range)*tailwindRange(s,v,catalog[v.name].kind)));
  for(const u of [...s.fleet,...s.buildings.filter(b=>completed(b)&&b.name==='Sea Fortress'),...coastalFire]){
   const d=ships[u.name],battery=!d;
   if(u.expedition){if(u.expedition<=s.time){delete u.expedition;s.rp+=60;if(!s.relics.includes('Sunken Astrolabe'))s.relics.push('Sunken Astrolabe');}else continue;}
   if(d){
+   if(inCommanderAura(s,u,'Saladin'))u.hp=Math.min(d.hp*(u.hull||1),u.hp+4*dt);
    if(u.stunnedUntil>s.time)continue;
    if(u.craneStation){const route=seaPath(s,u,{x:Math.round(u.craneStation.x),z:Math.round(u.craneStation.z)});if(route)u.route=route;delete u.craneStation;}
    if(s.grand?.id===14&&u.name==='Submarine'&&!u.sonarContact)
@@ -129,7 +131,7 @@ export function navyTick(s,dt,hostile,hit,spawn){
    const moving=u.route.length>0;
    if(!u.trade||seaTradeOpen(s)){
     const light=s.buildings.some(b=>b.name==='Coastal Lighthouse'&&completed(b)&&b.owner===u.owner&&dist(b,u)<12);
-    sail(s,u,dt*spellMove(s,u)*(u.owner===s.faction&&s.tech.includes('High-Speed Compass Navigation')?1.15:1)*(u.owner===s.faction&&s.windCallUntil>s.time?1.35:1)*(u.grossUntil>s.time&&!(u.rageUntil>s.time)?.85:1)*weatherShipSpeed(s,u)*((u.submerged?3.6:d.speed)+(light?1:0)+(u.oathUntil>s.time?2:0))*(u.trade&&s.tailwind>s.time?1.4:1));
+    sail(s,u,dt*(1+mythicBonus(s,u,'speed'))*spellMove(s,u)*(u.owner===s.faction&&s.tech.includes('High-Speed Compass Navigation')?1.15:1)*(u.owner===s.faction&&s.windCallUntil>s.time?1.35:1)*(u.grossUntil>s.time&&!(u.rageUntil>s.time)?.85:1)*weatherShipSpeed(s,u)*((u.submerged?3.6:d.speed)+(light?1:0)+(u.oathUntil>s.time?2:0))*(u.trade&&s.tailwind>s.time?1.4:1));
     if(u.trade&&!u.route.length)deliver(s,u);
    }
    if(u.waveUnit&&!u.landed&&spawn&&!u.route.length){
@@ -144,11 +146,11 @@ export function navyTick(s,dt,hostile,hit,spawn){
   if(d||u.name==='Sea Fortress')u.cool-=dt*spellHaste(s,u);if(u.cool>0||d&&!d.attack&&!u.captain)continue;
   const gun=battery&&u.name!=='Sea Fortress'?catalog[u.name]:null;
   if(u.tactic?.kind==='Move')continue;
-  const reach=weatherRange(s,u,d?.range||gun?.range||(u.captain?4:13));
+  const reach=weatherRange(s,u,d?.range||gun?.range||(u.captain?4:13))*tailwindRange(s,u,catalog[u.name].kind);
   const enemies=[...s.fleet,...(battery?[]:[...s.buildings,...s.units])].filter(v=>!(v.hiddenUntil>s.time)&&hostile(s,u.owner,v.owner)&&(!v.submerged||visibleShip(s,v,u.owner))&&!weatherHidden(s,v,u.owner)&&dist(u,v)<=reach);
   const target=enemies.sort((a,b)=>dist(u,a)-dist(u,b))[0];if(!target)continue;
   const aura=s.fleet.some(v=>v.owner===u.owner&&v.name==='Galleon Ship'&&dist(v,u)<=8);
-  let damage=rageDamage(s,u)*((d?.attack||gun?.attack||0)+(u.captain?catalog['Escort Merchant Captain'].attack:0)||44)*(aura?1.15:1)*(u.craneUntil>s.time?1.35:1)*(u.hiddenUntil>s.time&&Math.sin(target.heading||0)*(u.x-target.x)+Math.cos(target.heading||0)*(u.z-target.z)<=0?1.4:1);
+  let damage=(.9+.001*(u.morale??100))*rageDamage(s,u)*((d?.attack||gun?.attack||0)+(u.captain?catalog['Escort Merchant Captain'].attack:0)||44)*(aura?1.15:1)*(u.craneUntil>s.time?1.35:1)*(u.hiddenUntil>s.time&&Math.sin(target.heading||0)*(u.x-target.x)+Math.cos(target.heading||0)*(u.z-target.z)<=0?1.4:1);
   if(u.name==='Sea Fortress'&&ships[target.name])damage*=1.75;
   if(u.name==='Destroyer'&&target.name==='Submarine')damage*=2.5;
   if(u.name==='Submarine'&&['Battleship','Galleon Ship','Modern Cargo Freighter'].includes(target.name))damage*=2;
@@ -170,7 +172,8 @@ export function navyTick(s,dt,hostile,hit,spawn){
    if(v.name==='Wooden Plated Copper Boat'&&['Wooden Tiny Boat','Copper Bomber Ship'].includes(shot.name))damage*=.8;
    if(shot.name==='Aircraft Carrier'&&s.fleet.some(a=>a.name==='Cruiser'&&a.owner===v.owner&&dist(v,a)<=8))damage*=.6;
    const armor=s.fleet.some(a=>a.name==='Galleon Ship'&&a.owner===v.owner&&dist(v,a)<=8)?1.15:1;
-   v.hp-=Math.max(1,damage-(shot.name==='Submarine'?0:ships[v.name].armor*(v.corrodedUntil>s.time?.5:1)*armor*(v.plating||1)*(v.craneUntil>s.time?1.3:1)*(s.reconUntil>s.time&&v.owner!==s.faction?.75:1)));
+   coastalMorale(s,v,hostile,true);
+   v.hp-=Math.max(1,damage*(1-mythicBonus(s,v,'armor'))-(shot.name==='Submarine'?0:ships[v.name].armor*(unbrokenFleet(s,v,true)?1.15:1)*(v.corrodedUntil>s.time?.5:1)*armor*(v.plating||1)*(v.craneUntil>s.time?1.3:1)*(s.reconUntil>s.time&&v.owner!==s.faction?.75:1)));
    if(v.hp<=0)sinkShip(s,v);
   }
  }

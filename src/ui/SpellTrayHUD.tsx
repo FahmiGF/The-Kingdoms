@@ -1,3 +1,4 @@
+import {selectedCosmetic} from '../render/CosmeticView.ts';
 import {keySlot} from './Accessibility.ts';
 import {commands} from '../kingdoms/MatchCommands.js';
 const {brew,castSpell,upgradeFactory}=commands;
@@ -19,6 +20,7 @@ export function spellTray(valley,get,notify){
  const material=(color,opacity)=>new T.MeshBasicMaterial({color,transparent:true,opacity,side:T.DoubleSide,depthWrite:false});
  const indicator=new T.Mesh(rings,material(0xffffff,.85));indicator.rotation.x=-Math.PI/2;
  indicator.visible=false;valley.scene.add(indicator);
+ let lastSkin;
  const effects=new Map();
  function remove(id){
   const g=effects.get(id);g.traverse(o=>o.material?.dispose());valley.scene.remove(g);effects.delete(id);
@@ -52,15 +54,22 @@ export function spellTray(valley,get,notify){
   e.preventDefault();e.stopImmediatePropagation();
  },true);
  function create(q){
-  const g=new T.Group(),d=spells[q.name];valley.scene.add(g);effects.set(q.id,g);
+  const skin=selectedCosmetic('spell'),base=spells[q.name];
+  const matches=skin && ({bluefire:'Meteor',arc:'Thunderstorm',petal:'Whirlwind'}[skin.id]===q.name);
+  const g=new T.Group(),d=matches?{...base,color:parseInt(skin.colors[0].slice(1),16)}:base;valley.scene.add(g);effects.set(q.id,g);
   function part(geom,color,alpha,x,y,z,sx,sy,sz){const m=new T.Mesh(geom,material(color,alpha));m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m;}
   const ring=part(rings,d.color,.58,0,.055,0,d.radius,d.radius,1);ring.rotation.x=-Math.PI/2;
   if(q.name==='Meteor')part(sphere,d.color,1,0,4,0,.9,.9,.9);
-  if(q.name==='Whirlwind'){const f=part(cone,d.color,.45,0,1.5,0,2.8,1.8,2.8);f.rotation.z=Math.PI;}
+  if(q.name==='Whirlwind'){const f=part(cone,d.color,.45,0,1.5,0,2.8,1.8,2.8);f.rotation.z=Math.PI;
+   if(matches)for(let i=0;i<18;i++){
+    const petal=part(sphere,parseInt(skin.colors[i%2].slice(1),16),.9,0,0,0,.16,.055,.085);
+    f.attach(petal);petal.position.set(Math.sin(i*2)*.42,(i%7)*.14-.45,Math.cos(i*2)*.42);
+   }
+  }
   if(q.name==='Thunderstorm'||q.name==='Acid Rain'){
    for(let i=0;i<4;i++)part(sphere,q.name==='Acid Rain'?0x698e45:0x506380,.6,(i-1.5)*1.1,3.1,Math.sin(i)*.6,1.4,.7,1);
    for(let i=0;i<18;i++)part(drop,d.color,.8,Math.cos(i*7)*d.radius*.85,2,Math.sin(i*3)*d.radius*.85,1,1,1);
-   if(q.name==='Thunderstorm')part(drop,0xe9ffff,1,0,1,0,3,6,3);
+   if(q.name==='Thunderstorm')part(drop,matches?parseInt(skin.colors[1].slice(1),16):0xe9ffff,1,0,1,0,3,6,3);
   }
   if(q.name==='Rage Buff')for(let i=0;i<16;i++)part(sphere,d.color,.8,0,0,0,.07,.16,.07);
   return g;
@@ -70,6 +79,8 @@ export function spellTray(valley,get,notify){
   if(world!==s){reset();world=s;}
   if(selected&&section)clear();
   indicator.visible=!!selected&&!!point;if(indicator.visible)indicator.position.set(point.x,.08,point.z);
+  const skin=selectedCosmetic('spell')?.id;
+  if(lastSkin!==skin){for(const id of effects.keys())remove(id);lastSkin=skin;}
   const zones=s.spellZones||[];
   for(const id of effects.keys())if(!zones.some(q=>q.id===id))remove(id);
   let shake=0;

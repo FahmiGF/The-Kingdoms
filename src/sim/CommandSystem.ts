@@ -1,3 +1,4 @@
+import {court} from './DiplomacyEngine.ts';
 import {maxHealth} from './EquipmentSystem.ts';
 import {leaders} from '../data/heroes.ts';
 import {built,generals} from '../data/command.ts';
@@ -20,7 +21,10 @@ export function chooseLeader(s,name,spawn,progress){
   unit=spawn(s,name,spot.x,spot.z,s.faction);unit.hero=progress();unit.hp=maxHealth(unit);
  }
  s.lead=name;if(!s.seen.includes(name))s.seen.push(name);
- if(name==='Saladin')for(const f in s.relations)if(f!==s.faction)s.relations[f]=Math.min(100,s.relations[f]+25);
+ if(name==='Saladin'){
+  court(s).trust=100;
+  for(const f in s.relations)if(f!==s.faction)s.relations[f]=Math.min(100,s.relations[f]+25);
+ }
  if(name==='Admiral Yi Sun-sin')for(const ship of s.fleet||[])if(ship.owner===s.faction){ship.hull=1.2;ship.hp*=1.2;}
  if(name==='Trần Hưng Đạo')for(const b of s.buildings)if(b.owner===s.faction&&/Wall|Gate|Sea Fortress|Spike Moat/.test(b.name)){b.hp*=1.3;b.maxHP*=1.3;}
  cue(s,'callout');return name+' appointed';

@@ -26,6 +26,30 @@ with sync_playwright() as pw:
       const {AssetManager}=await import('/src/render/AssetManager.ts');
       const {poseWildlife,animateHound}=await import('/src/render/WildlifeMotion.ts');
       const assets=new AssetManager(), scene=new THREE.Scene(), result=[];
+      const {workerTool,showWorkerTool}=await import('/src/render/WorkerTools.ts');
+      for(const name of ['Gatherer','Basic Worker','Prospector']){
+        const group=new THREE.Group();scene.add(group);await assets.attach(name,group);
+        const rig=group.userData.rig;
+        for(const [resource,expected] of [['T','Axe'],['Mg','Pick'],['Forage','Basket'],['Auto',name==='Prospector'?'Pick':'Hammer']]){
+          const unit={name,tactic:{kind:'Gather',resource}};
+          showWorkerTool(rig,workerTool(unit));
+          for(const tool of ['Hammer','Axe','Pick','Basket']){
+            const bone=rig['tool'+tool], mesh=rig.LOD0;
+            if(!bone?.isBone || bone.scale.x!==(tool===expected?1:0))throw Error(name+' '+resource+' '+tool);
+            const index=mesh.skeleton.bones.indexOf(bone), weights=mesh.geometry.attributes;
+            if(!Array.from(weights.skinIndex.array).some((v,i)=>v===index && weights.skinWeight.array[i]>0))
+              throw Error('Empty '+name+' '+tool+' geometry');
+          }
+        }
+      }
+      const {ships}=await import('/src/data/ships.ts'),{airUnits}=await import('/src/data/airUnits.ts');
+      for(const name of [...Object.keys(ships),...Object.keys(airUnits)]){
+        const group=new THREE.Group();scene.add(group);await assets.attach(name,group);
+        if(group.userData.lod?.levels.length!==3)throw Error('Missing fleet LOD on '+name);
+        if(name==='Fighter Jet' && !group.userData.rig.exhaust0_LOD0.material.emissive.getHex())
+          throw Error('Unlit jet plume');
+        scene.remove(group);
+      }
       const hounds=['Frost Wolf','Tamed Wolf Scout','Ash Hound'];
       const infantry=['Militia','Rune-Shield Guard','Ironclad Thane','Black Army Arquebusier','Rifle Squad',
         'Naval Marine','Elven Mage','Elven Druid','Field Medic','Sapper','Prospector','Standard Bearer',

@@ -83,11 +83,17 @@ export function spy(s,f,source='Spy'){
   return 'Visibility increased';
 }
 export function politicalTick(s){
-  const c=court(s);if((c.next||0)>s.time)return;
+  const c=court(s);
+  if(s.time>=(c.nextIntel||0)){
+    c.nextIntel=s.time+15/(s.lead==='Sun Tzu'?1.3:1);
+    for(const f of s.contacts||[]){
+      if(s.treaties[f]==='Trade'||s.units.some(u=>u.owner===s.faction&&/Scout|Prospector/.test(u.name)&&s.buildings.some(b=>b.owner===f&&Math.hypot(u.x-b.x,u.z-b.z)<6)))spy(s,f,'Contact');
+    }
+  }
+  if((c.next||0)>s.time)return;
   c.next=s.time+15;c.ledger=c.ledger.filter(g=>g.amount>(s.time-g.at)/12);
   for(const f of s.contacts||[]){
     const r=ruler(s,f);
-    if(s.treaties[f]==='Trade'||s.units.some(u=>u.owner===s.faction&&/Scout|Prospector/.test(u.name)&&s.buildings.some(b=>b.owner===f&&Math.hypot(u.x-b.x,u.z-b.z)<6)))spy(s,f,'Contact');
     if(r.alliances['Research Alliance'])s.rp+=r.alliances['Research Alliance'];
     if(grievances(s,f,s.faction)>=25&&!r.ultimatum){r.ultimatum=true;s.news=f+' demands reparations';c.gossip.unshift(s.news);}
   }

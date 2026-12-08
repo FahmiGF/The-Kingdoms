@@ -1,3 +1,5 @@
+import {recordDamage} from './CombatAlerts.ts';
+import {inCommanderAura,mythicBonus,unbrokenFleet,tailwindRange} from './CommanderPassiveSystem.ts';
 import {spellMove,spellHaste,rageDamage} from './SpellSystem.ts';
 import {rangedCorps} from '../data/units.ts';
 import {launch} from './ProjectileSystem.ts';
@@ -68,7 +70,7 @@ export function airlift(s,u,load){
 }
 function move(s,u,d,target,dt){
  const base=u.goal||target||u.station;
- const speed=d.speed*spellMove(s,u)*(u.hordeUntil>s.time?1.25:1)*(u.owner===s.faction&&s.windCallUntil>s.time?1.35:1)*(s.buildings.some(b=>b.owner===u.owner&&b.name===hangars[3]&&alive(b))?1.1:1)*(u.grossUntil>s.time&&!(u.rageUntil>s.time)?.85:1);
+ const speed=d.speed*(1+Math.max(mythicBonus(s,u,'speed'),inCommanderAura(s,u,'Genghis Khan')?.15:0))*spellMove(s,u)*(u.hordeUntil>s.time?1.25:1)*(u.owner===s.faction&&s.windCallUntil>s.time?1.35:1)*(s.buildings.some(b=>b.owner===u.owner&&b.name===hangars[3]&&alive(b))?1.1:1)*(u.grossUntil>s.time&&!(u.rageUntil>s.time)?.85:1);
  let point=base;
  if(fixed(u)&&distance(u,base)<4){
   if(u.goal)u.goal=null;
@@ -91,7 +93,7 @@ function move(s,u,d,target,dt){
 }
 function impact(s,v,damage,source,defeat){
  if(v.hp<=0||v.phaseUntil>s.time)return;
- v.hp-=damage;v.lastHit=damage;v.hitAt=s.time;s.lastDamageTime=s.time;
+ v.hp-=damage;v.lastHit=damage;v.hitAt=s.time;recordDamage(s,v,source.owner,damage);
  if(v.hp>0)return;
  if(catalog[v.name].kind==='ship'){sinkShip(s,v);return;}
  if(isAir(v)){
@@ -126,6 +128,7 @@ export function airTick(s,dt,hostile,defeat){
  if(!s.air.length&&!s.airShots.length&&!s.fireZones.length)return;
  const objects=all(s);
  for(const u of s.air){
+  if(inCommanderAura(s,u,'Saladin'))u.hp=Math.min(airUnits[u.name].hp,u.hp+4*dt);
   const wear=weatherAircraftWear(s,u)*dt;
   if(wear>0){u.hp-=wear;if(u.hp<=0){defeat(s,u,{name:u.name,owner:u.owner,x:u.x,z:u.z});continue;}}
   if(u.stunnedUntil>s.time)continue;
@@ -144,7 +147,7 @@ export function airTick(s,dt,hostile,defeat){
   if(!eligible)continue;
   if(flak)b.cool-=dt;
   if(b.cool>0)continue;
-  const d=catalog[b.name],range=weatherRange(s,b,flak?(b.sam?16:12):d.range||13);
+  const d=catalog[b.name],range=weatherRange(s,b,flak?(b.sam?16:12):d.range||13)*tailwindRange(s,b,d.kind);
   const v=s.air.find(u=>hostile(s,b.owner,u.owner)&&airVisible(s,u,b.owner)&&distance(b,u)<=range);
   if(!v)continue;
   const damage=b.name==='Anti-Air Gunner'?d.attack*2.1*(b.owner===s.faction&&s.tech.includes('Radar-Guided Anti-Air')?1.25:1):flak?(b.sam?65:40)*2.2:b.name==='Sea Fortress'?44:d.attack;
@@ -164,7 +167,8 @@ export function airTick(s,dt,hostile,defeat){
    if(p.name==='Stealth Bomber'&&(/Concrete|Town Hall/.test(v.name)||catalog[v.name].kind==='wonder'))amount*=2.5;
    if(p.name==='Eagle'&&armor<=6)armor*=.75;
    if(/Archer|Arrow Tower|Crossbow|Fortress/.test(p.name))amount*=v.name==='Bronze Plated Eagle'?.7:v.name==='Iron Plated Eagle'?.6:1;
-   const harm=Math.max(1,amount*(v.hull===1.2&&p.style==='fire'?.8:1)-armor*(s.reconUntil>s.time&&v.owner!==s.faction?.75:1));
+   if(['ship','unit'].includes(catalog[v.name].kind)&&unbrokenFleet(s,v,catalog[v.name].kind==='ship'))armor*=1.15;
+   const harm=Math.max(1,amount*(1-mythicBonus(s,v,'armor'))*(v.hull===1.2&&p.style==='fire'?.8:1)-armor*(s.reconUntil>s.time&&v.owner!==s.faction?.75:1));
    impact(s,v,harm*rubbleCover(s,v,source,!p.radius),source,defeat);
   }
   if(p.style==='fire')s.fireZones.push({id:s.next++,x:p.tx,z:p.tz,start:s.time,end:s.time+6+(p.owner===s.faction&&s.tech.includes('Enhanced Napalm')?2:0)+(built(s,'Munitions & Oil Workshop',p.owner)?2:0),owner:p.owner});
@@ -172,7 +176,7 @@ export function airTick(s,dt,hostile,defeat){
  s.airShots=s.airShots.filter(p=>p.end>s.time);
  for(const zone of s.fireZones){
   const elapsed=napalmElapsed(s,zone,dt);
-  if(elapsed)for(const v of objects)if(alive(v)&&!(v.fireProof>s.time)&&!isAir(v)&&hostile(s,zone.owner,v.owner)&&distance(zone,v)<=2.2)impact(s,v,14*elapsed*(v.hull===1.2?.8:1),{...zone,name:'Trained Oily Fiery Eagle'},defeat);
+  if(elapsed)for(const v of objects)if(alive(v)&&!(v.fireProof>s.time)&&!isAir(v)&&hostile(s,zone.owner,v.owner)&&distance(zone,v)<=2.2)impact(s,v,14*elapsed*(inCommanderAura(s,v,'Saladin')?.75:1)*(v.hull===1.2?.8:1),{...zone,name:'Trained Oily Fiery Eagle'},defeat);
  }
  s.fireZones=s.fireZones.filter(z=>z.end>s.time);
 }

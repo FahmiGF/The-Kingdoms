@@ -1,3 +1,5 @@
+import {recordDamage} from './CombatAlerts.ts';
+import {inCommanderAura} from './CommanderPassiveSystem.ts';
 import {admiral,gearItem,rarities} from '../data/equipment.ts';
 import {catalog} from '../data/buildings.ts';
 import {built} from '../data/command.ts';
@@ -14,7 +16,7 @@ export function gearStats(u){
  bonusCache.set(key,result);return result;
 }
 export const attribute=(u,k)=>(u.hero?.allocated?.[k]||0)+(gearStats(u)[k]||0);
-export const maxHealth=u=>(u.bossId?u.maxHP:catalog[u.name]?.hp||0)+25*attribute(u,'VIT')+(gearStats(u).hp||0);
+export const maxHealth=u=>(u.bossId?u.maxHP:(u.wildlifeMaxHP??catalog[u.name]?.hp??0))+25*attribute(u,'VIT')+(gearStats(u).hp||0);
 export function combatProfile(u,d){
  if(!u.hero)return d;
  const g=gearStats(u);
@@ -72,7 +74,8 @@ export function equipmentBurn(s,dt,defeat){
  s.activeGearBurn=false;
  for(const target of [...s.units,...s.buildings,...(s.air||[]),...(s.fleet||[])]){
   const b=target.gearBurn;if(!b)continue;
-  const elapsed=Math.max(0,Math.min(dt,b.until-(s.time-dt)));target.hp-=b.dps*elapsed;
+  const elapsed=Math.max(0,Math.min(dt,b.until-(s.time-dt)));target.hp-=b.dps*elapsed*(inCommanderAura(s,target,'Saladin')?.75:1)*(target.hull===1.2?.8:1);
+  recordDamage(s,target,b.owner,b.dps*elapsed);
   if(s.time>=b.until||target.hp<=0)delete target.gearBurn;else s.activeGearBurn=true;
   if(target.hp<=0){const source=s.units.find(u=>u.id===b.source)||{name:admiral,owner:b.owner};defeat(s,target,source);}
  }

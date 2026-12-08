@@ -1,3 +1,4 @@
+import {passiveMove} from './CommanderPassiveSystem.ts';
 import {navigationGrid} from './NavigationGrid.ts';
 import {navigation,unitRadius} from '../data/navigation.ts';
 import {catalog} from '../data/buildings.ts';
@@ -83,7 +84,7 @@ export function separate(s,u,dt){
  if(dx||dz){const p={x:u.x+dx,z:u.z+dz};if(clearSegment(s,u.owner,u,p))Object.assign(u,p);}
 }
 export function advance(s,u,dt,speed){
- let budget=dt*speed*weatherGroundSpeed(s,u)*rubbleSpeed(s,u);
+ let budget=dt*speed*passiveMove(s,u)*weatherGroundSpeed(s,u)*rubbleSpeed(s,u);
  while(budget>0&&u.route.length){
   const p=u.route[0],d=distance(u,p),f=d?Math.min(1,budget/d):1;
   const next={x:u.x+(p.x-u.x)*f,z:u.z+(p.z-u.z)*f};

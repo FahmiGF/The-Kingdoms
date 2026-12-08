@@ -30,7 +30,7 @@ export function updateShots(s,hit){
    const behind=s.units.find(v=>v!==target&&v.owner!==p.owner&&(v.x-p.tx)*dx+(v.z-p.tz)*dz>0&&Math.hypot(v.x-p.tx,v.z-p.tz)<2.5&&Math.abs((v.x-p.tx)*dz-(v.z-p.tz)*dx)<.45&&clearSegment(s,p.owner,{x:p.tx,z:p.tz},v));
    if(behind)hit(s,behind,p.damage*.65,source);
   }
-  if(target&&target.owner!==p.owner&&Math.hypot(target.x-p.tx,target.z-p.tz)<1.6)hit(s,target,p.damage*(p.kind==='Arrow Tower'&&(target.owner==='Fairies'||target.name.includes('Raider'))?1.4:p.kind==='Stone Ballista'&&(target.owner==='Demons'||target.name.includes('Knight'))?2:1),source);
+  if(target&&target.owner!==p.owner&&Math.hypot(target.x-p.tx,target.z-p.tz)<1.6)hit(s,target,p.damage*(p.kind==='Arrow Tower'&&(target.owner==='Fairies'||target.name.includes('Raider'))?1.4:p.kind==='Stone Ballista'&&(target.owner==='Demons'||target.name.includes('Knight'))?2:1),source,/Mage|Weaver|Warlock|Enchanter|Druid/.test(p.kind));
  }
  if(s.shots)s.shots=s.shots.filter(p=>s.time<p.end+1.5);
 }

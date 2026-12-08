@@ -1,3 +1,4 @@
+import {inCommanderAura,isMounted as mounted} from './CommanderPassiveSystem.ts';
 import {steerCrowd} from './CrowdControl.ts';
 import {navigation} from '../data/navigation.ts';
 import {roadBonus} from './RoadSystem.ts';
@@ -7,7 +8,7 @@ import {catalog} from '../data/buildings.ts';
 import {formations} from '../data/formations.ts';
 export {formations};
 const available=u=>!catalog[u.name].summoned&&!u.scholar&&!u.garrison&&!u.site&&!u.young;
-const mounted=u=>/Knight|Rider|Mounted|Mars|Horse Archer|Lancer|Noyan|Guan Yu/.test(u.name);
+
 export function formSquad(s,leader,name,selection){
  if(selection&&!selection.includes(leader?.id))return 'Select the formation leader';
  const mode=formations[name];
@@ -84,12 +85,12 @@ export function formationImpact(s,target,source,damage,reflect=(u,amount)=>{u.hp
  if(source.formation==='Wedge' && source.charge>=4){
   source.charge=0;source.chargeImpact=s.time;
   if(target.formation==='Square'||(target.formation==='Shielded'||target.aegisUntil>s.time)&&frontal&&target.still>=1.5){
-   reflect(source,.6*damage*(target.formation==='Square'&&s.lead==='Sun Tzu'&&target.owner===s.faction?1.25:1));
+   reflect(source,.6*damage*(target.formation==='Square'&&inCommanderAura(s,target,'Sun Tzu')?1.25:1));
   }else{
    if(target.name==='Gatotkaca')damage*=.75;
    if(s.units.some(u=>u.name==='Guan Yu'&&u.owner===source.owner&&distance(u,source)<=6))damage*=1.3;
-   damage*= (source.standardUntil>s.time?1.2:1)*(s.battleStance==='Fire'&&source.owner===s.faction?1.4:1)*(s.lead==='Sun Tzu'&&source.owner===s.faction?1.25:1);
-   damage*=source.imperialUntil>s.time?2.92:2.2;
+   damage*= (source.standardUntil>s.time?1.2:1)*(s.battleStance==='Fire'&&source.owner===s.faction?1.4:1);
+   damage*=1+(source.imperialUntil>s.time?1.92:1.2)*(inCommanderAura(s,source,'Sun Tzu')?1.25:1);
    if(catalog[target.name].kind==='unit'){
     const push={x:target.x+1.5*(target.x-source.x)/d,z:target.z+1.5*(target.z-source.z)/d};
     if(target.bossId!=='korvin'&&!(target.radianceUntil>s.time)&&clearSegment(s,target.owner,target,push))Object.assign(target,push);
@@ -99,8 +100,8 @@ export function formationImpact(s,target,source,damage,reflect=(u,amount)=>{u.hp
  }
  if(source.formation)damage*=1+.15*(source.hero?.learned?.['Drilled Ranks']||0);
  const ranged=catalog[source.name].range>2,splash=/Catapult|Artillery|Warlock/.test(source.name);
- if((target.formation==='Shielded'||target.aegisUntil>s.time)&&frontal&&ranged&&!splash)damage*=.4*(s.battleStance==='Mountain'&&target.owner===s.faction?.5:1)*(s.lead==='Sun Tzu'&&target.owner===s.faction?.75:1);
- if(target.formation==='Loose'&&(splash||ranged))damage*=.6*(target.standardUntil>s.time?.9:1)*(s.lead==='Sun Tzu'&&target.owner===s.faction?.75:1);
+ if((target.formation==='Shielded'||target.aegisUntil>s.time)&&frontal&&ranged&&!splash)damage*=(target.formation==='Shielded'&&inCommanderAura(s,target,'Sun Tzu')?.25:.4)*(s.battleStance==='Mountain'&&target.owner===s.faction?.5:1);
+ if(target.formation==='Loose'&&(splash||ranged))damage*=(inCommanderAura(s,target,'Sun Tzu')?.5:.6)*(target.standardUntil>s.time?.9:1);
  if(target.formation==='Loose'&&!ranged)damage/=.85;
  return damage;
 }

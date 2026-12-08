@@ -100,3 +100,63 @@ body:has(.battle-cutscene:not([hidden])) #play{visibility:hidden}
 .stage-trail button b{font:600 14px/1.15 Georgia,serif;text-wrap:balance;background:#e3c9a3dd;border-radius:4px;padding:0 .12em}
 .stage-trail button small{letter-spacing:.05em;color:#513a23;font:11px 'Segoe UI',sans-serif}.stage-brief{font-size:14px}
 @media(max-width:600px){.stage-trail{display:flex;flex-direction:column}.stage-trail li::before,.stage-trail li::after{display:none}.stage-trail li:not(:last-child){border-left:2px solid var(--route);margin-left:22px}.stage-trail button,.stage-trail button:disabled{flex-direction:row;min-height:45px;text-align:left}.stage-trail li:not(:last-child) button{margin-left:-22px}.stage-trail small{margin-left:auto}}
+
+#battle-top,#play #orbs,#play #ore-map,#play #tools {z-index:20}
+#play #pin-world,#production-popups {z-index:10}
+#play #drawer,#play #deck,#play #spell-tray {z-index:30}
+#panel {z-index:40}
+#panel:is([data-panel=settings],[data-panel=defeat],[data-panel=events]),#notice,.battle-cutscene {z-index:50}
+#play {--surface:var(--kingdom-hud,#0f131a)}
+#deck .lead {border-color:var(--portrait-trim,#897449)}
+#play :is(button,.yield-pill),#panel button {box-sizing:border-box;min-width:0}
+#play button,#panel nav button {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cosmetic-store {color:#f2f5f8;background:#0f131a;padding:clamp(8px,1.5vw,24px);border-radius:8px}
+.cosmetic-store header,.cosmetic-store nav {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.cosmetic-store header {justify-content:space-between}.cosmetic-store header b {color:#e6bc67}
+.store-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.store-options,.store-preview {display:grid;gap:8px;align-content:start}
+.store-options button {display:flex;align-items:center;gap:8px;text-align:left}
+.store-options button i {width:20px;height:20px;flex:none;border-radius:50%}
+.cosmetic-store [aria-pressed=true]{outline:2px solid #c4922b;outline-offset:-2px}
+.store-preview {border:1px solid var(--trim);padding:16px;border-radius:8px;background:#1c2330}
+.store-swatches {display:flex;height:52px}.store-swatches i {flex:2;background:var(--sample)}.store-swatches i+i {flex:1;background:var(--trim)}
+@media(max-width:620px){.store-layout {grid-template-columns:1fr}}
+#valley canvas {cursor:var(--kingdom-cursor,inherit)}
+#box-select {border-color:var(--selection-trim,#8fd6cc)}
+body:has(#panel[open]) :is(#drawer,#spell-tray) {visibility:hidden}
+.store-preview canvas {display:block;width:100%;height:auto;aspect-ratio:24/11}
+
+/* The selection deck owns the bottom band. Auxiliary trays open above it. */
+#play {--trim:#c4922b;--hud-font:clamp(11px,.85vw,14px)}
+#play :is(.card,.yield-pill,.yield-counter,#tabs button),#panel nav button {
+  flex:0 0 auto;box-sizing:border-box;min-width:0;
+}
+#play :is(#tools,#resource-bar,#drawer,#deck,.building-tactics) {font-size:var(--hud-font)}
+#play :is(#drawer,#deck,.building-selected,#spell-tray) {border-radius:8px;border-color:var(--trim)}
+#play #tools.bottom-dock {gap:8px}
+#play #tools.bottom-dock button,#play .tactics button {font-size:var(--hud-font);border-radius:8px}
+#play :is(#ore-labels,#pin,#pin-world,#production-popups,#jobs) {z-index:10}
+#play #advisor {z-index:20}
+#play #realm.building-selected,#play #realm:has(details) {z-index:30}
+#play :is(#alerts,#activity),#tooltip,#panel[data-panel=stage-win] {z-index:50}
+#play #activity:has(#timers:empty):has(#story-badge[hidden]) {display:none}
+#play:has(#deck:not(:empty),.building-selected) #activity {right:8px;bottom:calc(var(--hud-height) + 8px)}
+#play #spell-tray,#play:has(#deck:not(:empty)) #spell-tray {right:8px;bottom:calc(var(--hud-height) + 8px);max-width:min(44vw,520px)}
+#play:has(#spell-tray:not([hidden])) #activity {bottom:calc(var(--hud-height) + 90px)}
+#play:has(#deck:not(:empty)) #realm:has(details) {left:calc(var(--map-width) + 8px);bottom:calc(var(--hud-height) + 8px);max-height:40vh}
+#play:has(#drawer:not([hidden])) :is(#spell-tray,#realm:has(details)) {visibility:hidden}
+body:has(#panel[open]) #play :is(#deck,#drawer,#spell-tray,#realm:has(details),#realm.building-selected) {visibility:hidden}
+#tooltip {color:#f2f5f8;background:#1c2330;border-color:#c4922b;border-radius:8px;overflow-wrap:anywhere}
+@media(max-width:1365px){
+  #play #tools.bottom-dock button {font-size:0}
+  #play #tools.bottom-dock button::before {font-size:18px;margin:0}
+}
+[data-cosmetic-hud] #play :is(#ore-map,#deck,#tools,#edge) {background-color:var(--kingdom-hud);border-color:var(--kingdom-hud-trim)}
+[data-cosmetic-hud] #resource-map {outline:2px solid var(--kingdom-hud-trim);outline-offset:-2px}
+[data-cosmetic-frame] :is(.portrait,#deck .lead,.battle-cutscene .cutscene-title) {box-shadow:inset 0 0 0 3px var(--portrait-trim);outline:1px solid var(--portrait-trim)}
+.hud-sample,.cursor-sample {display:flex;align-items:center;justify-content:center;gap:.8rem;min-height:6rem;border:3px double var(--trim);color:white;text-shadow:0 1px 3px #000}
+.hud-sample img {width:3rem;height:3rem}
+@media(max-width:1365px){
+  #play .tactics button:has(img) {font-size:0}
+  #play .tactics button:has(img) kbd {font-size:11px;margin-left:4px}
+}

@@ -1,3 +1,4 @@
+import {passiveLines} from '../sim/CommanderPassiveSystem.ts';
 import {equipmentSlots,gearIcons,gearItem,rarities} from '../data/equipment.ts';
 import {craftCost,loadout,ownsGear} from '../sim/EquipmentSystem.ts';
 import {built} from '../data/command.ts';
@@ -23,5 +24,5 @@ export function equipmentPanel(s,selected,btn,esc,icon){
   }).join('');
   return '<article class="gear-slot" style="--tier:'+rarities[worn].color+'"><header>'+icon(gearIcons(unit.name)[i])+'<div><small>'+esc(slot)+'</small><h3>'+esc(item.name)+'</h3></div></header><p>'+esc(description(item.stats))+'</p><details><summary>All five tiers</summary>'+choices+'</details></article>';
  }).join('');
- return ['Commander equipment',header+'<nav class="gear-roster">'+selectors+'</nav><h3>'+esc(unit.name)+'</h3><div class="gear-grid">'+rows+'</div><details><summary>Equipment rewards</summary>'+rarities.map((r,i)=>'<p><b>'+r.name+' · '+(s.gearRewards?.[i]||0)+'</b> — '+r.source+'</p>').join('')+'</details>'];
+ return ['Commander equipment',header+'<nav class="gear-roster">'+selectors+'</nav><h3>'+esc(unit.name)+'</h3>'+passiveLines(unit.name).map(line=>'<p>'+esc(line)+'</p>').join('')+'<div class="gear-grid">'+rows+'</div><details><summary>Equipment rewards</summary>'+rarities.map((r,i)=>'<p><b>'+r.name+' · '+(s.gearRewards?.[i]||0)+'</b> — '+r.source+'</p>').join('')+'</details>'];
 }

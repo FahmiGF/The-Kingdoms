@@ -1,0 +1,166 @@
+{
+  "marble": [
+    "#ede2c8",
+    "#c79736"
+  ],
+  "obsidian": [
+    "#332e42",
+    "#b487ff"
+  ],
+  "sakura": [
+    "#286254",
+    "#b34340"
+  ],
+  "nordic": [
+    "#93a6ac",
+    "#ddeeff"
+  ],
+  "palace": [
+    "#cfaa69",
+    "#47a8a7"
+  ],
+  "crimson": [
+    "#a4213b",
+    "#e8bd58"
+  ],
+  "cobalt": [
+    "#254fa2",
+    "#dbe2ee"
+  ],
+  "sylvan": [
+    "#21794b",
+    "#bdda87"
+  ],
+  "void": [
+    "#242638",
+    "#50eced"
+  ],
+  "ivory": [
+    "#e6dcc6",
+    "#bc7970"
+  ],
+  "jade": [
+    "#328674",
+    "#be8349"
+  ],
+  "copper": [
+    "#be5f39",
+    "#675b58"
+  ],
+  "chart": [
+    "#ba9763",
+    "#57492f"
+  ],
+  "astral": [
+    "#181735",
+    "#8474c3"
+  ],
+  "olympus": [
+    "#d9b87a",
+    "#fff1c4"
+  ],
+  "eclipse": [
+    "#743a51",
+    "#c87f65"
+  ],
+  "aurora": [
+    "#1e364b",
+    "#71dcc8"
+  ],
+  "maple": [
+    "#ac3c37",
+    "#eb8b4e"
+  ],
+  "blossom": [
+    "#d18cab",
+    "#ffd4e2"
+  ],
+  "pines": [
+    "#507775",
+    "#d6eeee"
+  ],
+  "grove": [
+    "#38805a",
+    "#83ed9b"
+  ],
+  "savanna": [
+    "#a18939",
+    "#e8c564"
+  ],
+  "crystal": [
+    "#c49029",
+    "#ffe788"
+  ],
+  "prismatic": [
+    "#7352b1",
+    "#7cf4ec"
+  ],
+  "ember": [
+    "#533c36",
+    "#fd794c"
+  ],
+  "rose": [
+    "#b47365",
+    "#fad6cc"
+  ],
+  "platinum": [
+    "#9aa9bf",
+    "#f4f6ff"
+  ],
+  "mythril": [
+    "#6994ac",
+    "#cdf2ff"
+  ],
+  "bluefire": [
+    "#448eee",
+    "#bceaff"
+  ],
+  "arc": [
+    "#c89b35",
+    "#fff1a1"
+  ],
+  "petal": [
+    "#c57296",
+    "#ffd4e1"
+  ],
+  "brass": [
+    "#ad823d",
+    "#fde0a1"
+  ],
+  "runic": [
+    "#bb8931",
+    "#f2dc80"
+  ],
+  "reticle": [
+    "#208b9b",
+    "#82f6ff"
+  ],
+  "scroll": [
+    "#493b2d",
+    "#dabf8c"
+  ],
+  "neon": [
+    "#171c26",
+    "#76ddde"
+  ],
+  "joseon": [
+    "#382d31",
+    "#b37e56"
+  ],
+  "dragon": [
+    "#98652c",
+    "#ebc466"
+  ],
+  "stellar": [
+    "#61549c",
+    "#c6cafa"
+  ],
+  "lute": [
+    "#785332",
+    "#f1ce85"
+  ],
+  "synth": [
+    "#4b588a",
+    "#bebef2"
+  ]
+}

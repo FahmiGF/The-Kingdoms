@@ -17,6 +17,7 @@ export function musicFor(s,playing){
  return s.era<3?'IDLE_EARLY':'IDLE_LATE';
 }
 export class AudioManager {
+ pack?:string;
  state;
  settings;
  layers;
@@ -74,7 +75,7 @@ export class AudioManager {
   if(old){const gain=old.bus.gain;gain.cancelAndHoldAtTime(now);gain.linearRampToValueAtTime(0,now+fade);old.end=now+fade;}
   const bus=c.createGain();bus.gain.setValueAtTime(0,now);bus.gain.linearRampToValueAtTime(1,now+fade);bus.connect(this.music);
   const layer={file:null,state,bus,step:0,next:now+.02,end:Infinity};this.layers.add(layer);this.current=layer;
-  const file=(await this.files)[state];
+  const file=this.pack?null:(await this.files)[state];
   if(file)try{const buffer=await c.decodeAudioData(await (await fetch('/public/assets/audio/'+encodeURIComponent(file))).arrayBuffer());
    if(this.current!==layer)return;const src=c.createBufferSource();src.buffer=buffer;src.loop=true;src.connect(bus);src.start();layer.file=src;
   }catch{}
@@ -87,7 +88,13 @@ export class AudioManager {
    const t=themes[l.state],late=l.state==='IDLE_LATE',combat=['COMBAT','BOSS_WAVE'].includes(l.state);
    l.next=Math.max(now,l.next);
    while(l.next<now+.15){const i=l.step++,n=t.notes[[0,2,1,3,0,4,2,1][i%8]%t.notes.length];
-    this.tone(l.bus,l.next,n*(late&&this.era===5?1:2),t.beat*1.35,.075,t.lead);
+    if(this.pack==='lute'){
+     this.tone(l.bus,l.next,n*2,.21,.085,'triangle');
+     this.tone(l.bus,l.next+.025,n*3,.12,.035,'sine');
+    }else if(this.pack==='synth'){
+     this.tone(l.bus,l.next,n,t.beat*1.8,.052,'sawtooth');
+     this.tone(l.bus,l.next,n*1.504,t.beat*1.65,.036,'triangle');
+    }else this.tone(l.bus,l.next,n*(late&&this.era===5?1:2),t.beat*1.35,.075,t.lead);
     if(i%8===0)this.tone(l.bus,l.next,t.notes[0]/2,t.beat*7.9,.045,t.pad);
     if(l.state==='IDLE_EARLY'&&i%2===0)this.tone(l.bus,l.next,n*.75,.16,.04,'triangle');
     if(late&&i%4===0)this.tone(l.bus,l.next,n*1.5,this.era===5?.60:.19,.035,this.era===5?'sine':'triangle');

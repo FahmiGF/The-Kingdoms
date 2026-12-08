@@ -17,6 +17,12 @@ Press **Esc** for the menu, **K** for commander skills, **O** for settings, **G*
 
 To play across a LAN, run `npm start -- --host 0.0.0.0` and have each player open the host computer’s LAN address on port 5173. A reverse proxy serving the game must forward WebSocket upgrades on `/multiplayer`. Seasonal Epochs in War Camp tracks cosmetic marks and equipped crests. Settings includes team-color palettes, interface scale and keyboard bindings for the twelve command-card slots.
 
+## Commander passives and cosmetic store
+
+Deploy a commander to activate their kingdom passive and eight-tile battlefield aura. The commander dossier, equipment panel, and portrait tooltip describe both effects.
+
+Open **Cosmetic Store** from War Camp or the battlefield menu to preview and equip appearances. Campaign progress, achievements, and seasonal marks earn Royal Crowns. Purchases and equipped appearances are saved in the browser profile. The store covers architecture, unit colors, strategic skies, trees, ore, spell effects, cursors, HUD themes, portrait frames, and music.
+
 ## Spells, food and commander equipment
 
 Train a Basic Worker at the Town Hall. Select the worker and press **G**, then **U** to forage or **F** to tend farms and hunting camps. Staffed production buildings deposit their output every ten simulation seconds. The ribbon shows net rates per second. Decorations improve happiness, which raises production to 110% above 80 happiness or reduces it to 85% below 65.

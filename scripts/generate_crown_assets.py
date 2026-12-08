@@ -176,7 +176,22 @@ def figure(m,name,hero=False,kit=None):
         m.oval(x+sign*.026,-.05,.447,.043,.043,.052,SKIN,12,6)
         m.beam((x+sign*.021,-.032,.52),(x+sign*.026,-.045,.47),.045,BRONZE,14,r2=.041)
     m.joint("weapon",(.196,-.05,.45),"armR")
-    if kit:troop_equipment(m,kit)
+    if kit=="worker":
+        for tool in ["Hammer","Axe","Pick","Basket"]:
+            m.joint("tool"+tool,(.196,-.05,.45),"weapon")
+            if tool=="Basket":
+                m.lathe(.21,-.06,[(.20,.09,.075),(.31,.13,.11),(.33,.135,.115)],HAY)
+                for sign in [-1,1]:m.beam((.21+sign*.10,-.06,.31),(.21,-.06,.46),.014,WOOD)
+            else:
+                m.beam((.20,-.05,.34),(.20,-.08,.72),.022,WOOD)
+                if tool=="Hammer":m.block(.20,-.08,.72,.22,.08,.08,STEEL)
+                elif tool=="Axe":m.beam((.2,-.08,.7),(.33,-.08,.68),.03,STEEL,4,r2=.09)
+                else:
+                    for sign in [-1,1]:m.beam((.2,-.08,.72),(.2+sign*.16,-.08,.65),.04,STEEL,6,r2=.006)
+        m.part="torso"
+        m.block(0,-.11,.50,.23,.035,.31,WOOD)
+        for x in [-.08,.08]:m.oval(x,-.132,.635,.012,.01,.012,BRONZE)
+    elif kit:troop_equipment(m,kit)
     elif name in ["Archer","Hunter","Admiral Yi Sun-sin","Genghis Khan"]:bow(m,.20,-.06,.49)
     elif name=="Crossbowman":
         m.block(.20,-.10,.48,.046,.48,.048,WOOD)
@@ -525,7 +540,8 @@ def split_textures(path):
 
 def build(name,idx):
     s=Shape();hero=name in leaders
-    if name in units or hero:figure(s,name,hero)
+    if name in ["Basic Worker","Gatherer","Prospector"]:figure(s,"Basic Worker",kit="worker")
+    elif name in units or hero:figure(s,name,hero)
     elif name in animals:animal(s,name,articulated=True)
     elif name in hounds:hound(s,name)
     elif name in troop_kits:figure(s,"Hunter",kit=troop_kits[name])
@@ -571,6 +587,7 @@ families=[("Hearth",units+["Spell Factory"]+farms+nature),("Court",decos+gear+ba
 if "--wildlife" in sys.argv:families=[("Wildlife",animals)]
 if "--hounds" in sys.argv:families=[("Hounds",hounds)]
 if "--troops" in sys.argv:families=[("Troops",list(troop_kits))]
+if "--workers" in sys.argv:families=[("Workers",["Basic Worker","Gatherer","Prospector"])]
 for label,members in (families if __name__ == "__main__" else []):
     if "--family" in sys.argv and label!=sys.argv[sys.argv.index("--family")+1]:continue
     for idx,name in enumerate(members):build(name,idx)

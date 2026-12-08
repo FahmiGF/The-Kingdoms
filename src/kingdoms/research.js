@@ -1,3 +1,4 @@
+import {commanderYield} from '../sim/CommanderPassiveSystem.ts';
 import {catalog, techs} from './catalog.js';
 
 export function completed(s, name) {
@@ -22,7 +23,7 @@ export function researchOutput(s, b) {
   for(const u of heroes)if(Math.hypot(b.x-u.x,b.z-u.z)<=6)multiplier*=1+.02*u.hero.allocated.INT+(d.kind==='library'?.15*(u.hero.learned?.['Patron of Scholars']||0):0);
  }
  if((d.kind==='library'||b.name==='House of Wisdom') && heroes.some(u=>u.name==='Al-Hakim'))multiplier*=1.25;
- if(d.kind==='library' && heroes.some(u=>u.name==='Athena' && s.buildings.some(h=>h.name==='Town Hall' && h.owner===u.owner && !h.ready && Math.hypot(h.x-u.x,h.z-u.z)<=6)))multiplier*=1.15;
+ multiplier*=commanderYield(s,b,'RP');
  if (b.name === 'Grand Opera & Museum') base += 3 * (b.exhibits?.length || 0);
  if (s.faction === 'Spirits' && d.kind === 'library') multiplier *= 1.25;
  if(d.culture&&heroes.some(u=>u.name==='Odin'))multiplier*=1.2;

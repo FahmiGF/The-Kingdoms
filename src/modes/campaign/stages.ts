@@ -31,7 +31,7 @@ export function finishStage(storage,id){if(id===completedStages(storage)+1&&id<=
 const living=(list,name,owner)=>list.filter(o=>o.name===name&&o.owner===owner&&o.hp>0&&!o.ready);
 export function setupStage(s,id,spawn,structure,ocean){
  const d=stages[id-1],home=s.buildings[0],base=ocean?.homes[1]??{x:s.size-8,z:s.size-8};
- const m=s.grand={id,base,end:null,targets:[],wagons:[],mines:[],subs:[],waves:0,attackers:[],next:id===7?4:12,secured:[],deployed:{},boss:null};
+ const m=s.grand={id,base,end:null,targets:[],wagons:[],mines:[],subs:[],waves:0,attackers:[],next:id===1?42:id===7?4:12,secured:[],deployed:{},boss:null};
  s.treaties[d.enemy]='War';
  s.tech=techs.filter(t=>t.era<=s.era).map(t=>t.name);
  for(const key of Object.keys(s.stock))s.stock[key]=600;
@@ -94,7 +94,7 @@ export function tickStage(s,spawn){
  m.attackers=m.attackers.filter(id=>s.units.some(u=>u.id===id&&u.hp>0));
  if(m.waves<(d.waves||0)&&!m.attackers.length&&s.time>=m.next){
   m.waves++;m.next=s.time+20;
-  for(let i=0;i<2+m.waves;i++){
+  for(let i=0;i<(m.id===1?2:2+m.waves);i++){
    const type=m.id===10?'High Archmage':m.id===12?'Skeleton Spearman':m.id===7?'Pixie Archer':'Militia';
    const owner=m.id===7&&i%2?'Fairies':m.id===15&&i%2?'Humans':m.id===12&&i%2?'Demons':d.enemy;
    const center=m.id===7?m.end:m.base;s.treaties[owner]='War';

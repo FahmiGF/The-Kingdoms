@@ -1,3 +1,6 @@
+import {cosmeticRevision,applyFinish} from './CosmeticView.ts';
+import {setJerseyTeam} from './Jersey.ts';
+import {workerTool,showWorkerTool} from './WorkerTools.ts';
 const T=window.THREE;
 
 /** Cache a small set of poses from each authored LOD for formation-scale instancing. */
@@ -10,7 +13,7 @@ export class ArmyInstances {
   for(const b of this.batches.values()){b.mesh.parent?.remove(b.mesh);b.mesh.dispose?.();if(b.baked)b.mesh.geometry.dispose();}
   this.templates.clear();this.batches.clear();
  }
- begin(){for(const b of this.batches.values())b.count=0;}
+ begin(){if(this.revision!==cosmeticRevision){this.reset();this.revision=cosmeticRevision;}for(const b of this.batches.values())b.count=0;}
  draw(group,unit,time,capacity){
   const view=this.view,key=unit.name+'|'+unit.owner+'|'+(group.userData.mask??'');
   let source=this.templates.get(key);
@@ -19,15 +22,22 @@ export class ArmyInstances {
    // Keep a parent while asynchronous model bindings are loading.
    new T.Group().add(source);this.templates.set(key,source);
   }
+  source.userData.personalSkin=unit.owner===view.state.faction;
+  if(source.userData.modelFile!==source.userData.boundFile){
+   setJerseyTeam(source,unit.owner);source.userData.boundFile=source.userData.modelFile;
+   if(unit.name.includes('Wall'))applyFinish(source,'kingdom',source.userData.personalSkin);
+  }
   const walking=!!unit.route?.length,attack=time-(unit.strikeAt??unit.firedAt??-100)<.35;
   const clip=attack?'Attack':walking?'Walk':'Idle',frame=clip==='Idle'?0:Math.floor(time*8+unit.id)%4;
-  const pose=key+'|'+(source.userData.modelFile||'fallback')+'|'+clip+'|'+frame;
+  const tool=workerTool(unit);
+  const pose=key+'|'+(source.userData.modelFile||'fallback')+'|'+clip+'|'+frame+'|'+tool;
   source.userData.poses??=new Map();
   let parts=source.userData.poses.get(pose);
   if(!parts){
    const clips=source.userData.clips,action=clips?.actions.get(clip);
    if(action){clips.mixer.stopAllAction();action.reset().play();clips.mixer.setTime(action.getClip().duration*frame/4);}
    source.traverse(n=>{if(n.isLOD)n.levels.forEach((l,i)=>l.object.visible=i===n.levels.length-1);});
+   showWorkerTool(source.userData.rig,tool);
    source.updateMatrixWorld(true);parts=[];
    source.traverseVisible(n=>{
     if(!n.isMesh)return;

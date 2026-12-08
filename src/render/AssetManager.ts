@@ -1,4 +1,5 @@
 import {bindJersey} from './Jersey.ts';
+import {showWorkerTool,workerTool} from './WorkerTools.ts';
 import {bindActorClips} from './ActorClips.ts';
 const T=window.THREE;
 export function rigNodes(root){
@@ -55,6 +56,13 @@ export class AssetManager {
   const source=await this.cache.get(file);if(!source||!group.parent)return;
   const mesh=/^(crown|realm|bosses)\//.test(file)?T.SkeletonUtils.clone(source):source.clone(true);
   const nodes=rigNodes(mesh);
+  for(const [part,node] of Object.entries(nodes)){
+   if(!/^exhaust\d_LOD\d$/.test(part)||!(node instanceof T.Mesh))continue;
+   const material=node.material.clone();
+   material.emissive.setHex(0xff7024);material.emissiveIntensity=1.6;
+   node.material=material;
+  }
+  showWorkerTool(nodes,workerTool({name}));
   group.userData.lod=bindLOD(nodes,'LOD');
   for(const name of Object.keys(nodes))if(name.endsWith('_LOD0'))bindLOD(nodes,name.slice(0,-1));
   if(group.userData.fallback)group.remove(group.userData.fallback);

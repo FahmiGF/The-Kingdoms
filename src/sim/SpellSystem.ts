@@ -1,3 +1,5 @@
+import {recordDamage} from './CombatAlerts.ts';
+import {mythicBonus} from './CommanderPassiveSystem.ts';
 import {catalog} from '../data/buildings.ts';
 import {clearSegment} from './NavGrid.ts';
 import {cue} from './events.ts';
@@ -67,7 +69,8 @@ export function spellTick(s,dt,hostile,defeat){
   function damage(v,amount){
    if(v.hp<=0||amount<=0||v.phaseUntil>s.time)return;
    if(v.bossId==='aurelia')amount*=1.5;
-   v.hp-=amount;v.hitAt=s.time;v.lastHit=amount;s.lastDamageTime=s.time;
+   amount*=(1+mythicBonus(s,{x:q.x,z:q.z,owner:s.faction},'spell'))*(1-mythicBonus(s,v,'armor'));
+   v.hp-=amount;v.hitAt=s.time;v.lastHit=amount;recordDamage(s,v,s.faction,amount);
    if(v.hp<=0)defeat(s,v,{name:'Spell Factory',owner:s.faction,x:q.x,z:q.z});
   }
   if(q.name==='Meteor'&&age>=1.4){

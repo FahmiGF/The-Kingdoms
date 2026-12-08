@@ -15,6 +15,8 @@ export function readSeason(storage,date=new Date()){
  const same=saved?.epoch===current.id;
  return {epoch:current.id,owned,equipped:owned.includes(saved?.equipped)?saved.equipped:owned[0],
   marks:Number.isSafeInteger(saved?.marks)?Math.max(0,saved.marks):0,
+  earnedMarks:Number.isSafeInteger(saved?.earnedMarks)?saved.earnedMarks:(Number.isSafeInteger(saved?.progress)?saved.progress:0),
+  crownBundles:Number.isSafeInteger(saved?.crownBundles)?saved.crownBundles:0,
   progress:same&&Number.isSafeInteger(saved.progress)?saved.progress:0,
   matches:same&&saved.matches&&typeof saved.matches==='object'?saved.matches:{}};
 }
@@ -25,7 +27,7 @@ export function awardSeason(storage,room,minutes,won,date=new Date()){
  const earned=Math.max(0,watches-last.watches)+(won&&!last.won?2:0);
  if(!earned)return state;
  state.matches[room]={watches:Math.max(watches,last.watches),won:last.won||won};
- state.marks+=earned;state.progress+=earned;
+ state.marks+=earned;state.progress+=earned;state.earnedMarks+=earned;
  storage.setItem('kingdoms.seasons',JSON.stringify(state));return state;
 }
 export function equipRegalia(storage,name,date=new Date()){
@@ -39,5 +41,5 @@ export function equipRegalia(storage,name,date=new Date()){
 }
 // Cooperating tabs serialize wallet updates while each transaction stays synchronous.
 export function seasonTransaction(update){
- return globalThis.navigator?.locks?globalThis.navigator.locks.request('kingdoms-season-wallet',update):Promise.resolve(update());
+ return globalThis.navigator?.locks?globalThis.navigator.locks.request('kingdoms-season-wallet',async()=>update()):Promise.resolve().then(update);
 }

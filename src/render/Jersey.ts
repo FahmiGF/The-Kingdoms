@@ -1,3 +1,4 @@
+import {selectedCosmetic} from './CosmeticView.ts';
 import {teamColor} from '../ui/Accessibility.ts';
 import {factions} from '../data/factions.ts';
 
@@ -28,15 +29,16 @@ function maskTexture(url){
  return masks.get(url);
 }
 
-function variant(original,part,owner){
+function variant(original,part,owner,personal,preview=null){
  const area=region(original,part);
  if(!area||!Object.hasOwn(factions,owner))return original;
  let cache=variants.get(original);
  if(!cache){cache=new Map();variants.set(original,cache);}
- const key=teamColor(owner)+'|'+area;
+ const skin=preview||(personal?selectedCosmetic('jersey'):null);
+ const key=teamColor(owner)+'|'+area+'|'+(skin?.id||'');
  if(cache.has(key))return cache.get(key);
- const mat=original.clone(),palette=new T.Color(teamColor(owner)).convertSRGBToLinear();
- const trim=palette.clone().lerp(new T.Color(0xffe6a4).convertSRGBToLinear(),.65);
+ const mat=original.clone(),palette=new T.Color(skin?.colors[0]||teamColor(owner)).convertSRGBToLinear();
+ const trim=skin?new T.Color(skin.colors[1]).convertSRGBToLinear():palette.clone().lerp(new T.Color(0xffe6a4).convertSRGBToLinear(),.65);
  const mapped=area!=='primary'&&area!=='trim';
  const mask=mapped?maskTexture(area):null;
  mat.customProgramCacheKey=()=>mapped?'jersey-uv-v1':'jersey-solid-v1';
@@ -69,7 +71,8 @@ export function setJerseyTeam(group,owner){
  group.userData.jerseyOwner=owner;
  for(const part of group.userData.jerseyParts||[]){
   const original=part.userData.jerseyOriginal;
-  part.material=Array.isArray(original)?original.map(m=>variant(m,part,owner)):variant(original,part,owner);
+  const finish=m=>variant(m,part,owner,group.userData.personalSkin,group.userData.previewSkin);
+  part.material=Array.isArray(original)?original.map(finish):finish(original);
  }
 }
 

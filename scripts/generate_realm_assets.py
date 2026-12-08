@@ -491,7 +491,7 @@ def build_realm(selected=None, render=True):
         for name in ["Spearman", "Heavy Knight", "Archer", *crown.leaders, *BOSSES]:
             budget = (4000, 8000) if name in crown.leaders or name in BOSSES else (1500, 3500)
             add(name, lambda: actor(name), atlas, budget)
-        add("Fighter Jet", lambda: vessel("Fighter Jet"), atlas, (1500, 3500))
+        add("Fighter Jet", lambda: vessel("Fighter Jet"), atlas, (1500, 3500), jet_exhausts)
         add("Galleon Ship", lambda: vessel("Galleon Ship"), atlas, (1500, 3000), galleon_parts)
         for tier, name in enumerate(WALLS):
             material = atlas if tier == 0 else metal if tier == 3 else stone
@@ -512,6 +512,8 @@ def build_realm(selected=None, render=True):
             render_assets(scene, exports)
         if selected=={"Heavy Knight"}:
             bpy.data.libraries.write(str(ROOT / "assets/source/Heavy Knight.blend"), {scene}, compress=True)
+        if selected=={"Fighter Jet","Galleon Ship"}:
+            bpy.data.libraries.write(str(ROOT / "assets/source/Fleet.blend"), {scene}, compress=True)
         if selected is None:
             bpy.data.libraries.write(str(ROOT / "assets/source/Realm.blend"), {scene}, compress=True)
             manifest = {name: "realm/" + file.name for name, (file, _, _) in exports.items()}
@@ -540,6 +542,8 @@ def vessel(name):
               for a in [i*math.tau/n for i in range(n)]]
              for width,length,z in [(.07,.40,0),(.16,.53,.12),(.185,.55,.21),(.19,.56,.25)]], crown.WOOD)
     s.block(0,.345,.27,.26,.22,.085,crown.WOOD)
+    for sign in (-1,1):
+        polygon(s,[(0,-.68,.26),(sign*.09,-.43,.22),(sign*.10,-.40,.25),(0,-.61,.32)],.018,crown.BRONZE)
     s.beam((0,-.43,.20),(0,-.69,.34),.021,crown.WOOD,r2=.008)
     for y,height,width in MASTS:
         s.beam((0,y,.23),(0,y,height),.018,crown.WOOD,r2=.008)
@@ -551,6 +555,15 @@ def vessel(name):
 
 
 MASTS = [(-.23, .66, .21), (.035, .82, .265), (.30, .55, .15)]
+
+
+def jet_exhausts():
+    parts=[]
+    for index,sign in enumerate((-1,1)):
+        plume=crown.Shape()
+        plume.beam((0,0,0),(0,.15,0),.038,crown.GOLD,12,r2=.007)
+        parts.append((f"exhaust{index}",plume,(sign*.09,.42,.153),None))
+    return parts
 
 
 def galleon_parts():

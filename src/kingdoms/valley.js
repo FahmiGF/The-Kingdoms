@@ -1,3 +1,4 @@
+import {applyFinish,cosmeticRevision,cosmeticTrees,cosmeticSky} from '../render/CosmeticView.ts';
 import {animateHound,poseWildlife} from '../render/WildlifeMotion.ts';
 import {ArmyInstances} from '../render/ArmyInstances.js';
 import {teamColor} from '../ui/Accessibility.ts';
@@ -15,6 +16,7 @@ import {visibleShip} from '../sim/NavalSystem.ts';
 import {seaCell} from '../sim/SeaNavGrid.ts';
 import {dressCommander} from '../render/CommanderAttire.ts';
 import {AssetManager,fallbackRig,rigNodes} from '../render/AssetManager.ts';
+import {workerTool,showWorkerTool} from '../render/WorkerTools.ts';
 import {blendCombat} from '../render/CombatAnimSystem.ts';
 import {animateActor,playActorClip} from '../render/ActorClips.ts';
 import {renderRoads} from '../render/RoadAutoTiler.ts';
@@ -232,7 +234,11 @@ export class Valley{
    const mass=wallBatch||dense&&(this.zoom>=14||Math.abs(o.x-this.focus.x)+Math.abs(o.z-this.focus.z)>2)&&!o.hero&&!o.boss&&o.id!==selected&&catalog[o.name].kind==='unit'&&!o.site&&!o.campId&&!this.cutscenes?.active;
    if(g&&!!g.userData.instanced!==mass){g.parent?.remove(g);g=null;}
    if(!g){g=mass?new T.Group():this.model(o);g.userData.instanced=mass;g.userData.entityName=o.name;g.userData.birth=now;this.models.set(o.id,g);}
-   if(g.userData.jerseyOwner!==o.owner)setJerseyTeam(g,o.owner);
+   const personal=o.owner===s.faction;
+   if(g.userData.jerseyOwner!==o.owner||g.userData.personalSkin!==personal||g.userData.skinRevision!==cosmeticRevision){
+    g.userData.personalSkin=personal;g.userData.skinRevision=cosmeticRevision;setJerseyTeam(g,o.owner);
+   }
+   if(/Wall|Gate|Tower|Town Hall|Fortress/.test(o.name))applyFinish(g,'kingdom',personal);
    g.userData.navVersion=s.navVersion;g.visible=!this.visibleCells||o.owner===s.faction||!!this.visibleCells[Math.round(o.z)*s.size+Math.round(o.x)];
    if(this.spectatorFog!=='View All'&&catalog[o.name].kind==='air'&&!airVisible(s,o,s.faction))g.visible=false;
    if(this.spectatorFog!=='View All'&&o.owner!==s.faction&&o.hiddenUntil>s.time)g.visible=false;
@@ -286,6 +292,7 @@ export class Valley{
    if(g.userData.border)g.userData.border.visible=!!this.borders;
    commandEffects(this,g,o,s);dressCommander(this,g,o);
    const rig=g.userData.rig;
+   if(rig?.toolHammer)showWorkerTool(rig,workerTool(o));
    if(g.userData.lod&&g.visible)animateEstate(rig,s.time+o.id*.6);
    if(rig?.pennant){rig.pennant.scale.x=Math.min(1,(now-g.userData.birth)/650);rig.pennant.rotation.y=.15*Math.sin(now*.006);}
    if(rig?.sails)rig.sails.rotation.z=now*.0018;
@@ -344,6 +351,7 @@ export class Valley{
    this.layer.remove(g);this.models.delete(id);
   }
   for(const g of this.oreGroups){
+   applyFinish(g,'ore');
    const ore=g.userData.rig?.crystal0;
    if(!g.userData.discovered&&(!this.visibleCells||this.visibleCells[Math.round(g.position.z)*s.size+Math.round(g.position.x)]))g.userData.discovered=true;g.visible=!!g.userData.discovered;
    if(ore){ore.material.emissive.copy(ore.material.color);ore.material.emissiveIntensity=.14+.19*(1+Math.sin(now*.002+g.position.x));}
@@ -394,6 +402,7 @@ export class Valley{
   this.frost.value=weather==='Snow'?1:0;
   this.sun.intensity=this.prefs?.lighting===false?1:menu?1.05:.85+.36*Math.cos(s.time*Math.PI/60);
   this.weatherView.update(this,s,weather,now*.001,night,this.prefs?.effects!=='Low');
+  cosmeticTrees(this);cosmeticSky(this);if(this.roads)applyFinish(this.roads,'kingdom');
   this.rubbleView.render(s,this.visibleCells,this.prefs?.effects!=='Low');
   this.screenPixels.value.set(this.r.domElement.width,this.r.domElement.height);
   if(s.seaMap&&this.prefs.reflections!=='Off'&&now-this.reflectionTime>180){

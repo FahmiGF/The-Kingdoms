@@ -1,4 +1,6 @@
 import {teamColor} from '../ui/Accessibility.ts';
+import {selectedCosmetic} from './CosmeticView.ts';
+import {skyPainting} from './StrategicSky.ts';
 const T=window.THREE;
 
 function provincePolygon(capital, capitals, size) {
@@ -45,6 +47,16 @@ export class StrategicMap {
       return [(1+p.x)*w/2,(1-p.y)*h/2];
     };
     const visible=e=>view.models.get(e.id)?.visible;
+    const sky=selectedCosmetic('sky');
+    if(sky){
+      const key=sky.id+'|'+w+'|'+h;
+      if(this.skyKey!==key){this.skyKey=key;this.skyImage=skyPainting(sky,w,h);}
+      ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);
+      [[0,0],[state.size,0],[state.size,state.size],[0,state.size]].forEach(([x,z],i)=>{
+        const [sx,sy]=project(x,z);if(i)ctx.lineTo(sx,sy);else ctx.moveTo(sx,sy);
+      });
+      ctx.closePath();ctx.clip('evenodd');ctx.drawImage(this.skyImage,0,0);ctx.restore();
+    }
     const capitals=state.buildings.filter(e=>e.name==='Town Hall'&&visible(e));
     const signature=[state.size,...capitals.map(e=>[e.id,e.x,e.z])].join('|');
     if (this.signature!==signature) {
