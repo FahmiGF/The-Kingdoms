@@ -8,7 +8,9 @@ body.playing > header {display:none}
   --text:#F2F5F8;
 }
 #battle-top {position:fixed;inset:0 0 auto;display:flex;height:min(4.5vh,36px);background:var(--surface);color:var(--text);z-index:8;pointer-events:auto}
-#battle-top #resource-bar {position:static;flex:1;min-width:0;justify-content:safe center;height:100%;box-sizing:border-box;gap:4px}
+#battle-top #resource-bar {position:static;flex:1;min-width:0;justify-content:flex-start;height:100%;box-sizing:border-box;gap:4px}
+#resource-bar .metal-balance {display:inline-flex;align-items:center;gap:2px}
+@media(max-width:1365px){#resource-bar .metal-balance b{display:none}#battle-top #resource-bar{gap:2px}#battle-top .yield-pill{padding-inline:3px}}
 #weather-label {align-self:center;padding:0 .45rem;color:#d7e2e8;font-size:.75rem;white-space:nowrap}
 #battle-menu {position:relative;align-self:center;margin-inline:6px}
 #battle-menu summary {cursor:pointer}

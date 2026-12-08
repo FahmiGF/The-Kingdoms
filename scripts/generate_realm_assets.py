@@ -82,17 +82,26 @@ def actor(name):
         s.bones = {k:((x,y,z+.38),p) for k,((x,y,z),p) in s.bones.items()}
         s.part = "root"
         s.oval(0,.01,.39,.165,.34,.18,crown.WOOD)
+        s.oval(0,.03,.52,.178,.21,.068,crown.CLOTH)
+        s.oval(0,.04,.58,.130,.15,.051,crown.WOOD)
         s.beam((0,-.18,.43),(0,-.39,.66),.122,crown.WOOD,r2=.089)
         s.oval(0,-.435,.63,.082,.153,.074,crown.STEEL)
         for x in (-.062,.062):
             s.beam((x,-.35,.67),(x,-.34,.80),.037,crown.WOOD,r2=.007)
-        for x in (-.108,.108):
-            for y in (-.20,.22):
-                s.beam((x,y,.42),(x,y+.04,.045),.051,crown.WOOD,r2=.031)
-                s.oval(x,y+.023,.047,.051,.065,.046,crown.DARK)
+        for x,side in ((-.108,"L"),(.108,"R")):
+            for y,end in ((-.20,"F"),(.22,"B")):
+                thigh="thigh"+end+side
+                knee=y+(.052 if end=="B" else -.018)
+                s.joint(thigh,(x,y,.42))
+                s.beam((x,y,.42),(x,knee,.227),.058,crown.WOOD,r2=.040)
+                s.joint("shin"+end+side,(x,knee,.227),thigh)
+                s.beam((x,knee,.227),(x,y+.02,.065),.036,crown.WOOD,r2=.024)
+                s.oval(x,y+.013,.042,.047,.061,.040,crown.DARK)
+        s.joint("tail",(0,.29,.43))
         s.beam((0,.29,.43),(0,.44,.17),.058,crown.DARK,r2=.027)
         s.part = "armL"
-        s.oval(-.215,-.04,.93,.05,.18,.17,crown.STEEL)
+        s.oval(-.215,-.04,.93,.05,.216,.204,crown.STEEL)
+        s.oval(-.247,-.04,.93,.032,.181,.171,crown.CLOTH)
     if name in ("Spearman", "Heavy Knight"):
         s.part = "weapon"
         s.beam((.20,.15,.40),(.20,-.63,.70),.018,crown.WOOD)
@@ -249,6 +258,14 @@ def animate(rig, profile):
             return {"torso": (.026 * wave, 0, 0), "head": (0, .065 * wave, 0)}
         if clip in ("Walk", "Sprint"):
             step = wave * (.52 if clip == "Walk" else .90)
+            if profile=="Heavy Knight":
+                pose={"torso":(.04*wave,0,0),"tail":(.10*wave,0,.16*wave)}
+                offsets=(("FL",0),("BR",.07),("FR",.5),("BL",.57)) if clip=="Walk" else (("BL",0),("BR",.12),("FL",.48),("FR",.6))
+                for limb,offset in offsets:
+                    angle=(phase+offset)*math.tau
+                    pose["thigh"+limb]=(.58*math.sin(angle),0,0)
+                    pose["shin"+limb]=(-.76*max(0,math.cos(angle)),0,0)
+                return pose
             return {"legL": (step, 0, 0), "legR": (-step, 0, 0),
                     "armL": (-step * .62, 0, 0), "armR": (step * .62, 0, 0),
                     "torso": (.12 if clip == "Sprint" else .04, 0, wave * .05)}
@@ -265,6 +282,8 @@ def animate(rig, profile):
 
     tracks = rig.animation_data_create().nla_tracks
     controls = ("bodyAnchor", "torso", "head", "armL", "armR", "legL", "legR")
+    if profile=="Heavy Knight":
+        controls+=("tail",)+tuple(part+leg for leg in ("FL","FR","BL","BR") for part in ("thigh","shin"))
     entrance = {"Thor": "Hammer_Slam", "Lord Vaelen the Oathbreaker": "Fleet_Broadside_Salute"}.get(profile)
     for clip in [*CLIPS, *([entrance] if entrance else [])]:
         action = bpy.data.actions.new(clip)
@@ -491,6 +510,8 @@ def build_realm(selected=None, render=True):
             raise ValueError("No matching Realm models")
         if render:
             render_assets(scene, exports)
+        if selected=={"Heavy Knight"}:
+            bpy.data.libraries.write(str(ROOT / "assets/source/Heavy Knight.blend"), {scene}, compress=True)
         if selected is None:
             bpy.data.libraries.write(str(ROOT / "assets/source/Realm.blend"), {scene}, compress=True)
             manifest = {name: "realm/" + file.name for name, (file, _, _) in exports.items()}

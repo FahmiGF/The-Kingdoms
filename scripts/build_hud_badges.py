@@ -26,6 +26,12 @@ def draw_emblem(key,d):
   nodes=[(128,188),(128,134),(73,97),(181,97),(128,59),(65,57),(193,57)]
   for i,j in [(0,1),(1,2),(1,3),(1,4),(2,5),(3,6)]:bar([nodes[i],nodes[j]],gold,6)
   for x,y in nodes:orb(x,y,9,light)
+ elif key=='ICON_RES_AETHER':
+  poly([(128,39),(168,117),(148,171),(128,202),(96,169),(85,118)],'#8565d7')
+  poly([(128,39),(135,118),(128,202),(109,117)],'#dacaff')
+  poly([(128,39),(168,117),(135,118)],'#a99dff')
+  bar([(67,154),(76,166),(91,174)],'#90def2',5)
+  orb(183,83,6,'#ecf5ff')
  elif key=='ICON_RES_FOOD':
   for x in [70,93,115]:
    bar([(x,185),(x+8,60)],gold,5)
@@ -123,6 +129,7 @@ def badge(key,file,source=None,glyph=None,accent='#deb766',folder='hud'):
  registry[key]=path
 for key,file,src in [('FOOD','food','yield-food'),('WOOD','wood','yield-timber'),('STONE','stone','yield-stone'),('GOLD','gold','yield-gold'),('RP','rp','yield-research'),('CULTURE','culture','yield-culture')]+[(s.upper(),s,s+'-vein') for s in ['copper','bronze','iron','coal','magnetite','aluminium']]:
  badge('ICON_RES_'+key,'res_'+file,src,folder='resources')
+badge('ICON_RES_AETHER','res_aether',accent='#baabff',folder='resources')
 for k,f in [('happy','happy'),('neutral','normal'),('sad','sad')]:badge('ICON_MOOD_'+k.upper(),'mood_'+f,'yield-'+k,folder='resources')
 for k,f,src in [('POP','pop','yield-population'),('TRADE_CAP','trade_cap','yield-trade')]:badge('ICON_HUD_'+k,'hud_'+f,src,folder='resources')
 for key,file,src,glyph in [

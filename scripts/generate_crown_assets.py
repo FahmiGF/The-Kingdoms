@@ -27,6 +27,14 @@ decos = ["Flower Bed & Hedge","Lantern Post / Brazier","Royal Faction Banner","C
          "Stone Courtyard Fountain","Bronze General Statue","Triumphal Arch / Pagoda Gate","Grand Festival Pavilion"]
 farms = ["Hunting Camp","Sheep Farm","Pig Farm","Cow Farm","Orchard & Bakery"]
 animals = ["Sheep","Cow","Pig","Deer","Boar"]
+hounds = ["Frost Wolf","Tamed Wolf Scout","Ash Hound"]
+troop_kits = {
+    "Militia":"shield", "Rune-Shield Guard":"rune", "Ironclad Thane":"axe",
+    "Black Army Arquebusier":"musket", "Rifle Squad":"rifle", "Naval Marine":"carbine",
+    "Elven Mage":"staff", "Elven Druid":"crook", "Field Medic":"medic", "Sapper":"hammer",
+    "Prospector":"pick", "Standard Bearer":"standard", "Drake-Scale Halberdier":"halberd",
+    "Skeleton Spearman":"pike", "Bone Archer":"bow", "Axethrower":"hatchet",
+}
 gear = ["Equipment "+s for s in ["Bow","Arrows","Quiver","Armor","Weapon","Shield","Emblem"]]
 badges = ["Yield "+s for s in ["Research","Culture","Gold","Food","Timber","Stone","Metals","Trade","Population","Happy","Neutral","Sad"]]
 leaders = json.loads(subprocess.check_output(["node","--input-type=module","-e","import {leaders} from './src/data/heroes.ts';console.log(JSON.stringify(leaders.map(x=>x.name)))"],cwd=ROOT))
@@ -132,7 +140,7 @@ def arrows(m,x,y,z,n=4):
         m.beam((x+dx,y+dy,z),(x+dx,y+dy,z+.33+i*.008),.007,WOOD,8)
         m.beam((x+dx,y+dy,z+.25),(x+dx,y+dy,z+.31+i*.008),.019,WHITE,4,r2=.008)
 
-def figure(m,name,hero=False):
+def figure(m,name,hero=False,kit=None):
     seed=sum(map(ord,name));color=[CLOTH,TEAL,RED,PURPLE][seed%4] if hero else [HAY,TEAL,CLOTH,RED][["Basic Worker","Hunter","Slinger","Archer","Crossbowman"].index(name)%4]
     m.joint("pelvis",(0,0,.39));m.oval(0,0,.41,.14,.099,.09,color)
     m.joint("torso",(0,0,.42),"pelvis")
@@ -163,12 +171,13 @@ def figure(m,name,hero=False):
         m.oval(x,-.026,.047,.066,.102,.044,WOOD,14,6)
         x=.17*sign
         m.joint("arm"+side,(x,0,.67),"torso")
-        m.oval(x,0,.624,.071,.069,.082,GOLD if hero else color)
+        m.oval(x,0,.624,.09 if kit else .071,.078 if kit else .069,.082,GOLD if hero else color)
         m.beam((x,0,.61),(x+sign*.026,-.045,.449),.049,SKIN,14,r2=.037)
         m.oval(x+sign*.026,-.05,.447,.043,.043,.052,SKIN,12,6)
         m.beam((x+sign*.021,-.032,.52),(x+sign*.026,-.045,.47),.045,BRONZE,14,r2=.041)
     m.joint("weapon",(.196,-.05,.45),"armR")
-    if name in ["Archer","Hunter","Admiral Yi Sun-sin","Genghis Khan"]:bow(m,.20,-.06,.49)
+    if kit:troop_equipment(m,kit)
+    elif name in ["Archer","Hunter","Admiral Yi Sun-sin","Genghis Khan"]:bow(m,.20,-.06,.49)
     elif name=="Crossbowman":
         m.block(.20,-.10,.48,.046,.48,.048,WOOD)
         for sign in [-1,1]:
@@ -185,13 +194,51 @@ def figure(m,name,hero=False):
         m.beam((.2,-.04,.55),(.2,-.04,.94),.038,STEEL,4,r2=.004)
         if name in ["Thor","Paul Bunyan"]:m.block(.2,-.04,.91,.23,.13,.13,STEEL)
     m.part="torso"
-    if name in ["Archer","Hunter","Crossbowman","Admiral Yi Sun-sin","Genghis Khan"]:
+    if not kit and name in ["Archer","Hunter","Crossbowman","Admiral Yi Sun-sin","Genghis Khan"]:
         m.beam((-.073,.13,.44),(-.073,.14,.70),.058,WOOD)
         arrows(m,-.10,.12,.51,6)
     elif name=="Basic Worker":m.lathe(0,.14,[(.39,.085,.064),(.52,.116,.079),(.58,.117,.08)],HAY)
 
+def troop_equipment(m,kit):
+    m.part="weapon"
+    hand=(.196,-.05,.45)
+    if kit in ("shield","rune","axe","hatchet","hammer","pick"):
+        m.beam((.196,-.05,.35),(.196,-.07,.72),.021,WOOD)
+        if kit in ("shield","rune"):
+            m.beam((.196,-.07,.60),(.196,-.08,.89),.04,STEEL,4,r2=.003)
+            m.part="armL"
+            m.oval(-.213,-.08,.57,.058,.122,.195,WOOD if kit=="shield" else STEEL)
+            m.oval(-.255,-.08,.57,.029,.111,.171,CLOTH)
+            m.oval(-.28,-.08,.57,.021,.044,.054,GOLD)
+        elif kit=="pick":
+            for side in (-1,1):m.beam((.196,-.07,.72),(.196+side*.14,-.07,.66),.032,STEEL,r2=.003)
+        elif kit=="hammer":m.block(.196,-.07,.72,.21,.095,.085,STEEL)
+        else:m.oval(.26,-.07,.72,.10,.034,.081,STEEL)
+    elif kit in ("rifle","musket","carbine"):
+        tip=-.43 if kit=="carbine" else -.60
+        m.beam((.196,.09,.43),hand,.045,WOOD)
+        m.beam(hand,(.196,tip,.52),.023,STEEL)
+        m.beam((.196,-.09,.45),(.196,tip+.12,.49),.027,WOOD)
+        if kit=="rifle":m.beam((.196,tip,.51),(.196,tip-.13,.51),.016,STEEL,4,r2=.001)
+    elif kit=="bow":
+        bow(m,.20,-.06,.49);m.part="torso";arrows(m,-.10,.12,.50,5)
+    else:
+        m.beam((.196,-.04,.055),(.196,-.07,1.03),.017,WOOD)
+        if kit=="standard":
+            m.block(.29,-.07,.865,.20,.028,.29,CLOTH)
+            m.beam((.18,-.07,1.03),(.42,-.07,1.03),.015,GOLD)
+        elif kit in ("staff","crook","medic"):
+            m.oval(.196,-.07,1.06,.060,.060,.091,GLOW if kit=="staff" else LEAF if kit=="crook" else WHITE)
+            m.part="torso";m.block(-.115,.12,.47,.14,.08,.16,WOOD if kit!="medic" else WHITE)
+        else:
+            m.beam((.196,-.07,1.03),(.196,-.07,1.24),.042,STEEL,4,r2=.002)
+            if kit=="halberd":m.oval(.254,-.07,1.03,.08,.023,.085,STEEL)
+    m.part="head"
+    if kit in ("staff","crook"):m.lathe(0,.015,[(.84,.14,.12),(.92,.10,.09),(1.09,.026,.03)],TEAL)
+    elif kit in ("rune","standard","halberd"):m.oval(0,.01,.99,.028,.117,.085,RED)
 
-def animal(m,name,x=0,y=0,z=0,k=1):
+
+def animal(m,name,x=0,y=0,z=0,k=1,articulated=False):
     coat={"Sheep":WHITE,"Cow":WOOD,"Pig":PINK,"Deer":BRONZE,"Boar":DARK}[name]
     def o(a,b,c,rx,ry,rz,col,n=14,j=7):
         m.oval(x+k*a,y+k*b,z+k*c,k*rx,k*ry,k*rz,col,n,j)
@@ -199,8 +246,16 @@ def animal(m,name,x=0,y=0,z=0,k=1):
         p=lambda t:(x+k*t[0],y+k*t[1],z+k*t[2])
         m.beam(p(a),p(b),r*k,col,8,r2=(r2*k if r2 else None))
     o(0,0,.27,.17,.28,.15,coat,20,10)
-    for a in [-.10,.10]:
-        for b in [-.15,.16]:beam((a,b,.24),(a,b,.035),.034,coat,.024);o(a,b-.01,.033,.03,.039,.025,DARK,8,4)
+    for a,side in [(-.10,'L'),(.10,'R')]:
+        for b,end in [(-.15,'F'),(.16,'B')]:
+            knee=b+(.024 if end=='B' else -.008)
+            thigh='thigh'+end+side
+            if articulated:m.joint(thigh,(a,b,.245),'root')
+            beam((a,b,.245),(a,knee,.132),.042,coat,.029)
+            if articulated:m.joint('shin'+end+side,(a,knee,.132),thigh)
+            beam((a,knee,.132),(a,b,.035),.028,coat,.021)
+            o(a,b-.01,.027,.030,.042,.024,DARK,8,4)
+    if articulated:m.joint('grazingNeck',(0,-.16,.30),'root')
     o(0,-.235,.32,.105,.117,.12,coat);o(0,-.325,.29,.082,.084,.062,SKIN if name=="Pig" else coat)
     for sign in [-1,1]:
         o(sign*.10,-.225,.375,.075,.035,.041,coat,10,5)
@@ -210,12 +265,44 @@ def animal(m,name,x=0,y=0,z=0,k=1):
             b=(sign*.145,-.22,.47) if name!="Boar" else (sign*.09,-.37,.32)
             beam(a,b,.022,WHITE,.007)
             if name=="Deer":beam(b,(sign*.18,-.18,.61),.015,BRONZE,.005);beam(b,(sign*.17,-.27,.55),.015,BRONZE,.003)
+    if articulated:m.part="root"
     if name=="Sheep":
         for i in range(14):
             a=i*2.4;o(.14*math.cos(a),.20*math.sin(a),.30+(i%3)*.024,.062,.074,.071,WHITE,8,4)
     if name=="Cow":
         for i in range(7):
             a=i*2.39;o(.15*math.cos(a),.21*math.sin(a),.29+.03*(i%2),.035,.057,.063,WHITE,10,5)
+
+def hound(m,name):
+    coat={"Frost Wolf":WHITE,"Tamed Wolf Scout":WOOD,"Ash Hound":DARK}[name]
+    trim={"Frost Wolf":STEEL,"Tamed Wolf Scout":TEAL,"Ash Hound":RED}[name]
+    m.oval(0,.12,.39,.12,.22,.135,coat)
+    m.oval(0,-.09,.43,.145,.24,.18,coat)
+    m.joint("grazingNeck",(0,-.19,.45))
+    m.beam((0,-.18,.46),(0,-.34,.59),.13,coat,r2=.095)
+    m.oval(0,-.36,.59,.108,.13,.10,coat)
+    m.oval(0,-.47,.554,.065,.097,.052,coat)
+    m.oval(0,-.551,.56,.04,.031,.027,DARK)
+    for side in (-1,1):
+        m.beam((side*.067,-.32,.64),(side*.098,-.30,.77),.050,coat,r2=.006)
+        m.oval(side*.086,-.43,.61,.017,.019,.015,GLOW if name=="Ash Hound" else DARK)
+        m.beam((side*.09,-.27,.54),(side*.13,-.19,.44),.049,trim,r2=.003)
+    for side,x in (("L",-.096),("R",.096)):
+        for end,y in (("F",-.13),("B",.17)):
+            thigh="thigh"+end+side
+            knee=y+(.078 if end=="B" else .017)
+            m.joint(thigh,(x,y,.41))
+            m.beam((x,y,.41),(x,knee,.22),.061,coat,r2=.035)
+            m.joint("shin"+end+side,(x,knee,.22),thigh)
+            m.beam((x,knee,.22),(x,y+.017,.052),.036,coat,r2=.025)
+            m.oval(x,y-.004,.035,.04,.056,.032,trim)
+    m.joint("tail",(0,.26,.42))
+    m.beam((0,.26,.42),(0,.46,.36),.076,coat,r2=.064)
+    m.beam((0,.46,.36),(0,.61,.25),.064,trim,r2=.012)
+    if name=="Tamed Wolf Scout":
+        m.part="root"
+        m.oval(0,-.02,.55,.13,.112,.045,TEAL)
+        for x in (-.13,.13):m.block(x,-.01,.435,.068,.146,.092,WOOD)
 
 def bush(m,x=0,y=0,z=0,k=1,flower=False):
     for i in range(13):
@@ -439,7 +526,9 @@ def split_textures(path):
 def build(name,idx):
     s=Shape();hero=name in leaders
     if name in units or hero:figure(s,name,hero)
-    elif name in animals:animal(s,name)
+    elif name in animals:animal(s,name,articulated=True)
+    elif name in hounds:hound(s,name)
+    elif name in troop_kits:figure(s,"Hunter",kit=troop_kits[name])
     elif name in farms:farm(s,name)
     elif name=="Spell Factory":factory(s)
     elif name=="Berry Bushes":bush(s)
@@ -473,12 +562,15 @@ def build(name,idx):
     bpy.ops.export_scene.gltf(filepath=str(file),export_format="GLB",use_selection=True,export_animations=False,export_yup=True,export_skins=True)
     split_textures(file)
     manifest[name]="crown/"+file.name
-    icon_manifest[name]=key+".png"
+    if name not in hounds and name not in troop_kits:icon_manifest[name]=key+".png"
     group.location=(idx%8*2,idx//8*2,0)
     for level in levels[1:]:level.hide_viewport=True;level.hide_render=True
     print(f"CROWN {name}: {[triangles(o) for o in levels]}",flush=True)
 
 families=[("Hearth",units+["Spell Factory"]+farms+nature),("Court",decos+gear+badges),("Champions",leaders)]
+if "--wildlife" in sys.argv:families=[("Wildlife",animals)]
+if "--hounds" in sys.argv:families=[("Hounds",hounds)]
+if "--troops" in sys.argv:families=[("Troops",list(troop_kits))]
 for label,members in (families if __name__ == "__main__" else []):
     if "--family" in sys.argv and label!=sys.argv[sys.argv.index("--family")+1]:continue
     for idx,name in enumerate(members):build(name,idx)

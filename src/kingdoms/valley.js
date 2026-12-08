@@ -1,3 +1,4 @@
+import {animateHound,poseWildlife} from '../render/WildlifeMotion.ts';
 import {ArmyInstances} from '../render/ArmyInstances.js';
 import {teamColor} from '../ui/Accessibility.ts';
 import {StrategicMap} from '../render/StrategicMap.js';
@@ -301,7 +302,7 @@ export class Valley{
     g.userData.simTime=s.time;
     g.userData.cinematicClip=featured&&shot.elapsed>=(o.bossId?3:.72)?shot.profile.clip:null;
     if(featured||this.prefs?.animation!=='Low'||Math.floor(now/100)!==g.userData.animFrame){
-     if(!animateActor(g,o,s.time,dt,catalog[o.name].speed))blendCombat(g,o,now*.001,dt,catalog[o.name].speed);
+     if(!animateHound(g,o,s.time)&&!animateActor(g,o,s.time,dt,catalog[o.name].speed))blendCombat(g,o,now*.001,dt,catalog[o.name].speed);
      g.userData.animFrame=Math.floor(now/100);}}
    else{const t=Math.min(1,(now-g.userData.birth)/500);sy*=1-.8*Math.exp(-5*t)*Math.cos(t*8);}
    if(g.userData.rig?.astrolabe)g.userData.rig.astrolabe.rotation.y=now*.001;
@@ -351,7 +352,7 @@ export class Valley{
    const p=s.foodSites[i],animal=p.name==='Deer'||p.name==='Boar';
    const cell=p.z*s.size+p.x;g.visible=!this.visibleCells||!!this.visibleCells[cell];
    if(!g.visible)continue;
-   if(animal){const angle=s.time*.18+p.id;g.position.set(p.x+.24*Math.cos(angle),0,p.z+.24*Math.sin(angle));g.rotation.y=-angle;}
+   if(animal)poseWildlife(g,p,s.time);
    else g.scale.setScalar(.7+.3*p.remaining/300);
   }
   oreDisplay(this,s,now,menu);renderAirEffects(this,s);
@@ -409,4 +410,3 @@ export class Valley{
   }
  }
 }
-

@@ -11,6 +11,7 @@
   "ICON_RES_COAL": "resources/res_coal.png",
   "ICON_RES_MAGNETITE": "resources/res_magnetite.png",
   "ICON_RES_ALUMINIUM": "resources/res_aluminium.png",
+  "ICON_RES_AETHER": "resources/res_aether.png",
   "ICON_MOOD_HAPPY": "resources/mood_happy.png",
   "ICON_MOOD_NEUTRAL": "resources/mood_normal.png",
   "ICON_MOOD_SAD": "resources/mood_sad.png",
