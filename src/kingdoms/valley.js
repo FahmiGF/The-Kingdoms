@@ -231,7 +231,9 @@ export class Valley{
    ids.add(o.id);let g=this.models.get(o.id);if(g&&catalog[o.name].kind==='wall'&&g.userData.navVersion!==s.navVersion&&g.userData.mask!==wallMask(s,o.x,o.z)){this.layer.remove(g);g=null;}
    if(g&&(g.userData.entityName!==o.name||o.id===s.primaryHall&&g.userData.citadelTier!==citadelTier(s.era))){this.layer.remove(g);g=null;}
    const wallBatch=s.buildings.length>=16&&catalog[o.name].kind==='wall'&&!o.ready&&o.id!==selected;
-   const mass=wallBatch||dense&&(this.zoom>=14||Math.abs(o.x-this.focus.x)+Math.abs(o.z-this.focus.z)>2)&&!o.hero&&!o.boss&&o.id!==selected&&catalog[o.name].kind==='unit'&&!o.site&&!o.campId&&!this.cutscenes?.active;
+   const kind=catalog[o.name].kind;
+   const distantVehicle=this.zoom>=18&&!o.bossId&&(kind==='ship'||kind==='air');
+   const mass=wallBatch||dense&&(this.zoom>=14||Math.abs(o.x-this.focus.x)+Math.abs(o.z-this.focus.z)>2)&&!o.hero&&!o.boss&&o.id!==selected&&(kind==='unit'||distantVehicle)&&!o.site&&!o.campId&&!this.cutscenes?.active;
    if(g&&!!g.userData.instanced!==mass){g.parent?.remove(g);g=null;}
    if(!g){g=mass?new T.Group():this.model(o);g.userData.instanced=mass;g.userData.entityName=o.name;g.userData.birth=now;this.models.set(o.id,g);}
    const personal=o.owner===s.faction;
@@ -250,7 +252,13 @@ export class Valley{
     if(o.formation)g.rotation.y=Math.atan2(o.facingX||0,o.facingZ??1);
     else if(o.route?.length)g.rotation.y=Math.atan2(o.route[0].x-o.x,o.route[0].z-o.z);
     else if(o.aimX!=null)g.rotation.y=Math.atan2(o.aimX-o.x,o.aimZ-o.z);
-    g.position.set(o.x,0,o.z);if(g.visible)this.armyInstances.draw(g,o,s.time,wallBatch?s.buildings.length:s.units.length);
+    g.position.set(o.x,0,o.z);
+    if(distantVehicle){
+     g.rotation.order='YXZ';g.rotation.y=o.heading;
+     if(kind==='air'){g.rotation.z=o.bank;g.position.y=o.y;}
+     else g.position.y=o.submerged?-.32:.02;
+    }
+    if(g.visible)this.armyInstances.draw(g,o,s.time,wallBatch?s.buildings.length:s.units.length);
     continue;
    }
    const shot=this.cutscenes?.active;

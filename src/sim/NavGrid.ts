@@ -19,8 +19,8 @@ export function refreshGrid(s){
 }
 export function solid(s,owner,x,z,ignore=undefined){
  if(x<0||z<0||x>=s.size||z>=s.size)return CELL_BLOCKED;
- const terrain=terrainCell(s,x,z);
- if(terrain==='water'||terrain==='cliff')return CELL_BLOCKED;
+ const terrain=s.terrain[z*s.size+x];
+ if((terrain==='water'||terrain==='cliff')&&!s.rubble?.[key(x,z)])return CELL_BLOCKED;
  const id=s.navgrid[key(x,z)];
  if(id==null||ignore?.includes(id))return false;
  const b=s.navBuildings?.get(id)??s.buildings.find(v=>v.id===id);
@@ -30,8 +30,10 @@ export function solid(s,owner,x,z,ignore=undefined){
 // Sweep a disk conservatively against expanded tile bounds. Tangent motion is allowed.
 export function clearSegment(s,owner,a,b,ignore=undefined,clearance=radius){
  const dx=b.x-a.x,dz=b.z-a.z,h=.5+clearance-1e-7;
- for(let z=Math.floor(Math.min(a.z,b.z)-h);z<=Math.ceil(Math.max(a.z,b.z)+h);z++)
- for(let x=Math.floor(Math.min(a.x,b.x)-h);x<=Math.ceil(Math.max(a.x,b.x)+h);x++){
+ const minX=Math.ceil(Math.min(a.x,b.x)-h),maxX=Math.floor(Math.max(a.x,b.x)+h);
+ const minZ=Math.ceil(Math.min(a.z,b.z)-h),maxZ=Math.floor(Math.max(a.z,b.z)+h);
+ for(let z=minZ;z<=maxZ;z++)
+ for(let x=minX;x<=maxX;x++){
   if(!solid(s,owner,x,z,ignore))continue;
   let enter=0,leave=1;
   for(const [start,d,mid] of [[a.x,dx,x],[a.z,dz,z]]){

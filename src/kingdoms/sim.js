@@ -144,7 +144,7 @@ export function newGame({mode='Campaign',size=26,faction='Goblins',era=1,opponen
  for(const t of s.tech)reveal(s,t);
  return s;
 }
-export function hostile(s,a,b){if(neutralOwner(a)||neutralOwner(b))return neutralOwner(a)!==neutralOwner(b);return a!==b&&(a===s.faction||b===s.faction)&&s.treaties[a===s.faction?b:a]==='War';}
+export function hostile(s,a,b){if(a===b)return false;if(neutralOwner(a)||neutralOwner(b))return neutralOwner(a)!==neutralOwner(b);return a!==b&&(a===s.faction||b===s.faction)&&s.treaties[a===s.faction?b:a]==='War';}
 export function techCost(s,t){return Math.ceil(t.rp*(s.eurekas?.includes(t.name)?1-eurekaDiscount:1)*(s.lead==='Sun Tzu'&&['Offense','Defense'].includes(techGroup(t))?.85:1)*(s.lead==='Oda Nobunaga'&&(/Black Powder|Iron Hull|Rifled|Combined Arms|Firearms/.test(t.name)||techDomain(t)==='Air')?.8:1)*(s.faction==='Elves'&&t.branch===4?.85:1)*(s.discount?.8:1));}
 export function research(s,name){
  const t=techs.find(v=>v.name===name);if(!t||t.era>s.era||s.tech.includes(name))return 'Research unavailable';
