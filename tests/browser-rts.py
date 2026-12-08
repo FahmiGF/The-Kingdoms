@@ -35,8 +35,17 @@ with sync_playwright() as pw:
     page.mouse.up()
     page.wait_for_selector('#deck [data-unit]')
     assert page.locator('#deck .tactics > *').count() == 12
+    page.evaluate("""() => {
+        const notice=document.querySelector('#notice');
+        window.moveNotice=new Promise(resolve=>{
+            const observer=new MutationObserver(()=>{
+                if(notice.textContent.includes('Move')){observer.disconnect();resolve(true);}
+            });
+            observer.observe(notice,{childList:true,subtree:true,characterData:true});
+        });
+    }""")
     page.keyboard.press('w')
-    assert 'Move' in page.locator('#notice').inner_text()
+    page.wait_for_function('window.moveNotice')
     page.keyboard.press('Control+1')
     page.keyboard.press('h')
     page.keyboard.press('1')

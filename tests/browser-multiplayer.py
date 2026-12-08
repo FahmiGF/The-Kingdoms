@@ -32,6 +32,8 @@ with sync_playwright() as pw:
             message=json.loads(frame)
             if message.get('type') in ('order','error','receipt'):
                 print(message, flush=True)
+            elif message.get('type') in ('resume','joined','snapshot','replaced'):
+                print('Multiplayer',message['type'],flush=True)
         socket.on('framesent',log_order)
         socket.on('framereceived',log_order)
     b.on('websocket',observe_socket)

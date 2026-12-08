@@ -2,8 +2,8 @@ import {awardSeason,readSeason,regalia,seasonTransaction} from '../data/Seasonal
 import {ArenaReplica,arenaBuildings,arenaResearch,arenaRoster,teams} from '../sim/MultiplayerNetcode.ts';
 
 export class MultiplayerLobby {
- constructor(valley,onMatch,onLeave){
-  this.valley=valley;this.onMatch=onMatch;this.onLeave=onLeave;this.replica=new ArenaReplica();
+ constructor(onMatch,onLeave){
+  this.onMatch=onMatch;this.onLeave=onLeave;this.replica=new ArenaReplica();
   this.hud=document.createElement('section');this.hud.className='arena-hud';this.hud.hidden=true;
   this.hud.setAttribute('aria-label','Multiplayer battlefield');
   this.hud.innerHTML=`<strong data-net="faction"></strong><output data-net="stock"></output>

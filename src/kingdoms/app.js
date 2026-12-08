@@ -91,6 +91,8 @@ const $=id=>document.getElementById(id);
 let techSignature="",dipSignature='';
 const matchClock=new MatchClock();
 let s=null,playing=false,section='',selected=null,tool='',cat='All',speed=1,keys=[],hint='',last=0,auto=0,ui=0,timer;
+const multiplayer=new MultiplayerLobby(()=>{close();$("home").hidden=true;},menu);
+multiplayer.resume();
 const demo=newGame({mode:'Sandbox',size:32,free:true,era:5,opponents:2});
 for(let x=9;x<=20;x++)for(const z of [10,18])if(x!==14&&x!==15)place(demo,'Stone Wall',x,z);
 for(let z=11;z<18;z++)for(const x of [9,20])place(demo,'Stone Wall',x,z);
@@ -99,7 +101,6 @@ $('call-ins').insertAdjacentHTML('beforeend',Object.entries(callIns).map(([key,d
 const valley=new Valley($('valley'),clickMap);
 const cutscenes=new CutsceneDirector(document.body,prefs,audio);
 const mapEditor=new MapEditor();
-const multiplayer=new MultiplayerLobby(valley,()=>{close();$("home").hidden=true;},menu);
 const theater=new ReplayTheater(valley,menu);
 valley.cutscenes=cutscenes;
 let sagaAnnouncement='';
@@ -431,7 +432,7 @@ document.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='m'&&!e.repeat&
  if(key==='g'){action('trade');return;}if(['k','q','e','o'].includes(key)){panel(({k:'commander',q:'quests',e:'trips',o:'settings'})[key]);return;}
  const formation=Object.keys(formations).find(n=>formations[n].key===e.key.toUpperCase());if(formation)action('formation',formation);if(e.key.toLowerCase()==='h')panel('heroes');if(e.key.toLowerCase()==='t')panel('tech');if(drawer==='build'&&keys[+e.key-1])action('tool',keys[+e.key-1]);});
 $('panel').oncancel=e=>{e.preventDefault();if(!['defeat','stage-win'].includes(section))close();};window.addEventListener('pagehide',()=>{if(playing){recordSurvival();save();const replay=currentRecording();if(replay)try{localStorage.setItem('kingdoms.lastReplay',encodeReplay(replay));}catch{notify('Replay storage is full');}}});
-menu();multiplayer.resume();function nextFrame(){
+menu();function nextFrame(){
  if(prefs.vsync)requestAnimationFrame(frame);
  else setTimeout(()=>frame(performance.now()),prefs.fps==='Disabled'?4:Math.max(1,1000/parseInt(prefs.fps)-1));
 }
