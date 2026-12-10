@@ -41,3 +41,13 @@ The fifteen-stage Grand Campaign and its land, sea and sky route are on main. Th
 Commit `5c3db72` passed all three hosted release jobs. The Windows runner started the packaged game through the batch file from a different working directory and reached War Camp. The simulation and asset checks passed on Linux. Chromium passed all six packaged browser suites, including multiplayer purchase feedback, research acknowledgement and refresh reconnect. [Verified GitHub Actions run](https://github.com/FahmiGF/The-Kingdoms/actions/runs/48025865676)
 
 Keep the masterplan and current status together in the [shared Google Drive folder](https://drive.google.com/drive/folders/1ma75OTl8MNNPbyMDkk1ClHUeANlOWp9x?hl=ID). Upload of these copies is pending authenticated Drive access.
+
+## v1.6 release · December 10, 2026
+
+The current gameplay release is `28b483a` on `main`. The Windows launcher, simulation and asset checks, and packaged Chromium tests passed. [v1.6 plan](PRD-v1.6.md) · [Hosted release checks](https://github.com/FahmiGF/The-Kingdoms/actions/runs/48064088170)
+
+The first Aethelgard wolf camp starts with one Frost Wolf at 29 HP and 3 base damage per hit. Its engagement radius is three tiles. Frost Wolves, Ash Hounds, Mountain Hawks and Ridge Wyverns scale in health, damage, armor, speed, attack interval and recovery as the campaign advances. Existing wounded animals keep their health fraction. In the Grand Campaign, the first Carpathian Foothills raid sends two militia after 42 seconds.
+
+All 28 commanders have a kingdom passive and an eight-tile battlefield aura. The store offers 41 cosmetic items in ten categories. Tests equip each item and compare the multiplayer simulation hash. Browser checks cover live previews and equips, Gather tool changes, fleet LODs, and HUD controls at 1280×720, 1920×1080 and 2560×1440.
+
+The December 10 desktop benchmark at 1280×800 averaged 137.9 FPS on an RTX 3050 Laptop GPU across 600 frame intervals. The 95th percentile was 11.5 ms and the 99th was 12.8 ms with 200 patrolling units, 20 ships, 20 aircraft, weather and shadows.
